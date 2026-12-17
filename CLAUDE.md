@@ -103,7 +103,7 @@ If a `JOURNAL.md` exists in the repo root, it is the maintainer's private, untra
 
 ## ci and releases
 
-- GitHub (`.github/workflows/ci.yml`) and GitLab (`.gitlab-ci.yml`) both run `./gradlew test assembleRelease` on every pull/merge request and on the default branch; GitLab also runs its secret scanner. GitHub actions are pinned to a commit. Dependabot (`.github/dependabot.yml`) opens weekly Gradle and actions updates, with Room held back on purpose. GitLab has no Dependabot.
+- CI runs on GitHub only (`.github/workflows/ci.yml`): `./gradlew test assembleRelease` on every pull request and every push to main, with the actions pinned to a commit. Dependabot (`.github/dependabot.yml`) opens weekly Gradle and actions updates, with Room held back on purpose. GitLab is a mirror for downloads and has no CI (its shared runners need an account verification the maintainer chose not to do), and no Dependabot.
 - `origin` pushes to both hosts, so one `git push origin` keeps them in sync. A pull request merged on a host's web page reaches the other only after a local `git pull` and `git push origin`.
 - Releases: `scripts/release.sh X.Y.Z` (see its header). It builds and signs locally with the release keystore, refuses an APK that is not signed with the key whose fingerprint is in README.md, tags, pushes, and publishes the release and its checksum on both hosts. `--dry-run` stops before anything is tagged or published. The release key and the API tokens never go into CI or the repo.
 - AGP stamps the git commit into the APK, so a release must be built from the commit it is tagged at (the script does); that is what keeps the F-Droid style reproducible check passing.

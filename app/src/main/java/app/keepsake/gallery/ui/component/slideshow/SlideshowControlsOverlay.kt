@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NewLabel
@@ -45,7 +46,7 @@ fun SlideshowControlsOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .background(
-                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.scrim.copy(alpha = AppConstants.SLIDESHOW_OVERLAY_BACKGROUND_ALPHA),
                 shape = RoundedCornerShape(AppConstants.SLIDESHOW_OVERLAY_CORNER_RADIUS)
             )
             .padding(AppConstants.SLIDESHOW_OVERLAY_INNER_PADDING)
@@ -53,7 +54,7 @@ fun SlideshowControlsOverlay(
         Text(
             text = stringResource(R.string.slideshow_position, position, total),
             color = Color.White,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelMedium
         )
         if (statusText != null) {
             Text(
@@ -77,7 +78,12 @@ fun SlideshowControlsOverlay(
 
 @Composable
 private fun OverlayIconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(imageVector = icon, contentDescription = label, tint = Color.White)
+    IconButton(onClick = onClick, modifier = Modifier.size(AppConstants.SLIDESHOW_OVERLAY_BUTTON_SIZE)) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(AppConstants.SLIDESHOW_OVERLAY_ICON_SIZE)
+        )
     }
 }

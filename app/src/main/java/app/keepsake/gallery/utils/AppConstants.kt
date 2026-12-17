@@ -76,8 +76,8 @@ object AppConstants {
     /** Minimum height of a compact dropdown row (Material3 default is 48dp). */
     val DROPDOWN_ITEM_MIN_HEIGHT = 36.dp
 
-    /** Gap between the status bar and the slideshow controls overlay, leaving room for the status text row. */
-    val SLIDESHOW_OVERLAY_TOP_PADDING = 40.dp
+    /** Gap between the status bar and the slideshow controls overlay. */
+    val SLIDESHOW_OVERLAY_TOP_PADDING = 12.dp
 
     /** Gap between the slideshow controls overlay and a screen edge that holds no player controls. */
     val SLIDESHOW_OVERLAY_EDGE_PADDING = 8.dp
@@ -88,8 +88,15 @@ object AppConstants {
      */
     val SLIDESHOW_OVERLAY_PLAYER_BAR_INSET = 104.dp
 
-    val SLIDESHOW_OVERLAY_CORNER_RADIUS = 12.dp
-    val SLIDESHOW_OVERLAY_INNER_PADDING = 4.dp
+    val SLIDESHOW_OVERLAY_CORNER_RADIUS = 10.dp
+    val SLIDESHOW_OVERLAY_INNER_PADDING = 2.dp
+
+    /** Slideshow overlay buttons are smaller than the 48dp default so they cover less of the slide. */
+    val SLIDESHOW_OVERLAY_BUTTON_SIZE = 36.dp
+    val SLIDESHOW_OVERLAY_ICON_SIZE = 20.dp
+
+    /** Background of the slideshow overlay: light enough that the slide shows through it. */
+    const val SLIDESHOW_OVERLAY_BACKGROUND_ALPHA = 0.3f
 
     // in-app viewer zoom (viewer pages; the slideshow's ViewerZoomGestures uses them too)
     const val VIEWER_MAX_ZOOM = 5f

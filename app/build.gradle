@@ -89,10 +89,6 @@ android {
     }
 }
 
-kotlin {
-    jvmToolchain(11)
-}
-
 // Room writes one schema JSON per database version here; commit them, the migration tests read them
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")

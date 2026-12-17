@@ -2,6 +2,15 @@
 
 A private gallery for Android. Keepsake shows the photos and videos in one folder of your choice, lets you organise them with tags, and keeps them behind a biometric or PIN lock. It works entirely on the device: the app has no internet permission and sends nothing anywhere.
 
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="24%" alt="Library grid">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="24%" alt="Viewer">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="24%" alt="Search by tags">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="24%" alt="Slideshow">
+</p>
+
+More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScreenshots/). The demo photos are public-domain (CC0) cat pictures from Wikimedia Commons.
+
 ## What it does
 
 - **Library, folders and a folder tree** over one scan folder, with fast scrolling and drag-to-select.

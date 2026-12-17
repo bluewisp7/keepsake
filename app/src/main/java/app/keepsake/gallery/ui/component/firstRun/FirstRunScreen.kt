@@ -33,7 +33,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -266,6 +268,10 @@ private fun StepCard(
     )
     // a step that cannot start yet is dimmed, so the eye goes to the current one
     val locked = !done && !current
+    // a done card sits on the (light in both themes) secondary container, so its text and
+    // button take that container's own content colour instead of the surface colours
+    val onDone = MaterialTheme.colorScheme.onSecondaryContainer
+    val bodyColor = if (done) onDone.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -285,14 +291,19 @@ private fun StepCard(
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = bodyColor
                 )
                 if (!(done && hideActionWhenDone)) {
                     Spacer(Modifier.height(2.dp))
                     if (current && !done) {
                         Button(onClick = onAction, enabled = actionEnabled) { Text(actionLabel) }
                     } else {
-                        OutlinedButton(onClick = onAction, enabled = actionEnabled) { Text(actionLabel) }
+                        OutlinedButton(
+                            onClick = onAction,
+                            enabled = actionEnabled,
+                            colors = if (done) ButtonDefaults.outlinedButtonColors(contentColor = onDone) else ButtonDefaults.outlinedButtonColors(),
+                            border = if (done) BorderStroke(1.dp, onDone.copy(alpha = 0.5f)) else ButtonDefaults.outlinedButtonBorder(actionEnabled)
+                        ) { Text(actionLabel) }
                     }
                 }
                 extra()

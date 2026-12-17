@@ -31,6 +31,7 @@ import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMe
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -234,6 +235,8 @@ fun TagChipRow(
                         )
                 )
             }
+            // thin line closing the panel, so the handle reads as the edge you pull
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

@@ -181,25 +181,13 @@ fun DirectoriesScreen(
                         selectedDirectories = selectedDirectories,
                         onFileClick = { file ->
                             val mimeType = FilePathUtils.getMimeType(File(file.uri))
-                            val lastOpenedApp = FileOpenUtils.getLastOpenedApp(context, mimeType)
                             if (isViewableInViewer(mimeType)) {
                                 val folderFiles = directoriesTreeViewModel
                                     .getFilesWithTagsForDirectory(file.parentUri)
                                     .map { it.file }
                                 openInViewer(photosThenVideos(folderFiles), file)
-                            } else if (!lastOpenedApp.isNullOrEmpty()) {
-                                FileOpenUtils.openFileWithApp(
-                                    context = context,
-                                    fileUri = file.uri,
-                                    packageName = lastOpenedApp,
-                                    mimeType = mimeType
-                                )
                             } else {
-                                FileOpenUtils.promptUserForApp(
-                                    context = context,
-                                    fileUri = file.uri,
-                                    mimeType = mimeType
-                                )
+                                FileOpenUtils.openExternally(context, file.uri, mimeType)
                             }
                         },
                         onFileLongClick = { file ->

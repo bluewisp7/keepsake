@@ -130,11 +130,7 @@ fun TaggerScreen(
     var showAddTagDialog      by remember { mutableStateOf(false) }
     var showRemoveTagDialog   by remember { mutableStateOf(false) }
     var showFilterDialog      by remember { mutableStateOf(false) }
-    var showAppDialog         by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
-    var selectedFileParentUri by remember { mutableStateOf<String?>(null) }
-    var selectedFileName      by remember { mutableStateOf<String?>(null) }
-    var selectedMimeType      by remember { mutableStateOf<String?>(null) }
 
     /* ---------- scaffold ---------- */
     Scaffold(
@@ -318,22 +314,11 @@ fun TaggerScreen(
                                     )
                                     .clickable {
                                         val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))
-                                        val lastOpenedApp = FileOpenUtils.getLastOpenedApp(context, mimeType)
                                         if (isViewableInViewer(mimeType)) {
                                             // the Tagger shows one file at a time, so the viewer opens on it alone
                                             openInViewer(listOf(fileWithTags.file), fileWithTags.file)
-                                        } else if (!lastOpenedApp.isNullOrEmpty()) {
-                                            FileOpenUtils.openFileWithApp(
-                                                context,
-                                                fileWithTags.file.uri,
-                                                lastOpenedApp,
-                                                mimeType
-                                            )
                                         } else {
-                                            selectedFileParentUri = fileWithTags.file.parentUri
-                                            selectedFileName      = fileWithTags.file.name
-                                            selectedMimeType      = mimeType
-                                            showAppDialog         = true
+                                            FileOpenUtils.openExternally(context, fileWithTags.file.uri, mimeType)
                                         }
                                     },
                                 contentScale = ContentScale.Fit

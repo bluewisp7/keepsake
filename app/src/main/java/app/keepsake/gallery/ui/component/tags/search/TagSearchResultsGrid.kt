@@ -69,7 +69,6 @@ fun TagSearchResultsGrid(
     isExclusiveSearch: Boolean,
     tagsRefreshToken: Int,
     onToggleFileSelection: (FileEntity, Boolean) -> Unit,
-    onShowAppDialog: (fileUri: String, mimeType: String) -> Unit,
     onOpenInViewer: (FileEntity) -> Unit,
     getFileWithTags: suspend (fileId: String) -> FileWithTags?,
     onTagClick: (TagEntity) -> Unit,
@@ -85,12 +84,7 @@ fun TagSearchResultsGrid(
         } else if (isViewableInViewer(mimeType)) {
             onOpenInViewer(file)
         } else {
-            val lastOpenedApp = FileOpenUtils.getLastOpenedApp(context, mimeType)
-            if (!lastOpenedApp.isNullOrEmpty()) {
-                FileOpenUtils.openFileWithApp(context, file.uri, lastOpenedApp, mimeType)
-            } else {
-                onShowAppDialog(file.uri, mimeType)
-            }
+            FileOpenUtils.openExternally(context, file.uri, mimeType)
         }
     }
 

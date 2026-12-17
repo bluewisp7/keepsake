@@ -74,7 +74,6 @@
     <string name="rotate_left">Top to left</string>
     <string name="rotate_right">Top to right</string>
     <string name="rename_file">Rename file</string>
-    <string name="choose_an_app">Choose an app</string>
     <string name="filter_files">Filter files</string>
     <string name="show_photos">Show photos</string>
     <string name="show_videos">Show videos</string>
@@ -322,7 +321,6 @@
     <string name="add_tags">Add tags</string>
     <string name="tag_name">Tag name</string>
     <string name="slideshow_photo">Slideshow photo</string>
-    <string name="open_with">Open with</string>
     <string name="error_open_file">Could not open the file: %1$s</string>
     <string name="error_file_not_in_library">This file is not in the library</string>
     <string name="error_load_file">Could not load the file: %1$s</string>

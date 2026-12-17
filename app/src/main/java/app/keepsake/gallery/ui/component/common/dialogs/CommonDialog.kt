@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,7 +45,6 @@ import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.ui.component.common.OkAndCancelButtons
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 import app.keepsake.gallery.ui.component.common.items.ClickableChip
-import app.keepsake.gallery.utils.FileOpenUtils
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 
@@ -107,37 +104,6 @@ fun RenameFileDialog(
                 onConfirmClick = { onRenameConfirm(newFileName) } // Pass the new name back to the confirm handler
             )
         }
-    )
-}
-
-@Composable
-fun SelectAppDialog(
-    fileUri: String,
-    mimeType: String, // Added MIME type parameter
-    onAppSelected: (String) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    val context = LocalContext.current
-    val appList = FileOpenUtils.listAllAppsForFile(context, fileUri, mimeType) // Pass MIME type to fetch relevant apps
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = {
-            Text(text = stringResource(R.string.choose_an_app))
-        },
-        text = {
-            LazyColumn {
-                items(appList) { packageName ->
-                    TextButton(onClick = {
-                        onAppSelected(packageName)
-                        onDismissRequest()
-                    }) {
-                        Text(text = packageName)
-                    }
-                }
-            }
-        },
-        confirmButton = {}
     )
 }
 

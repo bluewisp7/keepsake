@@ -68,7 +68,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
-import app.keepsake.gallery.ui.component.common.dialogs.SelectAppDialog
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.FileOpenUtils
@@ -169,7 +168,6 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
     // ---- dialogs ----
     var itemPendingDelete by remember { mutableStateOf<ViewerItem?>(null) }
     var itemToTag by remember { mutableStateOf<ViewerItem?>(null) }
-    var appChooserUri by remember { mutableStateOf<String?>(null) }
 
     fun close() {
         if (isClosing) return
@@ -419,13 +417,8 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
                 onDelete = { itemPendingDelete = currentItem },
                 onOpenExternally = {
                     val mimeType = FilePathUtils.getMimeType(File(currentItem.uri))
-                    val lastOpenedApp = FileOpenUtils.getLastOpenedApp(context, mimeType)
-                    if (!lastOpenedApp.isNullOrEmpty()) {
-                        player.pause()
-                        FileOpenUtils.openFileWithApp(context, currentItem.uri, lastOpenedApp, mimeType)
-                    } else {
-                        appChooserUri = currentItem.uri
-                    }
+                    player.pause()
+                    FileOpenUtils.openExternally(context, currentItem.uri, mimeType)
                 },
                 onSpeedChosen = { player.chooseSpeed(it) }
             )
@@ -492,19 +485,6 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
                 excludeTagNames = excluded
             )
         }
-    }
-
-    appChooserUri?.let { uri ->
-        val mimeType = FilePathUtils.getMimeType(File(uri))
-        SelectAppDialog(
-            fileUri = uri,
-            mimeType = mimeType,
-            onAppSelected = { packageName ->
-                player.pause()
-                FileOpenUtils.openFileWithApp(context, uri, packageName, mimeType)
-            },
-            onDismissRequest = { appChooserUri = null }
-        )
     }
 }
 

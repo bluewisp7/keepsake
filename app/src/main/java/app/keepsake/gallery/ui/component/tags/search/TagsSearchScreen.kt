@@ -139,9 +139,6 @@ fun TagsSearchScreen(
     )
 
     // UI states for dialogs
-    var showAppDialog by remember { mutableStateOf(false) }
-    var selectedFileUri by remember { mutableStateOf("") }
-    var selectedMimeType by remember { mutableStateOf("") }
     var showAddTagDialog by remember { mutableStateOf(false) }
     var showAddTagDialogForSingleFile by remember { mutableStateOf(false) }
     var fileForSingleTagAdd by remember { mutableStateOf<FileEntity?>(null) }
@@ -290,11 +287,6 @@ fun TagsSearchScreen(
                     onToggleFileSelection = { file, isChecked ->
                         tagsSearchScreenViewModel.toggleFileSelection(file, isChecked)
                     },
-                    onShowAppDialog = { fileUri, mimeType ->
-                        selectedFileUri = fileUri
-                        selectedMimeType = mimeType
-                        showAppDialog = true
-                    },
                     onOpenInViewer = { file -> openInViewer(searchResults, file) },
                     getFileWithTags = { fileId -> tagsSearchScreenViewModel.getFileWithTagsByFileName(fileId) },
                     onTagClick = { addTagToSearchBar(it) },
@@ -315,10 +307,6 @@ fun TagsSearchScreen(
 
     // Dialogs
     TagSearchDialogs(
-        showAppDialog = showAppDialog,
-        selectedFileUri = selectedFileUri,
-        selectedMimeType = selectedMimeType,
-        onAppDialogDismiss = { showAppDialog = false },
 
         showAddTagDialog = showAddTagDialog,
         onAddTagDialogDismiss = { showAddTagDialog = false },

@@ -66,7 +66,6 @@ fun FileListContent(
     onRangeSelectionChange: (rangeFiles: List<FileEntity>) -> Unit,
     onRangeSelectionEnd: () -> Unit,
     onToggleFileSelection: (FileEntity, Boolean) -> Unit,
-    onShowAppDialog: (fileUri: String, mimeType: String) -> Unit,
     onOpenInViewer: (FileEntity) -> Unit,
     onTagClick: (TagEntity) -> Unit,
     onAddTagForFile: (FileEntity) -> Unit,
@@ -80,12 +79,7 @@ fun FileListContent(
         } else if (isViewableInViewer(mimeType)) {
             onOpenInViewer(file)
         } else {
-            val lastOpenedApp = FileOpenUtils.getLastOpenedApp(context, mimeType)
-            if (!lastOpenedApp.isNullOrEmpty()) {
-                FileOpenUtils.openFileWithApp(context, file.uri, lastOpenedApp, mimeType)
-            } else {
-                onShowAppDialog(file.uri, mimeType)
-            }
+            FileOpenUtils.openExternally(context, file.uri, mimeType)
         }
     }
 

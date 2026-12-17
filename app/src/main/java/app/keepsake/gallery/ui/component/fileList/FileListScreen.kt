@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -42,14 +41,12 @@ import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
-import app.keepsake.gallery.ui.component.common.dialogs.SelectAppDialog
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
 import app.keepsake.gallery.ui.navigation.toMediaUris
-import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 import app.keepsake.gallery.data.database.entity.TagEntity
 import kotlinx.coroutines.launch
@@ -68,9 +65,6 @@ fun FileListScreen(
     val fileList = fileListViewModel.fileList.collectAsLazyPagingItems()
     val allFiles by fileListViewModel.allFiles.collectAsState()
     val openInViewer = rememberViewerLauncher()
-    var showAppDialog by remember { mutableStateOf(false) }
-    var selectedFileUri by remember { mutableStateOf("") }
-    var selectedMimeType by remember { mutableStateOf("") }
     val selectedFiles by fileListViewModel.selectedFiles.collectAsState()
     var showAddTagDialog by remember { mutableStateOf(false) }
     var showAddTagDialogForSingleFile by remember { mutableStateOf(false) }
@@ -243,11 +237,6 @@ fun FileListScreen(
                     onToggleFileSelection = { file, isChecked ->
                         fileListViewModel.toggleFileSelection(file, isChecked)
                     },
-                    onShowAppDialog = { fileUri, mimeType ->
-                        selectedFileUri = fileUri
-                        selectedMimeType = mimeType
-                        showAppDialog = true
-                    },
                     onOpenInViewer = { file ->
                         openInViewer(allFiles.ifEmpty { fileList.itemSnapshotList.items.map { it.file } }, file)
                     },
@@ -266,25 +255,6 @@ fun FileListScreen(
     )
 
     // Dialogs and other UI components
-
-    if (showAppDialog) {
-        val context = LocalContext.current
-        SelectAppDialog(
-            fileUri = selectedFileUri,
-            mimeType = selectedMimeType,
-            onAppSelected = { packageName ->
-                FileOpenUtils.openFileWithApp(
-                    context,
-                    selectedFileUri,
-                    packageName,
-                    selectedMimeType
-                )
-            },
-            onDismissRequest = {
-                showAppDialog = false
-            }
-        )
-    }
 
     if (showAddTagDialog) {
         AddTagDialog(

@@ -170,16 +170,13 @@ fun DirectoriesGridScreen(
                                 directoriesGridViewModel.toggleFileSelection(file, !selectedFiles.contains(file))
                             } else {
                                 val mimeType = FilePathUtils.getMimeType(File(file.uri))
-                                val lastOpenedApp = FileOpenUtils.getLastOpenedApp(context, mimeType)
                                 if (isViewableInViewer(mimeType)) {
                                     val folderFiles = directoriesGridViewModel
                                         .getFilesWithTagsForDirectory(file.parentUri)
                                         .map { it.file }
                                     openInViewer(photosThenVideos(folderFiles), file)
-                                } else if (!lastOpenedApp.isNullOrEmpty()) {
-                                    FileOpenUtils.openFileWithApp(context, file.uri, lastOpenedApp, mimeType)
                                 } else {
-                                    FileOpenUtils.promptUserForApp(context, file.uri, mimeType)
+                                    FileOpenUtils.openExternally(context, file.uri, mimeType)
                                 }
                             }
                         },

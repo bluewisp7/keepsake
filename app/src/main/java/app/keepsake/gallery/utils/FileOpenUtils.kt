@@ -57,7 +57,20 @@ object FileOpenUtils {
         }
     }
 
-    // Prompt the user to choose an app for opening the file
+    /**
+     * Opens [fileUri] in another app: the preferred app chosen in Settings when there is one,
+     * otherwise Android's own "Open with" sheet (app names and icons, Just once / Always).
+     */
+    fun openExternally(context: Context, fileUri: String, mimeType: String) {
+        val preferredApp = getLastOpenedApp(context, mimeType)
+        if (!preferredApp.isNullOrEmpty()) {
+            openFileWithApp(context, fileUri, preferredApp, mimeType)
+        } else {
+            promptUserForApp(context, fileUri, mimeType)
+        }
+    }
+
+    // Hand the file to the system's app picker; an "Always" choice there is remembered by Android
     fun promptUserForApp(context: Context, fileUri: String, mimeType: String) {
         try {
             val file = File(fileUri)
@@ -69,8 +82,7 @@ object FileOpenUtils {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
-            val chooserIntent = Intent.createChooser(intent, context.getString(R.string.open_with))
-            context.startActivity(chooserIntent)
+            context.startActivity(intent)
         } catch (e: Exception) {
             Toast.makeText(context, context.getString(R.string.error_open_file, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
         }
@@ -139,16 +151,5 @@ object FileOpenUtils {
         } finally {
             tempFile.delete()
         }
-    }
-
-    // Fetch a list of apps that can open files with the given URI and MIME type
-    fun listAllAppsForFile(context: Context, fileUri: String, mimeType: String): List<String> {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(fileUri)), mimeType)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-
-        val resolveInfoList = context.packageManager.queryIntentActivities(intent, 0)
-        return resolveInfoList.map { it.activityInfo.packageName }
     }
 }

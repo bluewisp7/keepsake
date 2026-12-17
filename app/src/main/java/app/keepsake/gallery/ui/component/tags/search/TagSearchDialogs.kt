@@ -2,7 +2,6 @@ package app.keepsake.gallery.ui.component.tags.search
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
@@ -12,8 +11,6 @@ import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
 import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
-import app.keepsake.gallery.ui.component.common.dialogs.SelectAppDialog
-import app.keepsake.gallery.utils.FileOpenUtils
 
 /**
  * Project: Keepsake
@@ -29,11 +26,6 @@ import app.keepsake.gallery.utils.FileOpenUtils
  */
 @Composable
 fun TagSearchDialogs(
-    showAppDialog: Boolean,
-    selectedFileUri: String,
-    selectedMimeType: String,
-    onAppDialogDismiss: () -> Unit,
-
     showAddTagDialog: Boolean,
     onAddTagDialogDismiss: () -> Unit,
     onAddTagsConfirm: (List<String>) -> Unit,
@@ -57,18 +49,6 @@ fun TagSearchDialogs(
     onDeleteDialogDismiss: () -> Unit,
     onDeleteConfirm: () -> Unit,
 ) {
-    val context = LocalContext.current
-
-    if (showAppDialog) {
-        SelectAppDialog(
-            fileUri = selectedFileUri,
-            mimeType = selectedMimeType,
-            onAppSelected = { packageName ->
-                FileOpenUtils.openFileWithApp(context, selectedFileUri, packageName, selectedMimeType)
-            },
-            onDismissRequest = onAppDialogDismiss
-        )
-    }
 
     if (showAddTagDialog) {
         AddTagDialog(

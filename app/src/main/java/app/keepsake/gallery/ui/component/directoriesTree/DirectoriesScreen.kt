@@ -1,5 +1,7 @@
 package app.keepsake.gallery.ui.component.directoriesTree
 
+import app.keepsake.gallery.ui.component.common.DragSelectTargets
+import app.keepsake.gallery.ui.component.common.rememberScrollDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.EmptyState
 import androidx.compose.material.icons.outlined.FolderOff
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
@@ -160,10 +162,20 @@ fun DirectoriesScreen(
                 .padding(innerPadding)
                 .nestedScroll(toolbarScrollBehavior)
         ) {
+            val scrollState = rememberScrollState()
+            val dragSelectTargets = remember { DragSelectTargets() }
+            val dragToSelectModifier = rememberScrollDragToSelectModifier(
+                scrollState = scrollState,
+                targets = dragSelectTargets,
+                onRangeSelectionStart = directoriesTreeViewModel::startRangeSelection,
+                onRangeSelectionChange = directoriesTreeViewModel::updateRangeSelection,
+                onRangeSelectionEnd = directoriesTreeViewModel::endRangeSelection,
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .then(dragToSelectModifier)
+                    .verticalScroll(scrollState)
                     .padding(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
             ) {
                 // Build directory tree - now handles nullable return
@@ -190,10 +202,7 @@ fun DirectoriesScreen(
                                 FileOpenUtils.openExternally(context, file.uri, mimeType)
                             }
                         },
-                        onFileLongClick = { file ->
-                            val isSelected = selectedFiles.contains(file)
-                            directoriesTreeViewModel.toggleFileSelection(file, !isSelected)
-                        },
+                        dragSelectTargets = dragSelectTargets,
                         onDirectoryLongClick = { directory ->
                             directoriesTreeViewModel.toggleDirectorySelection(
                                 directory,

@@ -52,7 +52,8 @@ fun FileListItemCoil(
     isSelected: Boolean,
     isSelectionModeActive: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    // null when the enclosing list detects long presses itself (drag-to-select, see DragToSelect)
+    onLongClick: (() -> Unit)?,
     onCheckedChange: (Boolean) -> Unit,
     tags: List<TagEntity>,
     onTagClick: (TagEntity) -> Unit,

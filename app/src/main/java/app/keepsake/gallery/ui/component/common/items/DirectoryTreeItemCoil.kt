@@ -52,11 +52,13 @@ fun DirectoryTreeItemCoil(
     isSelected: Boolean,
     isSelectionModeActive: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    // null when the enclosing screen detects long presses itself (drag-to-select, see DragToSelect)
+    onLongClick: (() -> Unit)?,
     onCheckedChange: (Boolean) -> Unit,
     tags: List<TagEntity>,
     onAddTag: () -> Unit,
-    isVideo: Boolean = false
+    isVideo: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val thumbnailFile = File(
         context.filesDir,
@@ -70,7 +72,7 @@ fun DirectoryTreeItemCoil(
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(backgroundColor)
             .combinedClickable(

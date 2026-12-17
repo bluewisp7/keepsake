@@ -1,5 +1,7 @@
 package app.keepsake.gallery.ui.component.directoriesGrid
 
+import app.keepsake.gallery.ui.component.common.DragSelectTargets
+import app.keepsake.gallery.ui.component.common.dragSelectTarget
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -61,7 +63,8 @@ fun DirectoryTreeItemWithGridContent(
     onDirectoryClick: (DirectoryEntity, Boolean) -> Unit,
     onDirectoryLongClick: (DirectoryEntity) -> Unit,
     onFileClick: (FileEntity) -> Unit,
-    onFileLongClick: (FileEntity) -> Unit,
+    // the screen's drag-to-select registry: a long press on a file starts a range selection there
+    dragSelectTargets: DragSelectTargets,
     onFileCheckChange: (FileEntity, Boolean) -> Unit,
     onDirectoryCheckChange: (DirectoryEntity, Boolean) -> Unit,
     level: Int = 0,
@@ -151,7 +154,7 @@ fun DirectoryTreeItemWithGridContent(
                 onDirectoryClick = onDirectoryClick,
                 onDirectoryLongClick = onDirectoryLongClick,
                 onFileClick = onFileClick,
-                onFileLongClick = onFileLongClick,
+                dragSelectTargets = dragSelectTargets,
                 onFileCheckChange = onFileCheckChange,
                 onDirectoryCheckChange = onDirectoryCheckChange,
                 level = level + 1,
@@ -215,14 +218,15 @@ fun DirectoryTreeItemWithGridContent(
                     ) {
                         rowItems.forEach { fileWithTags ->
                             val file = fileWithTags.file
-                            Box(modifier = Modifier.weight(1f)) {
+                            Box(modifier = Modifier.weight(1f).dragSelectTarget(dragSelectTargets, file)) {
                                 FileGridItemCoil(
                                     file = file,
                                     context = context,
                                     isSelected = selectedFiles.contains(file),
                                     isSelectionModeActive = isSelectionModeActive,
                                     onClick = { onFileClick(file) },
-                                    onLongClick = { onFileLongClick(file) },
+                                    // long press is handled by the screen's drag-to-select modifier
+                                    onLongClick = null,
                                     onCheckedChange = { isChecked ->
                                         onFileCheckChange(file, isChecked)
                                     }

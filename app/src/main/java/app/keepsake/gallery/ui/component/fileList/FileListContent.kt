@@ -32,6 +32,7 @@ import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.dialogs.LoadingDialog
 import app.keepsake.gallery.ui.component.common.rememberGridDragToSelectModifier
+import app.keepsake.gallery.ui.component.common.rememberListDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.rememberLazyGridFastScrollModifier
 import app.keepsake.gallery.ui.component.common.rememberLazyListFastScrollModifier
 import app.keepsake.gallery.ui.component.common.items.FileGridItemCoil
@@ -182,10 +183,26 @@ fun FileListContent(
             }
         }
     } else {
+        val dragToSelectModifier = rememberListDragToSelectModifier(
+            state = listState,
+            onRangeSelectionStart = { anchorIndex ->
+                val anchorFile = fileList.fileAt(anchorIndex, allFiles)
+                anchorFile?.let(onRangeSelectionStart)
+                anchorFile != null
+            },
+            onRangeSelectionChange = { anchorIndex, currentIndex ->
+                onRangeSelectionChange(fileList.filesBetween(anchorIndex, currentIndex, allFiles))
+            },
+            onRangeSelectionEnd = onRangeSelectionEnd,
+            startsOnLeftHalfOnly = true,
+        )
+
         // Display items in a list
         LazyColumn(
             state = listState,
-            modifier = modifier.fillMaxSize().then(rememberLazyListFastScrollModifier(listState)),
+            modifier = modifier.fillMaxSize()
+                .then(rememberLazyListFastScrollModifier(listState))
+                .then(dragToSelectModifier),
             contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING),
         ) {
             // Display paginated items
@@ -204,9 +221,8 @@ fun FileListContent(
                     isSelected = selectedFiles.contains(fileWithTags.file),
                     isSelectionModeActive = isSelectionModeActive,
                     onClick = { handleFileClick(fileWithTags.file, mimeType) },
-                    onLongClick = {
-                        onToggleFileSelection(fileWithTags.file, !selectedFiles.contains(fileWithTags.file))
-                    },
+                    // long press is handled by the list's drag-to-select modifier
+                    onLongClick = null,
                     onCheckedChange = { isChecked ->
                         onToggleFileSelection(fileWithTags.file, isChecked)
                     },

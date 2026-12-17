@@ -33,6 +33,7 @@ import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.items.FileGridItemCoil
 import app.keepsake.gallery.ui.component.common.rememberGridDragToSelectModifier
+import app.keepsake.gallery.ui.component.common.rememberListDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.rememberLazyGridFastScrollModifier
 import app.keepsake.gallery.ui.component.common.rememberLazyListFastScrollModifier
 import app.keepsake.gallery.ui.component.common.items.FileListItemCoil
@@ -144,10 +145,29 @@ fun TagSearchResultsGrid(
                         }
                     }
                 } else {
+                    val dragToSelectModifier = rememberListDragToSelectModifier(
+                        state = listState,
+                        onRangeSelectionStart = { anchorIndex ->
+                            val anchorFile = searchResults.getOrNull(anchorIndex)
+                            anchorFile?.let(onRangeSelectionStart)
+                            anchorFile != null
+                        },
+                        onRangeSelectionChange = { anchorIndex, currentIndex ->
+                            val firstIndex = minOf(anchorIndex, currentIndex).coerceAtLeast(0)
+                            val lastIndex = maxOf(anchorIndex, currentIndex).coerceAtMost(searchResults.lastIndex)
+                            onRangeSelectionChange(searchResults.slice(firstIndex..lastIndex))
+                        },
+                        onRangeSelectionEnd = onRangeSelectionEnd,
+                        // the right half holds the tag chips, whose long press removes a tag
+                        startsOnLeftHalfOnly = true,
+                    )
+
                     // Display items in a list
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize().then(rememberLazyListFastScrollModifier(listState)),
+                        modifier = Modifier.fillMaxSize()
+                            .then(rememberLazyListFastScrollModifier(listState))
+                            .then(dragToSelectModifier),
                         contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING),
                     ) {
                         items(
@@ -168,9 +188,8 @@ fun TagSearchResultsGrid(
                                 isSelected = selectedFiles.contains(file),
                                 isSelectionModeActive = isSelectionModeActive,
                                 onClick = { handleFileClick(file, mimeType) },
-                                onLongClick = {
-                                    onToggleFileSelection(file, !selectedFiles.contains(file))
-                                },
+                                // long press is handled by the list's drag-to-select modifier
+                                onLongClick = null,
                                 onCheckedChange = { isChecked ->
                                     onToggleFileSelection(file, isChecked)
                                 },

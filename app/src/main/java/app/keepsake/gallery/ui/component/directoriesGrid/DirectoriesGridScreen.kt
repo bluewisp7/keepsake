@@ -1,5 +1,7 @@
 package app.keepsake.gallery.ui.component.directoriesGrid
 
+import app.keepsake.gallery.ui.component.common.DragSelectTargets
+import app.keepsake.gallery.ui.component.common.rememberScrollDragToSelectModifier
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.photosThenVideos
@@ -141,10 +143,20 @@ fun DirectoriesGridScreen(
             .nestedScroll(toolbarScrollBehavior)
         ) {
             // Directory tree with grid view for expanded directories
+            val scrollState = rememberScrollState()
+            val dragSelectTargets = remember { DragSelectTargets() }
+            val dragToSelectModifier = rememberScrollDragToSelectModifier(
+                scrollState = scrollState,
+                targets = dragSelectTargets,
+                onRangeSelectionStart = directoriesGridViewModel::startRangeSelection,
+                onRangeSelectionChange = directoriesGridViewModel::updateRangeSelection,
+                onRangeSelectionEnd = directoriesGridViewModel::endRangeSelection,
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .then(dragToSelectModifier)
+                    .verticalScroll(scrollState)
                     .padding(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
             ) {
                 // Find root dynamically: the directory whose parentUri is not any other directory's uri
@@ -180,9 +192,7 @@ fun DirectoriesGridScreen(
                                 }
                             }
                         },
-                        onFileLongClick = { file ->
-                            directoriesGridViewModel.toggleFileSelection(file, !selectedFiles.contains(file))
-                        },
+                        dragSelectTargets = dragSelectTargets,
                         onFileCheckChange = { file, isChecked ->
                             directoriesGridViewModel.toggleFileSelection(file, isChecked)
                         },

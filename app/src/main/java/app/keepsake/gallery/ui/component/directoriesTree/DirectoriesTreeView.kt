@@ -1,5 +1,7 @@
 package app.keepsake.gallery.ui.component.directoriesTree
 
+import app.keepsake.gallery.ui.component.common.DragSelectTargets
+import app.keepsake.gallery.ui.component.common.dragSelectTarget
 import app.keepsake.gallery.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -57,7 +59,8 @@ fun DirectoryTreeView(
     selectedItems: List<FileEntity>,
     selectedDirectories: List<DirectoryEntity>,
     onFileClick: (FileEntity) -> Unit,
-    onFileLongClick: (FileEntity) -> Unit,
+    // the screen's drag-to-select registry: a long press on a file starts a range selection there
+    dragSelectTargets: DragSelectTargets,
     onDirectoryLongClick: (DirectoryEntity) -> Unit,
     onSelectChange: (FileEntity, Boolean) -> Unit,
     level: Int = 0,
@@ -66,6 +69,8 @@ fun DirectoryTreeView(
 ) {
     val context = LocalContext.current
     val isExpanded = directoriesTreeViewModel.isDirectoryExpanded(node.uri)
+    // files of a selected folder are not selectable one by one, so they are no drag targets either
+    val fileTargets = dragSelectTargets.takeUnless { selectedDirectories.contains(node) }
     var isPhotosExpanded by remember { mutableStateOf(true) }
     var isVideosExpanded by remember { mutableStateOf(true) }
 
@@ -128,7 +133,7 @@ fun DirectoryTreeView(
                     selectedItems = selectedItems,
                     selectedDirectories = selectedDirectories,
                     onFileClick = onFileClick,
-                    onFileLongClick = onFileLongClick,
+                    dragSelectTargets = dragSelectTargets,
                     onDirectoryLongClick = onDirectoryLongClick,
                     onSelectChange = onSelectChange,
                     level = level + 1,
@@ -184,11 +189,13 @@ fun DirectoryTreeView(
                                     onFileClick(fileWithTags.file)
                                 }
                             },
-                            onLongClick = { onFileLongClick(fileWithTags.file) },
+                            // long press is handled by the screen's drag-to-select modifier
+                            onLongClick = null,
                             onCheckedChange = { isChecked -> onSelectChange(fileWithTags.file, isChecked) },
                             tags = fileWithTags.tags,
                             onAddTag = { onAddTagToFile(fileWithTags.file) },
-                            isVideo = false
+                            isVideo = false,
+                            modifier = Modifier.dragSelectTarget(fileTargets, fileWithTags.file)
                         )
                     }
                 }
@@ -242,11 +249,13 @@ fun DirectoryTreeView(
                                     onFileClick(fileWithTags.file)
                                 }
                             },
-                            onLongClick = { onFileLongClick(fileWithTags.file) },
+                            // long press is handled by the screen's drag-to-select modifier
+                            onLongClick = null,
                             onCheckedChange = { isChecked -> onSelectChange(fileWithTags.file, isChecked) },
                             tags = fileWithTags.tags,
                             onAddTag = { onAddTagToFile(fileWithTags.file) },
-                            isVideo = true
+                            isVideo = true,
+                            modifier = Modifier.dragSelectTarget(fileTargets, fileWithTags.file)
                         )
                     }
                 }

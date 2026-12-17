@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import app.keepsake.gallery.ui.base.applyRangeSelection
+import app.keepsake.gallery.ui.component.common.rememberListDragToSelectModifier
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
@@ -96,6 +99,9 @@ fun TagManagerScreen(
     var mergeSources by remember { mutableStateOf<List<TagEntity>>(emptyList()) }
     var tagsToDeleteInBulk by remember { mutableStateOf<List<TagEntity>>(emptyList()) }
     var selectedTagIds by remember { mutableStateOf(setOf<Long>()) }
+    // drag-to-select over the list: the selection when the gesture began, and whether it selects or clears
+    var selectionBeforeDrag by remember { mutableStateOf<List<Long>?>(null) }
+    var isDragSelecting by remember { mutableStateOf(true) }
     var mergeTarget by remember { mutableStateOf<TagEntity?>(null) }
     var tagsToGroup by remember { mutableStateOf<List<TagEntity>>(emptyList()) }
     var categoryToManage by remember { mutableStateOf<TagEntity?>(null) }
@@ -231,8 +237,34 @@ fun TagManagerScreen(
                 }
             } else {
                 // MainScreen's scaffold doesn't pad content for the bottom nav bar, so the last row needs room
+                val listState = rememberLazyListState()
+                val dragToSelectModifier = rememberListDragToSelectModifier(
+                    state = listState,
+                    onRangeSelectionStart = { anchorIndex ->
+                        val anchor = filteredTags.getOrNull(anchorIndex)
+                        if (anchor != null) {
+                            selectionBeforeDrag = selectedTagIds.toList()
+                            isDragSelecting = anchor.tagId !in selectedTagIds
+                            selectedTagIds = applyRangeSelection(
+                                selectedTagIds.toList(), listOf(anchor.tagId), isDragSelecting
+                            ).toSet()
+                        }
+                        anchor != null
+                    },
+                    onRangeSelectionChange = { anchorIndex, currentIndex ->
+                        val before = selectionBeforeDrag
+                        if (before != null && filteredTags.isNotEmpty()) {
+                            val first = minOf(anchorIndex, currentIndex).coerceAtLeast(0)
+                            val last = maxOf(anchorIndex, currentIndex).coerceAtMost(filteredTags.lastIndex)
+                            val range = filteredTags.slice(first..last).map { it.tagId }
+                            selectedTagIds = applyRangeSelection(before, range, isDragSelecting).toSet()
+                        }
+                    },
+                    onRangeSelectionEnd = { selectionBeforeDrag = null },
+                )
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().then(dragToSelectModifier),
                     contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
                 ) {
                     items(filteredTags, key = { it.tagId }) { tag ->
@@ -442,7 +474,8 @@ private fun TagManagerRow(
             .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .combinedClickable(
                 onClick = { if (selectionActive) onToggleSelect() else onSearchClick() },
-                onLongClick = onToggleSelect
+                // long press is handled by the list's drag-to-select modifier
+                onLongClick = null
             )
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

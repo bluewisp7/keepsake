@@ -118,6 +118,8 @@
     <string name="slideshow_autoskip_videos_natural">Videos move on only when they end</string>
     <string name="video_max_duration">Video max duration: %1$s</string>
     <string name="video_max_duration_disabled">Video max duration (disabled): %1$s</string>
+    <string name="slideshow_order_in_order">In order</string>
+    <string name="slideshow_order_shuffle">Shuffle</string>
     <string name="random_video_start">Random start position</string>
     <string name="biometric_auth_title">Authenticate</string>
     <string name="biometric_auth_subtitle">Use your fingerprint to unlock Keepsake</string>

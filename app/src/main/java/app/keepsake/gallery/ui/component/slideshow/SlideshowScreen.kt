@@ -80,6 +80,7 @@ fun SlideshowScreen(
     val autoSkipEnabled by viewModel.autoSkipEnabled.collectAsState()
     val allowVideoSound by viewModel.allowVideoSound.collectAsState()
     val randomVideoStart by viewModel.randomVideoStart.collectAsState()
+    val shuffle by viewModel.shuffle.collectAsState()
     val isSettingsConfigured by viewModel.isSettingsConfigured.collectAsState()
     val isImagesPaused by viewModel.isImagesPaused.collectAsState()
     val isSlideshowPaused by viewModel.isSlideshowPaused.collectAsState()
@@ -105,7 +106,7 @@ fun SlideshowScreen(
             onDismiss = {
                 navController.popBackStack()
             },
-            onConfirm = { photos, videos, timer, skipEnabled, videoSound, rotate, randomStart, clockwise ->
+            onConfirm = { photos, videos, timer, skipEnabled, videoSound, rotate, randomStart, clockwise, shuffled ->
                 viewModel.setSettingsFromDialog(
                     showPhotos = photos,
                     showVideos = videos,
@@ -114,7 +115,8 @@ fun SlideshowScreen(
                     allowVideoSound = videoSound,
                     rotateLandscapeMedia = rotate,
                     randomVideoStart = randomStart,
-                    rotateClockwise = clockwise
+                    rotateClockwise = clockwise,
+                    shuffle = shuffled
                 )
             },
             initialShowPhotos = showPhotos,
@@ -124,20 +126,21 @@ fun SlideshowScreen(
             initialAllowVideoSound = allowVideoSound,
             initialRotateLandscapeMedia = rotateLandscapeMedia,
             initialRotateClockwise = rotateClockwise,
-            initialRandomVideoStart = randomVideoStart
+            initialRandomVideoStart = randomVideoStart,
+            initialShuffle = shuffle
         )
 
         // Do not proceed with slideshow until settings are configured
         return
     }
 
-    // Filter media based on selected types
-    val filteredMediaUris = remember(showPhotos, showVideos) {
+    // Filter media based on selected types; shuffled, or kept in the order the caller passed them
+    val filteredMediaUris = remember(showPhotos, showVideos, shuffle) {
         mediaUris.filter { uri ->
             val extension = uri.substringAfterLast('.', "").lowercase()
             (showPhotos && AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)) ||
                 (showVideos && AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension))
-        }.shuffled()
+        }.let { if (shuffle) it.shuffled() else it }
     }
 
     if (filteredMediaUris.isEmpty()) {

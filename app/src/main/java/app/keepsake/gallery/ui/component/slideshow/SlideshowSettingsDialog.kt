@@ -52,7 +52,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 @Composable
 fun SlideshowSettingsDialog(
     onDismiss: () -> Unit,
-    onConfirm: (Boolean, Boolean, Float, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
+    onConfirm: (Boolean, Boolean, Float, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     initialShowPhotos: Boolean = true,
     initialShowVideos: Boolean = true,
     initialAutoSkipTimer: Float = AppConstants.DEFAULT_AUTO_SKIP_TIMER_SECONDS,
@@ -60,7 +60,8 @@ fun SlideshowSettingsDialog(
     initialAllowVideoSound: Boolean = false,
     initialRotateLandscapeMedia: Boolean = true,
     initialRandomVideoStart: Boolean = false,
-    initialRotateClockwise: Boolean = true
+    initialRotateClockwise: Boolean = true,
+    initialShuffle: Boolean = true
 ) {
     var showPhotos by remember { mutableStateOf(initialShowPhotos) }
     var showVideos by remember { mutableStateOf(initialShowVideos) }
@@ -69,6 +70,7 @@ fun SlideshowSettingsDialog(
     var rotateLandscapeMedia by remember { mutableStateOf(initialRotateLandscapeMedia) }
     var randomVideoStart by remember { mutableStateOf(initialRandomVideoStart) }
     var rotateClockwise by remember { mutableStateOf(initialRotateClockwise) }
+    var shuffle by remember { mutableStateOf(initialShuffle) }
 
     // Define the preset timer values in seconds
     val timerPresets = AppConstants.SLIDESHOW_AUTO_SKIP_TIMER_PRESETS
@@ -108,6 +110,36 @@ fun SlideshowSettingsDialog(
                         onCheckedChange = { showVideos = it }
                     )
                     Text(stringResource(R.string.videos))
+                }
+
+                // Order of the slides: as they came in, or shuffled
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 8.dp)
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+                ) {
+                    ToggleButton(
+                        checked = !shuffle,
+                        onCheckedChange = { shuffle = false },
+                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { role = Role.RadioButton }
+                    ) {
+                        Text(stringResource(R.string.slideshow_order_in_order))
+                    }
+                    ToggleButton(
+                        checked = shuffle,
+                        onCheckedChange = { shuffle = true },
+                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { role = Role.RadioButton }
+                    ) {
+                        Text(stringResource(R.string.slideshow_order_shuffle))
+                    }
                 }
 
                 // Auto Skip Settings
@@ -265,7 +297,8 @@ fun SlideshowSettingsDialog(
                         allowVideoSound,
                         rotateLandscapeMedia,
                         randomVideoStart,
-                        rotateClockwise
+                        rotateClockwise,
+                        shuffle
                     )
                 }
             ) {

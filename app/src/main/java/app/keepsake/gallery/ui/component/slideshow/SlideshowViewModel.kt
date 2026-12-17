@@ -97,6 +97,10 @@ class SlideshowViewModel @Inject constructor(
     private val _randomVideoStart = MutableStateFlow(false)
     val randomVideoStart: StateFlow<Boolean> = _randomVideoStart.asStateFlow()
 
+    // play the slides in a random order (the default) or in the order they came in
+    private val _shuffle = MutableStateFlow(true)
+    val shuffle: StateFlow<Boolean> = _shuffle.asStateFlow()
+
     // Setup dialog values (the rotate pair is stored above); loaded once from the DataStore
     private val showPhotosKey = booleanPreferencesKey("slideshow_show_photos")
     private val showVideosKey = booleanPreferencesKey("slideshow_show_videos")
@@ -104,6 +108,7 @@ class SlideshowViewModel @Inject constructor(
     private val autoSkipEnabledKey = booleanPreferencesKey("slideshow_auto_skip_enabled")
     private val allowVideoSoundKey = booleanPreferencesKey("slideshow_allow_video_sound")
     private val randomVideoStartKey = booleanPreferencesKey("slideshow_random_video_start")
+    private val shuffleKey = booleanPreferencesKey("slideshow_shuffle")
 
     private val _isStoredSettingsLoaded = MutableStateFlow(false)
     /** True once the stored dialog values are applied, so the dialog opens with them. */
@@ -118,6 +123,7 @@ class SlideshowViewModel @Inject constructor(
             _autoSkipEnabled.value = prefs[autoSkipEnabledKey] ?: false
             _allowVideoSound.value = prefs[allowVideoSoundKey] ?: false
             _randomVideoStart.value = prefs[randomVideoStartKey] ?: false
+            _shuffle.value = prefs[shuffleKey] ?: true
             _isStoredSettingsLoaded.value = true
         }
     }
@@ -150,7 +156,8 @@ class SlideshowViewModel @Inject constructor(
         allowVideoSound: Boolean,
         rotateLandscapeMedia: Boolean,
         randomVideoStart: Boolean = false,
-        rotateClockwise: Boolean = true
+        rotateClockwise: Boolean = true,
+        shuffle: Boolean = true
     ) {
         _showPhotos.value = showPhotos
         _showVideos.value = showVideos
@@ -158,6 +165,7 @@ class SlideshowViewModel @Inject constructor(
         _autoSkipEnabled.value = autoSkipEnabled
         _allowVideoSound.value = allowVideoSound
         _randomVideoStart.value = randomVideoStart
+        _shuffle.value = shuffle
         viewModelScope.launch {
             dataStore.edit {
                 it[showPhotosKey] = showPhotos
@@ -166,6 +174,7 @@ class SlideshowViewModel @Inject constructor(
                 it[autoSkipEnabledKey] = autoSkipEnabled
                 it[allowVideoSoundKey] = allowVideoSound
                 it[randomVideoStartKey] = randomVideoStart
+                it[shuffleKey] = shuffle
             }
         }
         setRotateLandscapeMedia(rotateLandscapeMedia)

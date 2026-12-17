@@ -25,7 +25,21 @@ Supported files: jpg, jpeg, png, gif, bmp, webp, heif, heic, avif, mp4, avi, mkv
 
 ## Install
 
-Keepsake is not on an app store. Download the APK from the project's releases page and open it on the phone (Android may ask you to allow installs from your browser or file manager).
+Keepsake is not on an app store yet. Download `keepsake-<version>.apk` from the project's releases page and open it on the phone (Android may ask you to allow installs from your browser or file manager). The application id is `io.github.bluewisp7.keepsake`.
+
+To check the download, compare its checksum with the one in the release notes:
+
+```bash
+shasum -a 256 keepsake-<version>.apk
+```
+
+Every release is signed with the same key. Its certificate has this SHA-256 fingerprint, which `apksigner verify --print-certs keepsake-<version>.apk` prints, and an APK signed with another key is not a Keepsake release:
+
+```
+82:EF:8A:2C:95:CB:98:11:1D:E0:EF:9F:73:55:34:BA:5E:76:B9:F6:29:35:BA:A2:E6:77:50:28:50:44:03:91
+```
+
+For updates you can add the repository's URL to [Obtainium](https://obtainium.imranr.dev/); it installs new releases from the releases page, and Android only accepts an update signed with the same key.
 
 Requirements: Android 14 or newer.
 

@@ -149,7 +149,7 @@ dependencies {
     // Unit Testing dependencies
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:5.23.0'
-    testImplementation 'io.mockk:mockk:1.14.11'
+    testImplementation 'io.mockk:mockk:1.14.13'
     // Real in-memory Room for the sync transaction tests (test-only)
     testImplementation "androidx.room:room-testing:2.8.5"
     testImplementation 'org.robolectric:robolectric:4.16'

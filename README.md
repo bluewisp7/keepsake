@@ -3,10 +3,21 @@
 A private gallery for Android. Keepsake shows the photos and videos in one folder of your choice, lets you organise them with tags, and keeps them behind a biometric or PIN lock. It works entirely on the device: the app has no internet permission and sends nothing anywhere.
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="24%" alt="Library grid">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="24%" alt="Viewer">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="24%" alt="Search by tags">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="24%" alt="Slideshow">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="32%" alt="Library grid">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="32%" alt="Viewer">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="32%" alt="Folders">
+</p>
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="32%" alt="Search by tags">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" width="32%" alt="Manage tags">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg" width="32%" alt="Selecting files">
+</p>
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="32%" alt="Slideshow">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="32%" alt="Slideshow settings">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10.jpg" width="32%" alt="Settings">
 </p>
 
 More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScreenshots/). The demo photos are public-domain (CC0) cat pictures from Wikimedia Commons.

@@ -14,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -97,7 +96,7 @@ fun AddTagDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(8.dp)
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
                         trailingIcon = {
                             if (tagName.isNotEmpty()) {
                                 IconButton(onClick = {
@@ -109,10 +108,6 @@ fun AddTagDialog(
                                         contentDescription = stringResource(R.string.clear_search)
                                     )
                                 }
-                            } else {
-                                ExposedDropdownMenuDefaults.TrailingIcon(
-                                    expanded = isSuggestionsExpanded
-                                )
                             }
                         }
                     )

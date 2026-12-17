@@ -612,7 +612,7 @@ private fun MergePickerDialog(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                 )
                 ExposedDropdownMenu(
                     expanded = isSuggestionsExpanded && suggestions.isNotEmpty(),
@@ -720,7 +720,7 @@ private fun GroupIntoCategoryDialog(
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = isSuggestionsExpanded && suggestions.isNotEmpty(),
@@ -850,7 +850,7 @@ private fun CategoryMembersDialog(
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = isSuggestionsExpanded && suggestions.isNotEmpty(),

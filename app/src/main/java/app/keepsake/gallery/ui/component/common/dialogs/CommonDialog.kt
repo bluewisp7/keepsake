@@ -186,7 +186,7 @@ fun FilterDialog(
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                         )
                         ExposedDropdownMenu(
                             expanded = isSuggestionsExpanded && suggestions.isNotEmpty(),

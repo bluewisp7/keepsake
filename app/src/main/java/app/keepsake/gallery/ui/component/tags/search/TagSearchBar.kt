@@ -1,21 +1,24 @@
 package app.keepsake.gallery.ui.component.tags.search
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.TextField
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.OutlinedTextFieldDefaults.Container
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -29,9 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
@@ -74,7 +75,7 @@ fun TagSearchBar(
             isSuggestionsExpanded = isExpanded
         }
     ) {
-        BasicTextField(
+        TextField(
             value = textFieldValue,
             onValueChange = { newValue ->
                 onTextFieldValueChange(newValue)
@@ -109,76 +110,49 @@ fun TagSearchBar(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp)
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                // editable: the menu then leaves keyboard focus on the field, so backspace edits
+                // the text instead of first closing the suggestions
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, enabled = true)
                 .focusRequester(textFieldFocusRequester),
-            // Set text color to match theme
-            textStyle = TextStyle(
-                color = MaterialTheme.colorScheme.onSurface
-            ),
-            decorationBox = { innerTextField ->
-                TextFieldDefaults.DecorationBox(
-                    value = textFieldValue.text,
-                    innerTextField = innerTextField,
-                    enabled = true,
-                    singleLine = true,
-                    visualTransformation = VisualTransformation.None,
-                    interactionSource = remember { MutableInteractionSource() },
-                    placeholder = {
-                        Text(
-                            stringResource(R.string.search_by_tags),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            singleLine = true,
+            shape = CircleShape,
+            placeholder = { Text(stringResource(R.string.search_by_tags)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (textFieldValue.text.isNotEmpty()) {
+                    IconButton(onClick = {
+                        onTextFieldValueChange(TextFieldValue(""))
+                        onClearSearch()
+                        isSuggestionsExpanded = false
+                        suggestions = emptyList()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.clear_search)
                         )
-                    },
-                    // Use theme colors for the text field
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(
-                            alpha = 0.6f
-                        ),
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                    ),
-                    contentPadding = TextFieldDefaults.contentPaddingWithLabel(),
-                    container = {
-                        Container(
-                            enabled = true,
-                            isError = false,
-                            interactionSource = remember { MutableInteractionSource() },
-                            colors = OutlinedTextFieldDefaults.colors(),
-                            shape = OutlinedTextFieldDefaults.shape,
-                        )
-                    },
-                    trailingIcon = {
-                        if (textFieldValue.text.isNotEmpty()) {
-                            IconButton(onClick = {
-                                onTextFieldValueChange(TextFieldValue(""))
-                                onClearSearch()
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.clear_search)
-                                )
-                            }
-                        } else {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isSuggestionsExpanded)
-                        }
                     }
-                )
-            }
+                }
+            },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
         )
 
         ExposedDropdownMenu(
             expanded = isSuggestionsExpanded,
             onDismissRequest = { isSuggestionsExpanded = false }
         ) {
+            // how much of each suggestion the user already typed (the "-" of an exclusion included)
+            val currentSegment = textFieldValue.text.substringAfterLast(",").trimStart()
+            val typedPrefixLength = currentSegment.length
             suggestions.forEach { tag ->
                 val completedName = if (isTypingExclusion) "-${tag.tagName}" else tag.tagName
                 CompactDropdownMenuItem(
-                    text = { Text(completedName) },
+                    text = { Text(highlightTypedPart(completedName, typedPrefixLength)) },
                     onClick = {
                         val currentText = textFieldValue.text
                         val tagParts = currentText.split(",").map { it.trim() }
@@ -215,4 +189,11 @@ fun TagSearchBar(
             }
         }
     }
+}
+
+// The typed start of a suggestion in bold, the rest as is, so the completion stands out.
+private fun highlightTypedPart(name: String, typedLength: Int): AnnotatedString = buildAnnotatedString {
+    val cut = typedLength.coerceIn(0, name.length)
+    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(name.substring(0, cut)) }
+    append(name.substring(cut))
 }

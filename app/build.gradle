@@ -16,7 +16,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId "app.keepsake.gallery"
+        // The install identity. The code package and namespace above stay app.keepsake.gallery.
+        applicationId "io.github.bluewisp7.keepsake"
         minSdk = 34
         targetSdk = 35
         versionName = "0.3.0"

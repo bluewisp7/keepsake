@@ -1,0 +1,4 @@
+First public release.
+• Folder-based library with tags, folder grid and folder tree
+• In-app viewer and slideshow with video
+• App lock, privacy screen, no internet permission

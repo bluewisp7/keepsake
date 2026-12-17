@@ -1,0 +1,592 @@
+package app.keepsake.gallery.data.repository
+
+/**
+ * Project: Keepsake
+ * File: FileTreeRepository
+ *
+ *
+ * License:
+ * This code is licensed under MIT License. You may not use this file except
+ * in compliance with the License.
+ */
+
+import android.content.Context
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import app.keepsake.gallery.data.cache.CacheManager
+import app.keepsake.gallery.data.cache.FileOperation
+import app.keepsake.gallery.data.database.dao.DirectoryDao
+import app.keepsake.gallery.data.database.dao.FileDao
+import app.keepsake.gallery.data.database.dao.FileTagCrossRefDao
+import app.keepsake.gallery.data.database.dao.SyncDao
+import app.keepsake.gallery.data.database.dao.getFilesWithTagsPagingSource
+import app.keepsake.gallery.data.database.dao.getFilesWithTagsPagingSourceExcludingHidden
+import app.keepsake.gallery.data.database.dao.observeFilesExcludingHidden
+import app.keepsake.gallery.data.database.entity.DirectoryEntity
+import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.database.entity.FileWithTags
+import app.keepsake.gallery.data.enums.SortOrder
+import app.keepsake.gallery.data.repository.sync.DiskEntry
+import app.keepsake.gallery.data.repository.sync.SyncPlanner
+import app.keepsake.gallery.data.repository.sync.SyncResult
+import app.keepsake.gallery.utils.AppConstants
+import app.keepsake.gallery.utils.AppLog as Log
+import app.keepsake.gallery.utils.FilePathUtils
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.FileNotFoundException
+import java.util.Locale
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+
+class FileRepository @Inject constructor(
+    private val fileDao: FileDao,
+    private val directoryDao: DirectoryDao,
+    private val syncDao: SyncDao,
+    private val fileTagCrossRefDao: FileTagCrossRefDao,
+    private val thumbnailRepository: ThumbnailRepository,
+    private val fileHashRepository: FileHashRepository,
+    private val cacheManager: CacheManager,
+    private val scanFolderResolver: ScanFolderResolver,
+    @param:ApplicationContext private val context: Context
+) {
+
+    private val logTag = "FileRepository"
+
+    // Progress tracking
+    private val _scanProgress = MutableStateFlow(0)
+    val scanProgress: StateFlow<Int> = _scanProgress
+
+    private val _totalFiles = MutableStateFlow(0)
+    val totalFiles: StateFlow<Int> = _totalFiles
+
+    // Guards against two concurrent rebuilds racing the counters above. This repository is a
+    // @Singleton, but each screen that can trigger a rebuild (SettingsScreen, ScreenFileLoading)
+    // gets its own FileLoadingScreenViewModel instance with its own independent isLoading — so
+    // nothing stopped both from calling rebuildDatabase() around the same time, e.g. by pressing
+    // "Rebuild Database" in Settings (which navigates to ScreenFileLoading, a fresh instance
+    // unaware anything is already running) and then also pressing it there. Two scans walking the
+    // same tree would each increment _scanProgress, pushing the displayed percentage past 100% —
+    // even though the final data was always correct, since fileId is content-hash based and
+    // inserts REPLACE on conflict, so the duplicate work was harmless other than to the indicator.
+    private val _isRebuilding = MutableStateFlow(false)
+    val isRebuilding: StateFlow<Boolean> = _isRebuilding
+
+    // True only while a sync runs (a sync also holds _isRebuilding, so a rebuild can't start meanwhile).
+    private val _isSyncing = MutableStateFlow(false)
+    val isSyncing: StateFlow<Boolean> = _isSyncing
+
+    // Reset progress counters
+    private fun resetProgress() {
+        _scanProgress.value = 0
+        _totalFiles.value = 0
+    }
+
+    /**
+     * Clears and rescans the database from [folderPath] as a single guarded operation. If a
+     * rebuild is already running — from this call or a concurrent one triggered elsewhere — this
+     * is a no-op rather than racing scanProgress/totalFiles with a second pass over the same tree.
+     */
+    suspend fun rebuildDatabase(folderPath: String) = withContext(Dispatchers.IO) {
+        if (!_isRebuilding.compareAndSet(false, true)) {
+            Log.w(logTag, "Database rebuild already in progress; ignoring duplicate request")
+            return@withContext
+        }
+        try {
+            thumbnailRepository.clearIfFormatOutdated()
+            clearDatabase()
+            scanHiddenFolder(folderPath)
+        } finally {
+            _isRebuilding.value = false
+        }
+    }
+
+    /**
+     * Brings `files`/`directories` in line with [folderPath] without clearing anything: added,
+     * removed, moved and changed files are picked up, and the result matches what a rebuild would
+     * produce (docs/data-layer.md, "Sync new files"). Moved files keep their row, so tags and
+     * thumbnails stay attached; a removed file keeps its tag links and thumbnail.
+     *
+     * Throws if the folder is missing or unreadable, or a rebuild or sync is already running.
+     * If it would drop more than half the rows (and over 100), nothing is written and the result
+     * has needsConfirmation set; call again with [confirmMassRemoval] to go ahead.
+     */
+    suspend fun syncScanFolder(folderPath: String, confirmMassRemoval: Boolean = false): SyncResult =
+        withContext(Dispatchers.IO) {
+            if (!_isRebuilding.compareAndSet(false, true)) {
+                throw IllegalStateException("A rebuild or sync is already running")
+            }
+            _isSyncing.value = true
+            try {
+                val root = File(folderPath)
+                // Without this an unmounted card would look like "every file was deleted"
+                if (!root.exists() || !root.isDirectory || root.listFiles() == null) {
+                    throw IllegalStateException("Scan folder is missing or unreadable")
+                }
+
+                resetProgress()
+                val disk = mutableListOf<DiskEntry>()
+                val dirs = mutableListOf<DirectoryEntity>()
+                val unreadable = mutableSetOf<String>()
+                walkScanFolder(root, root.absolutePath, disk, dirs, unreadable)
+
+                // directory rows below a folder we couldn't list stay as they are
+                val keptDirs = directoryDao.getAllDirectories().filter { d ->
+                    unreadable.any { d.uri.startsWith("$it/") }
+                }
+                val plan = SyncPlanner.plan(
+                    db = fileDao.getAllFiles(),
+                    disk = disk,
+                    directories = dirs + keptDirs,
+                    unreadableDirs = unreadable
+                ) { entry -> fileHashRepository.getFileHash(File(entry.path)) }
+
+                if (plan.needsConfirmation && !confirmMassRemoval) {
+                    return@withContext SyncResult(
+                        removed = plan.removedFileIds.size,
+                        skippedUnreadable = plan.skippedUnreadable,
+                        needsConfirmation = true
+                    )
+                }
+
+                generateMissingThumbnails(plan.thumbnailTargets)
+                syncDao.applySync(plan)
+                cacheManager.clearAllCaches()
+
+                SyncResult(
+                    added = plan.inserts.size,
+                    removed = plan.removedFileIds.size,
+                    moved = plan.moves.size,
+                    updated = plan.updates.size,
+                    skippedUnreadable = plan.skippedUnreadable
+                )
+            } finally {
+                _isSyncing.value = false
+                _isRebuilding.value = false
+            }
+        }
+
+    /** Stat-only walk (no file reads) collecting every file, every directory and the folders listFiles() failed on. */
+    private fun walkScanFolder(
+        directory: File,
+        rootPath: String,
+        disk: MutableList<DiskEntry>,
+        dirs: MutableList<DirectoryEntity>,
+        unreadable: MutableSet<String>
+    ) {
+        dirs.add(buildDirectoryEntity(directory))
+        val children = directory.listFiles()
+        if (children == null) {
+            unreadable.add(directory.absolutePath)
+            return
+        }
+        for (child in children) {
+            if (child.isDirectory) walkScanFolder(child, rootPath, disk, dirs, unreadable)
+            else disk.add(DiskEntry.of(child, rootPath))
+        }
+    }
+
+    /** Thumbnails for images and videos that have none, at most four decoding at once (decoding is memory-heavy). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun generateMissingThumbnails(targets: List<Pair<DiskEntry, String>>) {
+        val work = targets.filter { (entry, id) ->
+            val ext = File(entry.path).extension.lowercase(Locale.ROOT)
+            (ext in AppConstants.SUPPORTED_IMAGE_FORMATS || ext in AppConstants.SUPPORTED_VIDEO_FORMATS) &&
+                !thumbnailRepository.thumbnailExists(id)
+        }
+        _totalFiles.value = work.size
+        _scanProgress.value = 0
+        val dispatcher = Dispatchers.IO.limitedParallelism(4)
+        coroutineScope {
+            work.map { (entry, id) ->
+                async(dispatcher) {
+                    generateThumbnailIfMissing(File(entry.path), id)
+                    _scanProgress.update { it + 1 }
+                }
+            }.awaitAll()
+        }
+    }
+
+    suspend fun getFilesWithTagsByDirectoryUri(uri: String): List<FileWithTags> {
+        return fileDao.getFilesWithTagsByDirectoryUri(uri)
+    }
+
+    /**
+     * Fetches a paginated list of files with their associated tags.
+     *
+     * @param sortOrder The sort order to apply to the files. Defaults to newest created time.
+     * @return A Flow emitting PagingData of FileWithTags objects.
+     */
+    fun getFileWithTagsList(sortOrder: SortOrder = SortOrder.CREATED_TIME_NEWEST): Flow<PagingData<FileWithTags>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = AppConstants.FILE_LIST_PAGE_SIZE,
+                // placeholders give the list its full size up front, so the fast-scroll thumb spans every file, not just the loaded pages
+                enablePlaceholders = true,
+                jumpThreshold = AppConstants.FILE_LIST_JUMP_THRESHOLD,
+                initialLoadSize = AppConstants.FILE_LIST_INITIAL_LOAD_SIZE,
+                prefetchDistance = AppConstants.FILE_LIST_PREFETCH_DISTANCE
+            ),
+            pagingSourceFactory = { fileDao.getFilesWithTagsPagingSource(sortOrder) }
+        ).flow
+    }
+
+    fun getFileWithTagsListExcludingHidden(sortOrder: SortOrder = SortOrder.CREATED_TIME_NEWEST): Flow<PagingData<FileWithTags>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = AppConstants.FILE_LIST_PAGE_SIZE,
+                // placeholders give the list its full size up front, so the fast-scroll thumb spans every file, not just the loaded pages
+                enablePlaceholders = true,
+                jumpThreshold = AppConstants.FILE_LIST_JUMP_THRESHOLD,
+                initialLoadSize = AppConstants.FILE_LIST_INITIAL_LOAD_SIZE,
+                prefetchDistance = AppConstants.FILE_LIST_PREFETCH_DISTANCE
+            ),
+            pagingSourceFactory = { fileDao.getFilesWithTagsPagingSourceExcludingHidden(sortOrder) }
+        ).flow
+    }
+
+    /** Every non-hidden file, in the same [sortOrder] getFileWithTagsListExcludingHidden pages through; re-emits on changes. */
+    fun observeFilesExcludingHidden(sortOrder: SortOrder): Flow<List<FileEntity>> =
+        fileDao.observeFilesExcludingHidden(sortOrder)
+
+    suspend fun getAllFiles(): List<FileEntity> = withContext(Dispatchers.IO) {
+        cacheManager.getFiles("all_files") ?: run {
+            val files = fileDao.getAllFiles()
+            cacheManager.putFiles("all_files", files)
+            files
+        }
+    }
+
+    suspend fun getAllFilesExcludingHidden(): List<FileEntity> = withContext(Dispatchers.IO) {
+        fileDao.getAllFilesExcludingHidden()
+    }
+
+    suspend fun getAllUntaggedFiles(): List<FileEntity> = withContext(Dispatchers.IO) {
+        fileDao.getAllUntaggedFiles()
+    }
+
+    suspend fun getFilesInDirectoryExcludingHidden(directoryUri: String): List<FileEntity> =
+        withContext(Dispatchers.IO) {
+            fileDao.getFilesInDirectoryExcludingHidden(directoryUri)
+        }
+
+    /**
+     * Scans a hidden folder, processes files and directories, and inserts them into the database.
+     * Enhanced with progress tracking.
+     *
+     * @param folderPath The path of the folder to scan.
+     */
+    suspend fun scanHiddenFolder(folderPath: String) = withContext(Dispatchers.IO) {
+        val rootFolder = File(folderPath)
+        val files = mutableListOf<FileEntity>()
+        val directories = mutableListOf<DirectoryEntity>()
+
+        // Reset progress counters
+        resetProgress()
+
+        if (rootFolder.exists() && rootFolder.isDirectory) {
+            Log.d(logTag, "Scanning folder")
+
+            // First, count all files to set the total
+            val totalFileCount = countFilesRecursively(rootFolder)
+            _totalFiles.value = totalFileCount
+            Log.d(logTag, "Found total $totalFileCount files to process")
+
+            // Then scan the folder
+            scanFolderRecursively(rootFolder, files, directories, rootFolder.absolutePath)
+        } else {
+            Log.e(logTag, "Folder does not exist or is not a directory")
+        }
+
+        // First, insert directories into the database
+        directoryDao.insertDirectories(directories)
+
+        // Then insert the files
+        fileDao.insertFiles(files)
+
+        Log.d(
+            logTag,
+            "Inserted ${files.size} files and ${directories.size} directories"
+        )
+    }
+
+    /**
+     * Counts all files in a directory and its subdirectories
+     */
+    private fun countFilesRecursively(directory: File): Int {
+        var count = 0
+        directory.listFiles()?.forEach { file ->
+            if (file.isDirectory) {
+                count += countFilesRecursively(file)
+            } else {
+                count++
+            }
+        }
+        return count
+    }
+
+    /**
+     * Checks if a file with the given name exists in the specified parent directory.
+     *
+     * @param newName The name of the new file.
+     * @param parentUri The URI of the parent directory.
+     * @return True if the file exists, false otherwise.
+     */
+    suspend fun isFileNameExists(newName: String, parentUri: String): Boolean = withContext(Dispatchers.IO) {
+        val existingFile = File("$parentUri/$newName")
+        existingFile.exists()
+    }
+
+    /**
+     * Fetches FileWithTags by fileId.
+     *
+     * @param fileId The unique identifier of the file.
+     * @return A FileWithTags object or null if not found.
+     */
+    suspend fun getFileWithTagsById(fileId: String): FileWithTags? = fileDao.getFileWithTagsById(fileId)
+
+    /**
+     * Scans a folder recursively, processes files and directories, and generates thumbnails using fileId.
+     * Enhanced with progress tracking.
+     * Includes hidden files and folders (starting with dot) as File.listFiles() includes them by default on Android.
+     *
+     * @param directory The directory to scan.
+     * @param files The mutable list to populate with FileEntity objects.
+     * @param directories The mutable list to populate with DirectoryEntity objects.
+     * @param rootFolderPath The root path to calculate relative paths.
+     * @return The DirectoryEntity representing the scanned directory.
+     */
+    private suspend fun scanFolderRecursively(
+        directory: File,
+        files: MutableList<FileEntity>,
+        directories: MutableList<DirectoryEntity>,
+        rootFolderPath: String
+    ): DirectoryEntity {
+        val directoryEntity = buildDirectoryEntity(directory)
+
+        // listFiles() includes hidden files and folders (starting with dot) by default on Android
+        directory.listFiles()?.forEach { file ->
+            if (file.isDirectory) {
+                val subDirectoryEntity = scanFolderRecursively(file, files, directories, rootFolderPath)
+                directoryEntity.subDirectories.add(subDirectoryEntity)
+            } else {
+                val fileId = fileHashRepository.getFileHash(file)
+                val fileEntity = buildFileEntity(file, rootFolderPath, fileId)
+                files.add(fileEntity)
+                directoryEntity.files.add(fileEntity)
+
+                generateThumbnailIfMissing(file, fileId)
+
+                // Update progress counter
+                _scanProgress.value = _scanProgress.value + 1
+
+                // Log progress periodically
+                if (_scanProgress.value % 10 == 0 || _scanProgress.value == _totalFiles.value) {
+                    Log.d(logTag, "Processed ${_scanProgress.value} of ${_totalFiles.value} files (${
+                        if (_totalFiles.value > 0)
+                            ((_scanProgress.value.toFloat() / _totalFiles.value) * 100).toInt()
+                        else 0
+                    }%)")
+                }
+            }
+        }
+
+        directories.add(directoryEntity)
+        return directoryEntity
+    }
+
+    /** Generates the thumbnail for an image or video, keyed by [fileId]. Other types get none; an existing one is kept. */
+    private suspend fun generateThumbnailIfMissing(file: File, fileId: String) {
+        when {
+            AppConstants.SUPPORTED_IMAGE_FORMATS.contains(file.extension.lowercase(Locale.ROOT)) -> {
+                thumbnailRepository.generateAndSaveImageThumbnail(file, fileId)
+            }
+            AppConstants.SUPPORTED_VIDEO_FORMATS.contains(file.extension.lowercase(Locale.ROOT)) -> {
+                thumbnailRepository.generateAndSaveVideoThumbnail(file, fileId)
+            }
+        }
+    }
+
+    // Updated clearDatabase method to also clean up legacy thumbnails
+    suspend fun clearDatabase() = withContext(Dispatchers.IO) {
+        try {
+            fileDao.clearAllFiles()
+            directoryDao.clearAllDirectories()
+
+            // Clear all caches
+            cacheManager.clearAllCaches()
+
+            Log.d(logTag, "Database and legacy thumbnails cleared")
+        } catch (e: Exception) {
+            Log.e(logTag, "Error clearing database: ${e.message}")
+        }
+    }
+
+    // Updated deleteFile method to use fileId for thumbnail deletion
+    suspend fun deleteFile(file: FileEntity) {
+        val fileToDelete = File(file.uri)
+        if (fileToDelete.exists()) {
+            if (fileToDelete.delete()) {
+                fileTagCrossRefDao.deleteFileTagCrossRefsByFileId(file.fileId)
+                fileDao.deleteFile(file)
+
+                // Delete thumbnail using fileId instead of filename
+                thumbnailRepository.deleteThumbnail(file.fileId)
+
+                // Cache invalidation
+                cacheManager.invalidateFileOperation(file, FileOperation.Deleted)
+
+            } else {
+                throw Exception("Failed to delete file")
+            }
+        } else {
+            throw FileNotFoundException("File not found")
+        }
+    }
+
+    /**
+     * Deletes multiple files.
+     * Attempts every file, then throws if any failed — so the caller learns about partial failures
+     * instead of silently seeing a success.
+     */
+    suspend fun deleteFiles(files: List<FileEntity>) = withContext(Dispatchers.IO) {
+        val failed = mutableListOf<String>()
+        files.forEach { file ->
+            try {
+                deleteFile(file)
+            } catch (e: Exception) {
+                Log.e(logTag, "Failed to delete file: ${e.message}")
+                failed.add(file.name)
+            }
+        }
+        if (failed.isNotEmpty()) {
+            throw Exception("Failed to delete ${failed.size} file(s): ${failed.joinToString()}")
+        }
+    }
+
+    /**
+     * Moves multiple files to a destination directory.
+     * Attempts every file, then throws if any failed.
+     */
+    suspend fun moveFiles(files: List<FileEntity>, destinationUri: String) = withContext(Dispatchers.IO) {
+        val failed = mutableListOf<String>()
+        files.forEach { file ->
+            try {
+                moveFile(file, destinationUri)
+            } catch (e: Exception) {
+                Log.e(logTag, "Failed to move file: ${e.message}")
+                failed.add(file.name)
+            }
+        }
+        if (failed.isNotEmpty()) {
+            throw Exception("Failed to move ${failed.size} file(s): ${failed.joinToString()}")
+        }
+    }
+
+    // Updated renameFile method - thumbnails stay the same since fileId doesn't change
+    suspend fun renameFile(file: FileEntity, newName: String) = withContext(Dispatchers.IO) {
+        val oldFile = File(file.uri)
+        val newFile = File(oldFile.parent, newName)
+
+        if (!oldFile.exists()) {
+            throw FileNotFoundException("File not found")
+        }
+
+        if (oldFile.renameTo(newFile)) {
+            val newUri = newFile.absolutePath
+            val newRelativePath = FilePathUtils.getRelativePath(newUri, scanFolderResolver.getScanFolderPath())
+
+            try {
+                fileDao.renameFileWithTagsAndReferences(
+                    fileId = file.fileId,
+                    newName = newName,
+                    newUri = newUri,
+                    newParentUri = newFile.parent ?: file.parentUri,
+                    newRelativePath = newRelativePath
+                )
+
+                // NOTE: No thumbnail operations needed since fileId stays the same!
+                // The thumbnail file remains valid with the same fileId-based name
+                Log.d(logTag, "File renamed, thumbnail remains valid")
+
+                // Cache invalidation
+                cacheManager.invalidateFileOperation(file, FileOperation.Renamed)
+
+            } catch (_: Exception) {
+                newFile.renameTo(oldFile) // Rollback
+                throw Exception("Database update failed. File rename rolled back.")
+            }
+        } else {
+            throw Exception("File rename failed")
+        }
+    }
+
+    // thumbnails stay the same since fileId doesn't change
+    suspend fun moveFile(file: FileEntity, destinationUri: String) = withContext(Dispatchers.IO) {
+        val sourceFile = File(file.uri)
+        val destinationDirectory = File(destinationUri)
+        val destinationFile = File(destinationDirectory, sourceFile.name)
+
+        if (!destinationDirectory.isDirectory) {
+            throw FileNotFoundException("Destination folder not found")
+        }
+        if (destinationFile.absolutePath == sourceFile.absolutePath) return@withContext
+        // renameTo silently replaces an existing file on Android, which would destroy it
+        if (destinationFile.exists()) {
+            throw IllegalArgumentException("'${sourceFile.name}' already exists in the destination folder")
+        }
+
+        if (sourceFile.renameTo(destinationFile)) {
+            val newUri = destinationFile.absolutePath
+            val newRelativePath = FilePathUtils.getRelativePath(newUri, scanFolderResolver.getScanFolderPath())
+
+            try {
+                fileDao.updateFileNameUriAndRelativePath(
+                    fileId = file.fileId,
+                    newName = destinationFile.name,
+                    newUri = newUri,
+                    newParentUri = destinationDirectory.absolutePath,
+                    newRelativePath = newRelativePath
+                )
+
+                cacheManager.invalidateFileOperation(
+                    file,
+                    FileOperation.Moved(destinationUri)
+                )
+
+            } catch (_: Exception) {
+                destinationFile.renameTo(sourceFile) // Rollback
+                throw Exception("Database update failed. File move rolled back.")
+            }
+        } else {
+            throw Exception("Failed to move file")
+        }
+    }
+}
+
+/**
+ * The one place a scanned file becomes a row, shared by rebuild and sync so they cannot drift.
+ * relativePath uses the scan's formula (relative to the scan folder), see docs/data-layer.md.
+ */
+internal fun buildFileEntity(file: File, rootFolderPath: String, fileId: String): FileEntity =
+    DiskEntry.of(file, rootFolderPath).toEntity(fileId)
+
+/** The directory row for [directory], built exactly as the scan builds it. */
+internal fun buildDirectoryEntity(directory: File): DirectoryEntity = DirectoryEntity(
+    uri = directory.absolutePath,
+    name = directory.name,
+    parentUri = directory.parent,
+    createdTime = directory.lastModified(),
+    modifiedTime = directory.lastModified(),
+    size = 0 // Directories do not have a meaningful size
+)

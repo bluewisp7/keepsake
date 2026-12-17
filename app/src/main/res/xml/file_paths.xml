@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Serve files from the root of the SD card -->
+    <root-path name="sdcard_root" path="." />
+    <!-- For temp files when querying apps that can open images/videos -->
+    <cache-path name="cache" path="." />
+</paths>

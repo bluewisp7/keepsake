@@ -1,0 +1,142 @@
+package app.keepsake.gallery.utils
+
+import androidx.compose.ui.unit.dp
+
+/**
+ * Project: Keepsake
+ *
+ * License:
+ * This code is licensed under MIT License. You may not use this file except
+ * in compliance with the License.
+ */
+
+object AppConstants {
+    const val THEME_PREFERENCE = "theme_preference"
+    const val FILE_LIST_GRID_VIEW = "file_list_grid_view"
+    const val TAGGER_GRID_VIEW = "tagger_grid_view"
+    const val THEME_LIGHT = "light"
+    const val THEME_DARK = "dark"
+    const val THEME_SYSTEM_DEFAULT = "system_default"
+    const val SECURE_SCREEN_PREFERENCE = "secure_screen_enabled"
+
+    /** DataStore key holding the scan folder's tree URI. Read through ScanFolderResolver, never directly. */
+    const val SCAN_FOLDER_PREFERENCE = "scan_folder_path"
+
+    /** DataStore flag set once the first scan from the first-run screen finished (an empty folder is then fine). */
+    const val FIRST_SCAN_DONE_PREFERENCE = "first_scan_done"
+
+    val SUPPORTED_IMAGE_FORMATS = listOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "heif", "heic", "avif")
+    val SUPPORTED_VIDEO_FORMATS = listOf("mp4", "avi", "mkv", "webm", "m4v", "mov", "3gp")
+    val SUPPORTED_AUDIO_FORMATS = listOf("mp3", "wav", "ogg", "m4a", "aac", "flac", "opus", "wma")
+    const val THUMBNAIL_SHORT_SIDE_PX = 360
+    const val THUMBNAIL_DIRECTORY = "thumbnails"
+
+    val SLIDESHOW_AUTO_SKIP_TIMER_PRESETS = listOf(5f, 10f, 15f, 30f, 60f, 300f)
+    const val DEFAULT_AUTO_SKIP_TIMER_SECONDS = 15f
+    const val SLIDESHOW_ROTATE_LANDSCAPE_MEDIA = "slideshow_rotate_landscape_media"
+    const val SLIDESHOW_ROTATE_CLOCKWISE = "slideshow_rotate_clockwise"
+    // DataStore counter: in how many slideshows the long-press guide was shown (it stops at the limit)
+    const val SLIDESHOW_PHOTO_GUIDE_COUNT = "slideshow_photo_guide_count"
+    const val SLIDESHOW_PHOTO_GUIDE_LIMIT = 2
+
+    // add-tag dialog suggestions: recent tags are persisted in DataStore, most-used ones are counted from the db
+    const val RECENT_TAGS_PREFERENCE = "recent_tag_names"
+    const val MAX_RECENT_TAGS = 20
+    const val TAG_PANEL_SORT_PREFERENCE = "tag_panel_sort_order"
+    const val RECENT_CATEGORIES_PREFERENCE = "recent_category_names"
+
+    /** Categories offered as one-tap choices in the group-into-category dialog. */
+    const val QUICK_CATEGORY_COUNT = 5
+    const val MAX_SUGGESTED_TAG_CHIPS = 10
+
+    // FileRepository paging (see getFileWithTagsList / getFileWithTagsListExcludingHidden)
+    const val FILE_LIST_PAGE_SIZE = 20
+    const val FILE_LIST_INITIAL_LOAD_SIZE = 40
+    const val FILE_LIST_PREFETCH_DISTANCE = 5
+
+    /** Items scrolled past the loaded pages before paging reloads at the new position instead of loading every page in between (fast-scroll jumps). */
+    const val FILE_LIST_JUMP_THRESHOLD = FILE_LIST_PAGE_SIZE * 3
+
+    /** Characters typed in a tag field before autocomplete suggestions appear. */
+    const val MIN_TAG_SUGGESTION_CHARS = 2
+
+    // Padding and layout
+    /** Bottom padding for floating action buttons so they sit above the bottom nav bar. */
+    val FAB_BOTTOM_PADDING_FROM_NAV = 30.dp
+
+    /** Bottom content padding so the last list item clears the 80dp bottom navigation bar. */
+    val BOTTOM_NAV_CONTENT_PADDING = 96.dp
+
+    /** Horizontal content padding of a compact dropdown row (Material3 default is 12dp). */
+    val DROPDOWN_ITEM_HORIZONTAL_PADDING = 8.dp
+
+    /** Vertical content padding of a compact dropdown row. */
+    val DROPDOWN_ITEM_VERTICAL_PADDING = 2.dp
+
+    /** Minimum height of a compact dropdown row (Material3 default is 48dp). */
+    val DROPDOWN_ITEM_MIN_HEIGHT = 36.dp
+
+    /** Gap between the status bar and the slideshow controls overlay, leaving room for the status text row. */
+    val SLIDESHOW_OVERLAY_TOP_PADDING = 40.dp
+
+    /** Gap between the slideshow controls overlay and a screen edge that holds no player controls. */
+    val SLIDESHOW_OVERLAY_EDGE_PADDING = 8.dp
+
+    /**
+     * Gap kept on the screen edge where a rotated landscape video's player bar (bottom bar plus
+     * seek bar, about 100dp deep) ends up, so the overlay never covers it.
+     */
+    val SLIDESHOW_OVERLAY_PLAYER_BAR_INSET = 104.dp
+
+    val SLIDESHOW_OVERLAY_CORNER_RADIUS = 12.dp
+    val SLIDESHOW_OVERLAY_INNER_PADDING = 4.dp
+
+    // in-app viewer zoom (viewer pages; the slideshow's ViewerZoomGestures uses them too)
+    const val VIEWER_MAX_ZOOM = 5f
+    const val VIEWER_DOUBLE_TAP_ZOOM = 2.5f
+
+    // in-app viewer motion (see ui/component/viewer/ViewerOverlay)
+    const val VIEWER_OPEN_DURATION_MS = 240
+    const val VIEWER_CLOSE_DURATION_MS = 220
+    const val VIEWER_CHROME_FADE_MS = 150
+    const val VIEWER_DISMISS_DISTANCE_FRACTION = 1f / 6f    // of the viewport height
+    const val VIEWER_DISMISS_FADE_DISTANCE_FRACTION = 0.5f  // drag that fades the background to its minimum
+    const val VIEWER_DISMISS_MIN_BACKGROUND_ALPHA = 0.15f
+    val VIEWER_DISMISS_MIN_FLING_VELOCITY = 1000.dp         // per second
+    const val VIEWER_FALLBACK_CLOSE_SCALE = 0.85f            // close with no thumbnail on screen to fly to
+    val VIEWER_PAGE_GAP = 16.dp
+
+    // in-app viewer video
+    const val VIEWER_SEEK_STEP_MS = 10_000L
+    const val VIEWER_HOLD_SPEED = 2f
+    val VIEWER_PLAYBACK_SPEEDS = listOf(0.5f, 1f, 1.5f, 2f)
+    const val VIEWER_SEEK_INDICATOR_MS = 700L
+    const val VIEWER_PROGRESS_TICK_MS = 50L
+
+    // in-app viewer bottom thumbnail strip
+    val VIEWER_STRIP_ITEM_WIDTH = 30.dp
+    val VIEWER_STRIP_EXPANDED_WIDTH = 52.dp
+    val VIEWER_STRIP_HEIGHT = 44.dp
+    val VIEWER_STRIP_GAP = 2.dp
+    const val VIEWER_STRIP_WINDOW = 14 // thumbnails composed on each side of the current one
+
+    // fast-scroll thumb on the file grids/lists (see common/FastScroller)
+    val FAST_SCROLL_THUMB_WIDTH = 6.dp
+    val FAST_SCROLL_THUMB_HEIGHT = 48.dp
+
+    /** Width of the thumb's touch target; the visible thumb sits at its right edge. */
+    val FAST_SCROLL_TOUCH_WIDTH = 32.dp
+    val FAST_SCROLL_THUMB_END_PADDING = 4.dp
+    const val FAST_SCROLL_HIDE_DELAY_MS = 1500L
+
+    // drag-to-select on the file grids (see common/DragToSelect)
+    /** Distance from the top/bottom edge of the visible grid where a selection drag starts auto-scrolling. */
+    val DRAG_SELECT_AUTO_SCROLL_EDGE = 64.dp
+
+    /** Auto-scroll distance per frame when the finger is right at the edge. */
+    val DRAG_SELECT_AUTO_SCROLL_MAX_STEP = 16.dp
+
+    // paging placeholders shown until a page loads, sized like the real items so fast-scroll estimates stay stable
+    /** Approximate FileListItemCoil row height (150dp thumbnail, file name and padding). */
+    val FILE_LIST_PLACEHOLDER_HEIGHT = 206.dp
+}

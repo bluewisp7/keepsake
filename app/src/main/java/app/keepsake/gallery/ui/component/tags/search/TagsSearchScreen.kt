@@ -1,0 +1,374 @@
+package app.keepsake.gallery.ui.component.tags.search
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import app.keepsake.gallery.R
+import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
+import app.keepsake.gallery.ui.component.common.SelectionToolbar
+import app.keepsake.gallery.ui.component.common.rememberSelectionToolbarScrollBehavior
+import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
+import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
+import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
+import app.keepsake.gallery.ui.navigation.navigateToSlideshow
+import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
+import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
+import app.keepsake.gallery.ui.navigation.toMediaUris
+import app.keepsake.gallery.utils.ThumbnailsUtility
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TagsSearchScreen(
+    tagsSearchScreenViewModel: TagsSearchScreenViewModel = hiltViewModel(),
+    navController: NavController,
+    initialTag: String = ""
+) {
+    val context = LocalContext.current
+    val searchResults by tagsSearchScreenViewModel.searchResults.collectAsState()
+    val openInViewer = rememberViewerLauncher()
+    val allTags by tagsSearchScreenViewModel.allTags.collectAsState()
+    val panelTags by tagsSearchScreenViewModel.panelTags.collectAsState()
+    val tagPanelSortOrder by tagsSearchScreenViewModel.tagPanelSortOrder.collectAsState()
+    val tagFileCounts by tagsSearchScreenViewModel.tagFileCounts.collectAsState()
+    val isExclusiveSearch by tagsSearchScreenViewModel.isExclusiveSearch.collectAsState()
+    val isRandomOrder by tagsSearchScreenViewModel.isRandomOrder.collectAsState()
+    val tagsRefreshToken by tagsSearchScreenViewModel.tagsRefreshToken.collectAsState()
+
+    // UI states
+    val isGridView by tagsSearchScreenViewModel.isGridView.collectAsState(initial = false)
+    val selectedFiles by tagsSearchScreenViewModel.selectedFiles.collectAsState()
+    // Use ViewModel's searchQuery as source of truth — it persists via SavedStateHandle when navigating away (e.g. to slideshow)
+    val textFieldValue = remember {
+        mutableStateOf(TextFieldValue(tagsSearchScreenViewModel.searchQuery))
+    }
+    val isSelectionModeActive by remember {
+        derivedStateOf { selectedFiles.isNotEmpty() }
+    }
+
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = tagsSearchScreenViewModel.scrollIndex,
+        initialFirstVisibleItemScrollOffset = tagsSearchScreenViewModel.scrollOffset
+    )
+    val gridState = rememberLazyGridState(
+        initialFirstVisibleItemIndex = tagsSearchScreenViewModel.gridScrollIndex,
+        initialFirstVisibleItemScrollOffset = tagsSearchScreenViewModel.gridScrollOffset
+    )
+    val directoryList by tagsSearchScreenViewModel.directoryList.collectAsState()
+
+    // Save scroll position when list/grid changes
+    LaunchedEffect(listState, gridState, isGridView) {
+        snapshotFlow {
+            if (isGridView) {
+                gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+            } else {
+                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            }
+        }.collect { (index, offset) ->
+            if (isGridView) {
+                tagsSearchScreenViewModel.gridScrollIndex = index
+                tagsSearchScreenViewModel.gridScrollOffset = offset
+            } else {
+                tagsSearchScreenViewModel.scrollIndex = index
+                tagsSearchScreenViewModel.scrollOffset = offset
+            }
+        }
+    }
+
+    // Scroll to tagged item after add-tag operation (keeps tagged item visible)
+    val scrollToFileId by tagsSearchScreenViewModel.scrollToFileId.collectAsState()
+    LaunchedEffect(scrollToFileId, searchResults) {
+        scrollToFileId?.let { fileId ->
+            val index = searchResults.indexOfFirst { it.fileId == fileId }
+            if (index >= 0) {
+                if (isGridView) {
+                    // Grid: scroll to ~2 rows above so item appears in upper area (not cut off at top)
+                    val scrollIndex = (index - 9).coerceAtLeast(0)
+                    gridState.animateScrollToItem(scrollIndex)
+                } else {
+                    listState.animateScrollToItem(index)
+                }
+            }
+            tagsSearchScreenViewModel.clearScrollToFileId()
+        }
+    }
+
+    // while the viewer pages through the results, keep the one in view on screen behind it
+    FollowViewerScroll(isGridView = isGridView, gridState = gridState, listState = listState) { fileId ->
+        searchResults.indexOfFirst { it.fileId == fileId }
+    }
+
+    // Handle back button press when in selection mode
+    SelectionBackHandler(
+        isSelectionModeActive = isSelectionModeActive,
+        onClearSelection = {
+            tagsSearchScreenViewModel.clearSelection()
+        }
+    )
+
+    // UI states for dialogs
+    var showAppDialog by remember { mutableStateOf(false) }
+    var selectedFileUri by remember { mutableStateOf("") }
+    var selectedMimeType by remember { mutableStateOf("") }
+    var showAddTagDialog by remember { mutableStateOf(false) }
+    var showAddTagDialogForSingleFile by remember { mutableStateOf(false) }
+    var fileForSingleTagAdd by remember { mutableStateOf<FileEntity?>(null) }
+    var showRemoveTagDialog by remember { mutableStateOf(false) }
+    var tagToRemoveFromFile by remember { mutableStateOf<FileEntity?>(null) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showDirectoryChooser by remember { mutableStateOf(false) }
+    var tagsForCurrentFile by remember { mutableStateOf<List<TagEntity>>(emptyList()) }
+
+    LaunchedEffect(showDirectoryChooser) {
+        if (showDirectoryChooser) {
+            tagsSearchScreenViewModel.loadDirectories()
+        }
+    }
+
+    // Initialize search query with initialTag only when search is empty (avoids overwriting when returning from slideshow)
+    // Treat literal placeholder "initialTag" as empty — can occur when nav route passes placeholder instead of value
+    LaunchedEffect(initialTag) {
+        val effectiveTag = if (initialTag == "initialTag") "" else initialTag
+        if (effectiveTag.isNotEmpty() && tagsSearchScreenViewModel.searchQuery.isEmpty()) {
+            tagsSearchScreenViewModel.setInitialTag(effectiveTag)
+            textFieldValue.value = TextFieldValue(
+                text = effectiveTag,
+                selection = TextRange(effectiveTag.length)
+            )
+        }
+    }
+
+    // Preload thumbnails for search results
+    LaunchedEffect(searchResults) {
+        if (searchResults.isNotEmpty()) {
+            launch {
+                val filesToPreload = searchResults.take(20) // Limit to first 20 for performance
+                ThumbnailsUtility.preloadThumbnails(context, filesToPreload, this)
+            }
+        }
+    }
+
+    // Surface delete/move/rename/tag failures instead of only logging them
+    val errorMessage by tagsSearchScreenViewModel.errorMessage.collectAsState()
+    val snackbarHostState = rememberErrorSnackbarState(errorMessage) {
+        tagsSearchScreenViewModel.clearErrorMessage()
+    }
+
+    // Adds a tag to the search bar (used by both the available-tags panel and
+    // tapping a tag chip on a search result).
+    fun addTagToSearchBar(tag: TagEntity, exclude: Boolean = false) {
+        tagsSearchScreenViewModel.addTagToSearchBar(tag.tagName, exclude)
+        val newText = tagsSearchScreenViewModel.searchQuery
+        textFieldValue.value = TextFieldValue(text = newText, selection = TextRange(newText.length))
+    }
+
+    val toolbarScrollBehavior = rememberSelectionToolbarScrollBehavior()
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            AppBarWithOptionalBackButton(
+                title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size) else stringResource(R.string.search_title),
+                onBackClick = null,
+                actions = {
+                    TagSearchTopBarActions(
+                        isExclusiveSearch = isExclusiveSearch,
+                        onToggleSearchMode = { tagsSearchScreenViewModel.toggleSearchMode() },
+                        isRandomOrder = isRandomOrder,
+                        onToggleSortOrder = { tagsSearchScreenViewModel.toggleSortOrder() },
+                        isGridView = isGridView,
+                        onToggleGridView = { tagsSearchScreenViewModel.setGridView(!isGridView) },
+                        isSelectionModeActive = isSelectionModeActive,
+                        onClearSelection = { tagsSearchScreenViewModel.clearSelection() },
+                    )
+                }
+            )
+        },
+        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = {
+            SelectionToolbar(
+                visible = isSelectionModeActive,
+                scrollBehavior = toolbarScrollBehavior,
+                // selects everything and plays it; back returns with all still selected
+                playAll = SelectionToolbarAction(stringResource(R.string.play_all), Icons.Default.Slideshow) {
+                    tagsSearchScreenViewModel.selectAllFiles()
+                    navController.navigateToSlideshow(searchResults.toMediaUris())
+                },
+                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), Icons.Default.PlayArrow) {
+                    navController.navigateToSlideshow(selectedFiles.toMediaUris())
+                },
+                actions = listOf(
+                    SelectionToolbarAction(stringResource(R.string.add_tag), Icons.AutoMirrored.Filled.Label) { showAddTagDialog = true },
+                    SelectionToolbarAction(stringResource(R.string.move), Icons.Default.DriveFileMove) { showDirectoryChooser = true },
+                    SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showDeleteConfirmation = true },
+                ),
+                overflowActions = listOf(
+                    SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
+                        tagsSearchScreenViewModel.selectAllFiles()
+                    },
+                ),
+            )
+        },
+        content = { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .nestedScroll(toolbarScrollBehavior)
+            ) {
+                // Display search mode status
+                SearchStatusRow(isExclusiveSearch = isExclusiveSearch, isRandomOrder = isRandomOrder)
+
+                // Available tags (collapsible). Tap to include, long-press to exclude.
+                TagChipRow(
+                    allTags = panelTags,
+                    sortOrder = tagPanelSortOrder,
+                    fileCounts = tagFileCounts,
+                    onSortOrderChange = tagsSearchScreenViewModel::setTagPanelSortOrder,
+                    onTagClick = { addTagToSearchBar(it) },
+                    onTagLongClick = { addTagToSearchBar(it, exclude = true) }
+                )
+
+                // Search bar with suggestions
+                TagSearchBar(
+                    textFieldValue = textFieldValue.value,
+                    onTextFieldValueChange = { textFieldValue.value = it },
+                    allTags = allTags,
+                    onSearchQueryChange = { tagsSearchScreenViewModel.updateSearchQuery(it) },
+                    onClearSearch = {
+                        tagsSearchScreenViewModel.updateSearchQuery("")
+                        tagsSearchScreenViewModel.searchFilesByTags(emptyList())
+                    }
+                )
+
+                // Display search results
+                TagSearchResultsGrid(
+                    hasActiveSearch = tagsSearchScreenViewModel.searchQuery.isNotEmpty(),
+                    searchResults = searchResults,
+                    isGridView = isGridView,
+                    gridState = gridState,
+                    listState = listState,
+                    selectedFiles = selectedFiles,
+                    isSelectionModeActive = isSelectionModeActive,
+                    onRangeSelectionStart = tagsSearchScreenViewModel::startRangeSelection,
+                    onRangeSelectionChange = tagsSearchScreenViewModel::updateRangeSelection,
+                    onRangeSelectionEnd = tagsSearchScreenViewModel::endRangeSelection,
+                    isExclusiveSearch = isExclusiveSearch,
+                    tagsRefreshToken = tagsRefreshToken,
+                    onToggleFileSelection = { file, isChecked ->
+                        tagsSearchScreenViewModel.toggleFileSelection(file, isChecked)
+                    },
+                    onShowAppDialog = { fileUri, mimeType ->
+                        selectedFileUri = fileUri
+                        selectedMimeType = mimeType
+                        showAppDialog = true
+                    },
+                    onOpenInViewer = { file -> openInViewer(searchResults, file) },
+                    getFileWithTags = { fileId -> tagsSearchScreenViewModel.getFileWithTagsByFileName(fileId) },
+                    onTagClick = { addTagToSearchBar(it) },
+                    onTagLongClick = { file, tags ->
+                        tagToRemoveFromFile = file
+                        tagsForCurrentFile = tags
+                        showRemoveTagDialog = true
+                    },
+                    onAddTagForFile = { file ->
+                        fileForSingleTagAdd = file
+                        showAddTagDialogForSingleFile = true
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    )
+
+    // Dialogs
+    TagSearchDialogs(
+        showAppDialog = showAppDialog,
+        selectedFileUri = selectedFileUri,
+        selectedMimeType = selectedMimeType,
+        onAppDialogDismiss = { showAppDialog = false },
+
+        showAddTagDialog = showAddTagDialog,
+        onAddTagDialogDismiss = { showAddTagDialog = false },
+        onAddTagsConfirm = { tagNames ->
+            tagsSearchScreenViewModel.addTagToSelectedFiles(tagNames)
+            showAddTagDialog = false
+        },
+
+        showAddTagDialogForSingleFile = showAddTagDialogForSingleFile,
+        onAddTagForSingleFileDismiss = {
+            showAddTagDialogForSingleFile = false
+            fileForSingleTagAdd = null
+        },
+        onAddTagForSingleFileConfirm = { tagNames ->
+            fileForSingleTagAdd?.let { file ->
+                tagsSearchScreenViewModel.addTagToSingleFile(file, tagNames)
+            }
+            showAddTagDialogForSingleFile = false
+            fileForSingleTagAdd = null
+        },
+
+        showRemoveTagDialog = showRemoveTagDialog,
+        tagToRemoveFromFile = tagToRemoveFromFile,
+        tagsForCurrentFile = tagsForCurrentFile,
+        onRemoveTagDialogDismiss = {
+            showRemoveTagDialog = false
+            tagToRemoveFromFile = null
+        },
+        onRemoveTagConfirm = { tag, deleteEntirely ->
+            if (deleteEntirely) {
+                tagsSearchScreenViewModel.deleteTagEntirely(tag)
+            } else {
+                tagToRemoveFromFile?.let { file ->
+                    tagsSearchScreenViewModel.removeTagFromFile(file, tag)
+                }
+            }
+            showRemoveTagDialog = false
+            tagToRemoveFromFile = null
+        },
+
+        showDirectoryChooser = showDirectoryChooser,
+        directoryList = directoryList,
+        onDirectoryChooserDismiss = { showDirectoryChooser = false },
+        onDirectorySelected = { directory ->
+            tagsSearchScreenViewModel.moveSelectedFiles(directory.uri)
+            showDirectoryChooser = false
+        },
+
+        showDeleteConfirmation = showDeleteConfirmation,
+        onDeleteDialogDismiss = { showDeleteConfirmation = false },
+        onDeleteConfirm = { tagsSearchScreenViewModel.deleteSelectedFiles() }
+    )
+}

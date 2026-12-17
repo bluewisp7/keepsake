@@ -1,0 +1,25 @@
+Keepsake is a gallery built around one idea: your photos and videos live in a folder you choose, not in the phone's gallery.
+
+Point it at a folder on the phone or on removable storage. Keepsake scans that folder and builds its own library on top. Nothing is imported, copied or uploaded, and the files stay where they are.
+
+<b>Local and locked</b>
+• No internet permission, no accounts, no ads, no analytics, no crash reporting
+• Android auto-backup is off, so the library database never leaves the device
+• App lock with fingerprint or PIN; the privacy screen hides the app from screenshots and the app switcher (on by default)
+
+<b>Library</b>
+• Tags instead of albums: search by tag, hide files behind a hidden tag, group, merge and bulk-edit tags in the tag manager
+• Folder grid and folder tree
+• Moving or renaming a file or folder inside the app keeps its tags
+• "Scan for changes" picks up new, removed and moved files without rebuilding the library
+• Tags back up to and restore from a file
+
+<b>Viewer and slideshow</b>
+• In-app viewer with pinch zoom, fling, swipe down to dismiss and a thumbnail strip
+• Video: double-tap the sides to skip 10 seconds, hold for 2x speed, loop
+• Slideshow with photos and video, with pause, skip and tagging while it runs
+
+<b>Good to know</b>
+• Your files are not encrypted. Keepsake locks the app, not the folder: anyone with file access to the storage can read them.
+• It needs the all-files access permission to read your folder and to move, rename and delete files when you ask it to.
+• Android 14 or newer. This is an early version, so expect rough edges.

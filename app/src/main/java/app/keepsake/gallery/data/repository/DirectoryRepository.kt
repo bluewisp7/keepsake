@@ -1,0 +1,199 @@
+package app.keepsake.gallery.data.repository
+
+/**
+ * Project: Keepsake
+ * File: FileTreeRepository
+ *
+ *
+ * License:
+ * This code is licensed under MIT License. You may not use this file except
+ * in compliance with the License.
+ */
+// FileTreeRepository.kt
+
+import app.keepsake.gallery.data.cache.CacheManager
+import app.keepsake.gallery.data.database.dao.DirectoryDao
+import app.keepsake.gallery.data.database.dao.DirectoryRelocation
+import app.keepsake.gallery.data.database.dao.FileDao
+import app.keepsake.gallery.data.database.dao.FileRelocation
+import app.keepsake.gallery.data.database.entity.DirectoryEntity
+import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.utils.AppLog as Log
+import app.keepsake.gallery.utils.FilePathUtils
+import java.io.File
+import java.io.FileNotFoundException
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// sqlite caps bound variables per statement, so id lists are deleted in chunks
+private const val DELETE_CHUNK_SIZE = 500
+
+class DirectoryRepository @Inject constructor(
+    private val fileDao: FileDao,
+    private val directoryDao: DirectoryDao,
+    private val thumbnailRepository: ThumbnailRepository,
+    private val cacheManager: CacheManager,
+    private val scanFolderResolver: ScanFolderResolver
+) {
+    private val logTag = "DirectoryRepository"
+
+    // Fetch all directories with caching
+    suspend fun getAllDirectories(): List<DirectoryEntity> = withContext(Dispatchers.IO) {
+        cacheManager.getDirectories("all_directories") ?: run {
+            val directories = directoryDao.getAllDirectories()
+            cacheManager.putDirectories("all_directories", directories)
+            directories
+        }
+    }
+
+    suspend fun renameDirectory(directoryUri: String, newName: String) = withContext(Dispatchers.IO) {
+        val directory = File(directoryUri)
+        if (!directory.isDirectory) {
+            throw FileNotFoundException("Directory not found: $directoryUri")
+        }
+        if (newName.isBlank() || newName.contains(File.separatorChar)) {
+            throw IllegalArgumentException("Invalid folder name")
+        }
+
+        val newDirectory = File(directory.parentFile, newName)
+        if (newDirectory.absolutePath == directory.absolutePath) return@withContext
+        if (newDirectory.exists()) {
+            throw IllegalArgumentException("A folder named '$newName' already exists")
+        }
+
+        relocateDirectory(directory, newDirectory)
+    }
+
+    /**
+     * Deletes the folder from disk and removes it, everything beneath it, and the tag links of its
+     * files from the database. Rows are removed only for entries that are really gone, so a partial
+     * delete on disk leaves the database matching what is still there.
+     */
+    suspend fun deleteDirectory(directory: DirectoryEntity) = withContext(Dispatchers.IO) {
+        val folder = File(directory.uri)
+        if (!folder.isDirectory) {
+            throw FileNotFoundException("Directory not found")
+        }
+
+        val uriWithSeparator = directory.uri + File.separator
+        val filesBefore = directoryDao.getFilesInSubtree(uriWithSeparator)
+        val directoriesBefore = directoryDao.getDirectorySubtree(directory.uri, uriWithSeparator)
+
+        val fullyDeleted = folder.deleteRecursively()
+
+        val removedFiles = filesBefore.filterNot { File(it.uri).exists() }
+        val removedDirectoryUris = directoriesBefore.map { it.uri }.filterNot { File(it).exists() }
+
+        removedFiles.map { it.fileId }.chunked(DELETE_CHUNK_SIZE).forEach { fileIds ->
+            directoryDao.deleteEntries(emptyList(), fileIds)
+        }
+        removedDirectoryUris.chunked(DELETE_CHUNK_SIZE).forEach { uris ->
+            directoryDao.deleteEntries(uris, emptyList())
+        }
+        removedFiles.forEach { thumbnailRepository.deleteThumbnail(it.fileId) }
+
+        cacheManager.invalidateAllDirectoryData()
+
+        if (!fullyDeleted) {
+            Log.e(logTag, "Directory only partially deleted")
+            throw Exception("Could not delete everything in '${directory.name}'")
+        }
+    }
+
+    suspend fun moveDirectory(directory: DirectoryEntity, destinationUri: String) = withContext(Dispatchers.IO) {
+        val source = File(directory.uri)
+        val destination = File(destinationUri)
+
+        if (!source.isDirectory) {
+            throw FileNotFoundException("Directory not found")
+        }
+        if (!destination.isDirectory) {
+            throw FileNotFoundException("Destination folder not found")
+        }
+        if (isSameOrInside(candidate = destination, folder = source)) {
+            throw IllegalArgumentException("Cannot move '${source.name}' into itself")
+        }
+
+        val target = File(destination, source.name)
+        if (target.absolutePath == source.absolutePath) return@withContext
+        if (target.exists()) {
+            throw IllegalArgumentException("'${source.name}' already exists in the destination folder")
+        }
+
+        relocateDirectory(source, target)
+    }
+
+    /**
+     * Renames [oldFolder] to [newFolder] on disk, then rewrites the location of every directory and
+     * file row beneath it in one transaction. Rows are updated in place (fileId untouched), so tags
+     * and thumbnails, which are keyed by fileId, stay attached. If the database update fails the
+     * rename on disk is undone, so disk and database never disagree.
+     */
+    private suspend fun relocateDirectory(oldFolder: File, newFolder: File) {
+        val oldUri = oldFolder.absolutePath
+        val newUri = newFolder.absolutePath
+        val oldUriWithSeparator = oldUri + File.separator
+        val scanFolderPath = scanFolderResolver.getScanFolderPath()
+
+        // snapshot the rows before the rename so the new locations can be derived from the old ones
+        val directoryRows = directoryDao.getDirectorySubtree(oldUri, oldUriWithSeparator)
+        val fileRows = directoryDao.getFilesInSubtree(oldUriWithSeparator)
+
+        fun relocatedPath(oldPath: String) = newUri + oldPath.removePrefix(oldUri)
+
+        val directoryRelocations = directoryRows.map { row ->
+            val relocatedUri = relocatedPath(row.uri)
+            DirectoryRelocation(
+                oldUri = row.uri,
+                newUri = relocatedUri,
+                newName = File(relocatedUri).name,
+                newParentUri = if (row.uri == oldUri) newFolder.parent else row.parentUri?.let(::relocatedPath)
+            )
+        }
+        val fileRelocations = fileRows.map { row ->
+            val relocatedUri = relocatedPath(row.uri)
+            FileRelocation(
+                fileId = row.fileId,
+                newUri = relocatedUri,
+                newParentUri = relocatedPath(row.parentUri),
+                newRelativePath = FilePathUtils.getRelativePath(relocatedUri, scanFolderPath)
+            )
+        }
+
+        if (!oldFolder.renameTo(newFolder)) {
+            throw Exception("Failed to move directory")
+        }
+
+        try {
+            directoryDao.applyRelocation(directoryRelocations, fileRelocations)
+        } catch (e: Exception) {
+            Log.e(logTag, "Database update failed, undoing folder rename", e)
+            newFolder.renameTo(oldFolder)
+            throw Exception("Database update failed. Folder change rolled back.")
+        }
+
+        cacheManager.invalidateAllDirectoryData()
+        Log.d(logTag, "Directory relocated: ${directoryRows.size} folders, ${fileRows.size} files updated")
+    }
+
+    // canonical paths so symlinks and ".." cannot hide a folder being moved into its own subtree
+    private fun isSameOrInside(candidate: File, folder: File): Boolean {
+        val candidatePath = candidate.canonicalPath
+        val folderPath = folder.canonicalPath
+        return candidatePath == folderPath || candidatePath.startsWith(folderPath + File.separator)
+    }
+
+    // Fetch all files in a directory
+    suspend fun getFilesInDirectory(directoryUri: String): List<FileEntity> =
+        withContext(Dispatchers.IO) {
+            fileDao.getFilesInDirectory(directoryUri)
+        }
+
+    // Fetch all subdirectories in a directory
+    suspend fun getSubDirectories(directoryUri: String): List<DirectoryEntity> =
+        withContext(Dispatchers.IO) {
+            directoryDao.getSubDirectories(directoryUri)
+        }
+
+}

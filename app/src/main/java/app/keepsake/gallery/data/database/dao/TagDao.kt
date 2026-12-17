@@ -1,0 +1,95 @@
+package app.keepsake.gallery.data.database.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import app.keepsake.gallery.data.database.entity.TagEntity
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Project: Keepsake
+ * File: TagDao
+ *
+ *
+ * License:
+ * This code is licensed under MIT License. You may not use this file except
+ * in compliance with the License.
+ */
+
+@Dao
+interface TagDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTag(tag: TagEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTags(tags: List<TagEntity>)
+
+    @Delete
+    suspend fun deleteTag(tag: TagEntity)
+
+    @Query("SELECT * FROM tags WHERE tagName = :tagName")
+    suspend fun getTagByName(tagName: String): TagEntity?
+
+    @Query("SELECT * FROM tags WHERE tagId = :tagId")
+    suspend fun getTagById(tagId: Long): TagEntity?
+
+    @Query("SELECT * FROM tags")
+    fun getAllTags(): Flow<List<TagEntity>>
+
+    @Query("SELECT * FROM tags WHERE isHidden = 0")
+    fun getVisibleTags(): Flow<List<TagEntity>>
+
+    @Query("""
+        SELECT t.* FROM tags t
+        INNER JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+        WHERE ftr.fileId = :fileId
+    """)
+    suspend fun getTagsByFileId(fileId: String): List<TagEntity>
+
+    @Query("DELETE FROM tags")
+    suspend fun clearAll()
+
+    @Query("SELECT COUNT(*) FROM tags")
+    suspend fun getTagCount(): Int
+
+    @Query("""
+        SELECT DISTINCT t.* FROM tags t
+        INNER JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+    """)
+    fun getTagsWithFiles(): Flow<List<TagEntity>>
+
+    /**
+     * Non-hidden tags that either have a file directly cross-referenced, or are a
+     * category tag (which can still match files through its members even with zero
+     * direct cross-refs of its own) — used for the available-tags panel/autocomplete
+     * in Search by Tags, so a category is always offered once it has members.
+     */
+    @Query("""
+        SELECT DISTINCT t.* FROM tags t
+        LEFT JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+        WHERE t.isHidden = 0 AND (ftr.fileId IS NOT NULL OR t.isCategory = 1)
+    """)
+    fun getVisibleTagsWithFiles(): Flow<List<TagEntity>>
+
+    @Query("""
+        SELECT t.* FROM tags t
+        INNER JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+        WHERE t.isHidden = 0
+        GROUP BY t.tagId
+        ORDER BY COUNT(*) DESC, t.tagName
+        LIMIT :limit
+    """)
+    fun getMostUsedVisibleTags(limit: Int): Flow<List<TagEntity>>
+
+    @Query("UPDATE tags SET tagName = :newName, isHidden = :isHidden WHERE tagId = :tagId")
+    suspend fun renameTag(tagId: Long, newName: String, isHidden: Boolean)
+
+    @Query("SELECT * FROM tags WHERE isCategory = 1")
+    fun getCategoryTags(): Flow<List<TagEntity>>
+
+    @Query("UPDATE tags SET isCategory = 1 WHERE tagId = :tagId")
+    suspend fun markAsCategory(tagId: Long)
+}

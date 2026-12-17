@@ -1,0 +1,297 @@
+package app.keepsake.gallery.ui.component.slideshow.slides
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.Clock
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import app.keepsake.gallery.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+/** How long the controls stay up after being (re)shown before auto-hiding. */
+private const val CONTROLS_AUTO_HIDE_MS = 1500L
+// extra time kept after a random start so the video does not run out right away (or before autoskip fires)
+private const val RANDOM_START_MARGIN_MS = 2000L
+
+/**
+ * Parameters for [VideoSlide]. Groups related configuration to reduce parameter count.
+ */
+data class VideoSlideParams(
+    val uri: String,
+    val isCurrentPage: Boolean,
+    val isPaused: Boolean,
+    val togglePause: () -> Unit,
+    val coroutineScope: CoroutineScope,
+    val mediaUris: List<String>,
+    val pagerState: PagerState,
+    val currentPage: Int,
+    val isSoundEnabled: Boolean = false,
+    val rotateLandscapeMedia: Boolean = true,
+    val rotateClockwise: Boolean = true,
+    val autoSkipEnabled: Boolean = false,
+    val autoSkipTimerSeconds: Float = 0f,
+    val randomStartEnabled: Boolean = false,
+    /** Told the player controls' visibility while this is the current page; no-op by default. */
+    val onControlsVisibilityChange: (Boolean) -> Unit = {},
+    // false in the in-app viewer: a finished or failing video stays on its page instead of advancing the pager
+    val autoAdvanceEnabled: Boolean = true,
+    // true in the in-app viewer: the video repeats instead of stopping at its end
+    val loopPlayback: Boolean = false
+)
+
+/**
+ * Project: Keepsake
+ * File: VideoSlide
+ *
+ *
+ * License:
+ * This code is licensed under MIT License. You may not use this file except
+ * in compliance with the License.
+ */
+
+/**
+ * Composable to display a video using Media3 ExoPlayer.
+ * When [rotateLandscapeMedia] is true, landscape videos (width > height) are displayed rotated
+ * 90° to fill portrait screens. The entire PlayerView (including controls) is sized at landscape
+ * dimensions and rotated — TextureView is required for graphicsLayer rotation to affect the
+ * video surface (SurfaceView is composited at a separate hardware layer and ignores transforms).
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun VideoSlide(params: VideoSlideParams) {
+    val uri = params.uri
+    val isCurrentPage = params.isCurrentPage
+    val isPaused = params.isPaused
+    val togglePause = params.togglePause
+    val coroutineScope = params.coroutineScope
+    val mediaUris = params.mediaUris
+    val pagerState = params.pagerState
+    val currentPage = params.currentPage
+    val isSoundEnabled = params.isSoundEnabled
+    val rotateLandscapeMedia = params.rotateLandscapeMedia
+    val rotateClockwise = params.rotateClockwise
+    val autoSkipEnabled = params.autoSkipEnabled
+    val autoSkipTimerSeconds = params.autoSkipTimerSeconds
+    val randomStartEnabled = params.randomStartEnabled
+    val autoAdvanceEnabled = params.autoAdvanceEnabled
+    val loopPlayback = params.loopPlayback
+    val context = LocalContext.current
+    var videoSize by remember { mutableStateOf<VideoSize?>(null) }
+    // Guards the one-time random seek per video load (reset whenever a new uri is composed).
+    var hasAppliedRandomStart by remember(uri) { mutableStateOf(false) }
+
+    // Controller visibility is driven entirely from here rather than PlayerView's own
+    // timeout/tap-toggle machinery, which proved unreliable inside a HorizontalPager — the
+    // controls would sometimes stay up for an entire playthrough and not respond to taps.
+    // Resets to visible whenever a new video is composed.
+    var controlsVisible by remember(uri) { mutableStateOf(true) }
+
+    // Auto-hide after a short delay, restarting every time the controls are (re)shown —
+    // whether that's the initial display or a tap bringing them back.
+    LaunchedEffect(controlsVisible) {
+        if (controlsVisible) {
+            delay(CONTROLS_AUTO_HIDE_MS)
+            controlsVisible = false
+        }
+    }
+
+    // only the current page reports, so a neighbour composed mid-swipe can't override it
+    val onControlsVisibilityChange by rememberUpdatedState(params.onControlsVisibilityChange)
+    LaunchedEffect(controlsVisible, isCurrentPage) {
+        if (isCurrentPage) onControlsVisibilityChange(controlsVisible)
+    }
+
+    // Create RenderersFactory that prefers software decoders to bypass hardware codec issues
+    val renderersFactory = remember {
+        DefaultRenderersFactory(context)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+            .setEnableDecoderFallback(true)
+    }
+
+    // Initialize ExoPlayer with the custom RenderersFactory
+    val exoPlayer = remember(uri) {
+        ExoPlayer.Builder(context, renderersFactory)
+            .setAnalyticsCollector(DefaultAnalyticsCollector(Clock.DEFAULT))
+            .build().apply {
+                setMediaItem(MediaItem.fromUri(uri.toUri()))
+                playWhenReady = false
+                prepare()
+            }
+    }
+
+    LaunchedEffect(exoPlayer, loopPlayback) {
+        exoPlayer.repeatMode = if (loopPlayback) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    }
+
+    // Release ExoPlayer when composable is disposed
+    DisposableEffect(uri) {
+        onDispose {
+            exoPlayer.release()
+        }
+    }
+
+    // Control sound based on isSoundEnabled
+    DisposableEffect(isSoundEnabled) {
+        exoPlayer.volume = if (isSoundEnabled) 1f else 0f
+        onDispose {}
+    }
+
+    // Control playback based on whether this is the current page and pause state
+    LaunchedEffect(isCurrentPage, isPaused) {
+        if (isCurrentPage && !isPaused) {
+            if (exoPlayer.playbackState == Player.STATE_ENDED) {
+                // Restart video if it ended
+                exoPlayer.seekTo(0)
+            }
+            exoPlayer.playWhenReady = true
+        } else {
+            exoPlayer.playWhenReady = false
+        }
+    }
+
+    // Listener for video playback state and video size (for landscape rotation)
+    DisposableEffect(
+        exoPlayer, coroutineScope, pagerState, currentPage, mediaUris, isPaused, rotateLandscapeMedia,
+        randomStartEnabled, autoSkipEnabled, autoSkipTimerSeconds, autoAdvanceEnabled
+    ) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                when (state) {
+                    Player.STATE_READY -> {
+                        // With autoskip, pick a start point that still leaves the full autoskip
+                        // duration before the video ends, so autoskip never cuts the video off
+                        // partway through unexpectedly early. Without autoskip the video plays to
+                        // its natural end, so any start leaving just the margin is fine.
+                        if (!hasAppliedRandomStart && randomStartEnabled) {
+                            hasAppliedRandomStart = true
+                            val duration = exoPlayer.duration
+                            // buffering and seek imprecision eat into the remaining time, so a margin
+                            // is kept on top of the autoskip duration; otherwise a start that lands
+                            // right at the limit runs out early and the video restarts from 0
+                            val requiredRemainingMillis = RANDOM_START_MARGIN_MS +
+                                if (autoSkipEnabled) (autoSkipTimerSeconds * 1000L).toLong() else 0L
+                            val latestStart = duration - requiredRemainingMillis
+                            if (duration > 0 && latestStart > 0) {
+                                exoPlayer.seekTo(Random.nextLong(0L, latestStart + 1))
+                            }
+                        }
+                    }
+                    Player.STATE_ENDED -> {
+                        coroutineScope.launch {
+                            val currentPagerPage = pagerState.currentPage
+                            if (autoAdvanceEnabled && currentPagerPage == currentPage && !isPaused) {
+                                val nextPage = (currentPagerPage + 1) % mediaUris.size
+                                pagerState.animateScrollToPage(nextPage)
+                            }
+                        }
+                    }
+                    else -> {}
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                coroutineScope.launch {
+                    val currentPagerPage = pagerState.currentPage
+                    if (autoAdvanceEnabled && currentPagerPage == currentPage) {
+                        val nextPage = (currentPagerPage + 1) % mediaUris.size
+                        pagerState.animateScrollToPage(nextPage)
+                    }
+                }
+            }
+
+            override fun onVideoSizeChanged(size: VideoSize) {
+                videoSize = size
+            }
+        }
+
+        exoPlayer.addListener(listener)
+
+        onDispose {
+            exoPlayer.removeListener(listener)
+        }
+    }
+
+    val isLandscape = videoSize?.let { it.width > it.height } == true
+    val shouldRotate = rotateLandscapeMedia && isLandscape
+
+    // LocalWindowInfo.containerDpSize gives the window container size (excludes insets).
+    // For landscape video: requiredSize(containerH, containerW) makes the PlayerView think it's in
+    // landscape, so the video fills it without letterboxing. View.rotation = 90° maps the View's
+    // transformation matrix so touch events land at visually-correct positions (controls work).
+    // TextureView is required because it draws into the same GPU layer as the View hierarchy —
+    // SurfaceView has a separate hardware overlay that ignores view transforms entirely.
+    val containerSize = LocalWindowInfo.current.containerDpSize
+    val containerW = containerSize.width
+    val containerH = containerSize.height
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+        contentAlignment = Alignment.Center
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                createPlayerViewWithTextureSurface(ctx).apply {
+                    player = exoPlayer
+                    useController = true
+                    // Disable PlayerView's own auto-hide/tap-toggle/auto-show — controlsVisible
+                    // above is the single source of truth, applied explicitly in `update` below.
+                    controllerShowTimeoutMs = 0
+                    controllerHideOnTouch = false
+                    controllerAutoShow = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setOnClickListener { controlsVisible = !controlsVisible }
+                }
+            },
+            // View.rotation (not graphicsLayer) remaps touch events through the
+            // rotation matrix, so controls remain tappable at their visual positions.
+            update = { playerView ->
+                playerView.rotation = if (shouldRotate) (if (rotateClockwise) 90f else -90f) else 0f
+                if (controlsVisible) playerView.showController() else playerView.hideController()
+            },
+            modifier = if (shouldRotate) {
+                Modifier.requiredSize(width = containerH, height = containerW)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        )
+    }
+}
+
+private fun createPlayerViewWithTextureSurface(context: android.content.Context): PlayerView {
+    val parser = context.resources.getXml(R.xml.player_view_texture)
+    parser.next()
+    parser.nextTag()
+    val attrs = android.util.Xml.asAttributeSet(parser)
+    return PlayerView(context, attrs)
+}

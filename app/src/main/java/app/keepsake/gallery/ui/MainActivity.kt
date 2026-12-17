@@ -1,0 +1,106 @@
+package app.keepsake.gallery.ui
+
+/**
+ * Project: Keepsake
+ *
+ * License:
+ * This code is licensed under MIT License. You may not use this file except
+ * in compliance with the License.
+ */
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.lifecycleScope
+import app.keepsake.gallery.data.security.AuthRepository
+import app.keepsake.gallery.ui.component.auth.ui.AuthGuardScreen
+import app.keepsake.gallery.ui.component.settings.SettingsViewModel
+import app.keepsake.gallery.ui.theme.AppTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+
+    private val settingsViewModel: SettingsViewModel by viewModels()
+
+    @Inject lateinit var authRepository: AuthRepository
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // screenshots allowed until the stored preference loads (privacy screen is now opt-in)
+        applySecureScreen(false)
+        super.onCreate(savedInstanceState)
+
+        // no runtime permission request here: files are read through the all-files permission,
+        // which the first-run screen explains and asks for
+
+        lifecycleScope.launch {
+            settingsViewModel.isSecureScreenEnabled.collect { isSecureScreenEnabled ->
+                applySecureScreen(isSecureScreenEnabled)
+            }
+        }
+
+        lifecycleScope.launch {
+            settingsViewModel.themePreference.collect { themePreference ->
+                applyTheme(themePreference)
+                setContent {
+                    AppTheme(
+                        darkTheme = themePreference == "dark" ||
+                                (themePreference == "system_default" && isSystemInDarkTheme())
+                    ) {
+                        // Wrap MainScreen in AuthGuardScreen for biometric authentication
+                        AuthGuardScreen {
+                            MainScreen()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        authRepository.onAppForegrounded()
+    }
+
+    // a rotation or other recreation is not leaving the app
+    override fun onStop() {
+        if (!isChangingConfigurations) authRepository.onAppBackgrounded()
+        super.onStop()
+    }
+
+    // pickers, the app chooser and permission pages all start through here; their return must not lock
+    override fun startActivity(intent: Intent?, options: Bundle?) {
+        authRepository.markHandoff()
+        super.startActivity(intent, options)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        authRepository.markHandoff()
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    private fun applySecureScreen(isSecureScreenEnabled: Boolean) {
+        if (isSecureScreenEnabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun applyTheme(themePreference: String) {
+        when (themePreference) {
+            "light" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            "dark" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+            "system_default" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        }
+    }
+}

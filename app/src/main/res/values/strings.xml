@@ -314,6 +314,19 @@
     <string name="restore_failed">Restore failed: %1$s</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Folders from your scan folder show up here after a scan. Run Scan for changes or Rebuild library in the Menu.</string>
+    <string name="tree_deselect_all">Deselect all</string>
+    <plurals name="tree_folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="tree_photo_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="tree_video_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
     <string name="collapse_photos">Collapse photos</string>
     <string name="expand_photos">Expand photos</string>
     <string name="collapse_videos">Collapse videos</string>

@@ -10,39 +10,48 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
-import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
 import app.keepsake.gallery.utils.AppConstants
+import coil.compose.AsyncImage
 import java.io.File
 
 /**
  * Project: Keepsake
- * File: Compact
+ * File: DirectoryTreeItemCoil
  *
+ * One file of the folder tree: a compact row with a rounded thumbnail (selection circle and video
+ * badge on it) and the file name with its tags and an add-tag chip beside it. [startPadding] lines
+ * the row up with its folder's depth.
  *
  * License:
  * This code is licensed under MIT License. You may not use this file except
  * in compliance with the License.
  */
-
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun DirectoryTreeItemCoil(
@@ -58,6 +67,7 @@ fun DirectoryTreeItemCoil(
     tags: List<TagEntity>,
     onAddTag: () -> Unit,
     isVideo: Boolean = false,
+    startPadding: Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
     val thumbnailFile = File(
@@ -65,102 +75,87 @@ fun DirectoryTreeItemCoil(
         "${AppConstants.THUMBNAIL_DIRECTORY}/$fileId-thumbnail.webp"
     )
 
-    val backgroundColor = if (isSelected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .background(backgroundColor)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
-            .padding(8.dp)
+            .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(start = startPadding, end = 12.dp, top = 4.dp, bottom = 4.dp)
     ) {
-        // Checkbox in the top-right corner (only if selection mode is active)
-        if (isSelectionModeActive) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = onCheckedChange
+        Box(
+            modifier = Modifier
+                .size(THUMBNAIL_SIZE)
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            if (thumbnailFile.exists()) {
+                AsyncImage(
+                    model = thumbnailFile.absolutePath,
+                    contentDescription = stringResource(R.string.thumbnail_of, fileName),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .viewerThumbnail(fileId)
                 )
+            } else {
+                Icon(
+                    imageVector = if (isVideo) Icons.Outlined.Movie else Icons.Outlined.Image,
+                    contentDescription = stringResource(R.string.no_thumbnail_available),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center).size(24.dp)
+                )
+            }
+
+            // Video indicator — bottom-right, only for videos
+            if (isVideo) {
+                VideoIndicatorBadge()
+            }
+            if (isSelectionModeActive) {
+                SelectionIndicator(isSelected = isSelected, onCheckedChange = onCheckedChange)
             }
         }
 
+        Spacer(Modifier.width(12.dp))
+
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = if (isSelectionModeActive) 0.dp else 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Thumbnail
-            Box {
-                if (thumbnailFile.exists()) {
-                    AsyncImage(
-                        model = thumbnailFile.absolutePath,
-                        contentDescription = stringResource(R.string.thumbnail_of, fileName),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .viewerThumbnail(fileId)
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.no_thumbnail_available),
-                        color = Color.Gray,
-                        modifier = Modifier.size(100.dp),
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                // Video indicator — bottom-right, only for videos
-                if (isVideo) {
-                    VideoIndicatorBadge()
-                }
-            }
-
-            // File name
             FileNameText(
                 name = fileName,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
+                modifier = Modifier.fillMaxWidth()
             )
-
-            // Tags
             FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                tags.forEach { tag ->
-                    AssistChip(
-                        onClick = { /* No action, tags are non-interactive here */ },
-                        label = { Text(text = tag.tagName) }
-                    )
-                }
-
-                // Add tag chip
-                AddTagChip(
-                    onClick = onAddTag
-                )
+                // tags are shown, not tapped here: plain labels rather than chips that look tappable
+                tags.forEach { tag -> TagLabel(tag.tagName) }
+                AddTagChip(onClick = onAddTag)
             }
         }
     }
 }
+
+@Composable
+private fun TagLabel(name: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        // neutral, so a label stays visible on a selected (secondaryContainer) row too
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+private val THUMBNAIL_SIZE = 64.dp

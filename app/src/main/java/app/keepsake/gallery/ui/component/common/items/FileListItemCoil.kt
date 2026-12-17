@@ -90,7 +90,9 @@ fun FileListItemCoil(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box {
+                // sized to the thumbnail, so the badges and the selection circle sit on the image
+                // (VideoIndicatorBadge spans its Box's full width)
+                Box(modifier = Modifier.size(150.dp)) {
                     // Display thumbnail. Audio has no generated bitmap thumbnail (see
                     // FileRepository's scan), so it gets a filename-based placeholder
                     // in the same square slot instead.

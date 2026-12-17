@@ -82,6 +82,11 @@ class FileRepository @Inject constructor(
     private val _isRebuilding = MutableStateFlow(false)
     val isRebuilding: StateFlow<Boolean> = _isRebuilding
 
+    // What the running rebuild or sync is doing, for the one-line explanation on the scan screens;
+    // null when idle. A label only: no scan logic reads it.
+    private val _scanStep = MutableStateFlow<ScanStep?>(null)
+    val scanStep: StateFlow<ScanStep?> = _scanStep
+
     // True only while a sync runs (a sync also holds _isRebuilding, so a rebuild can't start meanwhile).
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing
@@ -103,10 +108,12 @@ class FileRepository @Inject constructor(
             return@withContext
         }
         try {
+            _scanStep.value = ScanStep.PREPARING
             thumbnailRepository.clearIfFormatOutdated()
             clearDatabase()
             scanHiddenFolder(folderPath)
         } finally {
+            _scanStep.value = null
             _isRebuilding.value = false
         }
     }
@@ -135,6 +142,7 @@ class FileRepository @Inject constructor(
                 }
 
                 resetProgress()
+                _scanStep.value = ScanStep.LOOKING_FOR_CHANGES
                 val disk = mutableListOf<DiskEntry>()
                 val dirs = mutableListOf<DirectoryEntity>()
                 val unreadable = mutableSetOf<String>()
@@ -144,6 +152,7 @@ class FileRepository @Inject constructor(
                 val keptDirs = directoryDao.getAllDirectories().filter { d ->
                     unreadable.any { d.uri.startsWith("$it/") }
                 }
+                _scanStep.value = ScanStep.COMPARING
                 val plan = SyncPlanner.plan(
                     db = fileDao.getAllFiles(),
                     disk = disk,
@@ -160,6 +169,7 @@ class FileRepository @Inject constructor(
                 }
 
                 generateMissingThumbnails(plan.thumbnailTargets)
+                _scanStep.value = ScanStep.SAVING_CHANGES
                 syncDao.applySync(plan)
                 cacheManager.clearAllCaches()
 
@@ -171,6 +181,7 @@ class FileRepository @Inject constructor(
                     skippedUnreadable = plan.skippedUnreadable
                 )
             } finally {
+                _scanStep.value = null
                 _isSyncing.value = false
                 _isRebuilding.value = false
             }
@@ -298,6 +309,7 @@ class FileRepository @Inject constructor(
             Log.d(logTag, "Scanning folder")
 
             // First, count all files to set the total
+            _scanStep.value = ScanStep.COUNTING
             val totalFileCount = countFilesRecursively(rootFolder)
             _totalFiles.value = totalFileCount
             Log.d(logTag, "Found total $totalFileCount files to process")
@@ -309,6 +321,7 @@ class FileRepository @Inject constructor(
         }
 
         // First, insert directories into the database
+        _scanStep.value = ScanStep.SAVING
         directoryDao.insertDirectories(directories)
 
         // Then insert the files
@@ -380,6 +393,7 @@ class FileRepository @Inject constructor(
                 val subDirectoryEntity = scanFolderRecursively(file, files, directories, rootFolderPath)
                 directoryEntity.subDirectories.add(subDirectoryEntity)
             } else {
+                _scanStep.value = ScanStep.READING
                 val fileId = fileHashRepository.getFileHash(file)
                 val fileEntity = buildFileEntity(file, rootFolderPath, fileId)
                 files.add(fileEntity)
@@ -407,11 +421,14 @@ class FileRepository @Inject constructor(
 
     /** Generates the thumbnail for an image or video, keyed by [fileId]. Other types get none; an existing one is kept. */
     private suspend fun generateThumbnailIfMissing(file: File, fileId: String) {
+        if (thumbnailRepository.thumbnailExists(fileId)) return
         when {
             AppConstants.SUPPORTED_IMAGE_FORMATS.contains(file.extension.lowercase(Locale.ROOT)) -> {
+                _scanStep.value = ScanStep.PHOTO_THUMBNAILS
                 thumbnailRepository.generateAndSaveImageThumbnail(file, fileId)
             }
             AppConstants.SUPPORTED_VIDEO_FORMATS.contains(file.extension.lowercase(Locale.ROOT)) -> {
+                _scanStep.value = ScanStep.VIDEO_THUMBNAILS
                 thumbnailRepository.generateAndSaveVideoThumbnail(file, fileId)
             }
         }

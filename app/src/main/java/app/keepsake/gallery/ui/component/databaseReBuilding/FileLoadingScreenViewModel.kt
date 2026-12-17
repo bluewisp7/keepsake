@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.ScanStep
 import app.keepsake.gallery.data.repository.ScanFolderResolver
 import app.keepsake.gallery.data.repository.ScanFolderStatus
 import app.keepsake.gallery.data.repository.sync.SyncResult
@@ -43,6 +44,8 @@ class FileLoadingScreenViewModel @Inject constructor(
     // Expose progress from the repository
     val scanProgress: StateFlow<Int> = fileRepository.scanProgress
     val totalFiles: StateFlow<Int> = fileRepository.totalFiles
+    /** What the running rebuild or sync is doing (null when idle), for the scan screens' status line. */
+    val scanStep: StateFlow<ScanStep?> = fileRepository.scanStep
 
     // Whether a rebuild is running anywhere — not just one started by this ViewModel instance.
     // SettingsScreen and ScreenFileLoading each hold their own instance of this ViewModel, so

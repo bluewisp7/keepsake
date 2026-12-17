@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.flow.MutableStateFlow
+import app.keepsake.gallery.ui.component.common.rememberSteadyScanStep
+import app.keepsake.gallery.ui.component.common.scanStepText
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.databaseReBuilding.FileLoadingScreenViewModel
 import androidx.compose.ui.Modifier
@@ -60,6 +62,9 @@ fun MenuScreen(
     val isSyncing by fileLoadingViewModel.isSyncing.collectAsState()
     val syncProgress by fileLoadingViewModel.progressPercentage.collectAsState()
     val syncTotal by fileLoadingViewModel.totalFiles.collectAsState()
+    val syncStep by fileLoadingViewModel.scanStep.collectAsState()
+    // while a sync runs, its row says what it is doing instead of what it is for
+    val shownSyncStep = rememberSteadyScanStep(if (isSyncing) syncStep else null)
     val syncMessage by fileLoadingViewModel.syncMessage.collectAsState()
     val pendingMassRemoval by fileLoadingViewModel.pendingMassRemoval.collectAsState()
     var showSyncDialog by remember { mutableStateOf(false) }
@@ -159,7 +164,8 @@ fun MenuScreen(
             GroupedSection(header = null, footer = stringResource(R.string.menu_maintenance_footer)) {
                 GroupedRow(
                     title = stringResource(if (isSyncing) R.string.sync_in_progress else R.string.sync_new_files),
-                    supportingText = stringResource(R.string.menu_sync_desc),
+                    supportingText = shownSyncStep?.let { scanStepText(it) }
+                        ?: stringResource(R.string.menu_sync_desc),
                     icon = Icons.Filled.Sync,
                     onClick = { showSyncDialog = true },
                     enabled = !isSyncing && !isRebuilding,

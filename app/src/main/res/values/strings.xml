@@ -240,6 +240,15 @@
     <string name="first_run_start_scan">Start first scan</string>
     <string name="first_run_step_done">Done</string>
     <string name="first_run_scan_progress">%1$d of %2$d files (%3$d%%)</string>
+    <string name="scan_step_preparing">Clearing the old library list. Your tags are kept.</string>
+    <string name="scan_step_counting">Counting the files in your folders</string>
+    <string name="scan_step_reading">Reading each file to recognise it, so its tags stay with it</string>
+    <string name="scan_step_photo_thumbnails">Making small previews of your photos</string>
+    <string name="scan_step_video_thumbnails">Picking a frame from each video for its preview</string>
+    <string name="scan_step_saving">Saving the library</string>
+    <string name="scan_step_looking_for_changes">Looking through your folders for changes</string>
+    <string name="scan_step_comparing">Comparing with the library: new, moved and removed files</string>
+    <string name="scan_step_saving_changes">Saving the changes</string>
     <string name="first_run_scan_starting">Counting files…</string>
     <string name="first_run_folder_missing_title">Scan folder not found</string>
     <string name="first_run_folder_missing_body">Keepsake cannot reach the scan folder. If it is on an SD card or external drive, is it connected? Connect it and try again, or choose another folder.</string>

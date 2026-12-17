@@ -83,6 +83,7 @@ fun ScreenFileLoading(
     val isBusy = (isLoading || isRebuilding) && !isSyncing
     val progress by viewModel.scanProgress.collectAsState()
     val total by viewModel.totalFiles.collectAsState()
+    val scanStep by viewModel.scanStep.collectAsState()
     val percentage by viewModel.progressPercentage.collectAsState()
     val pathStatus by viewModel.pathStatus.collectAsState()
     val folderProblem by viewModel.folderProblem.collectAsState()
@@ -154,7 +155,7 @@ fun ScreenFileLoading(
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically()
                 ) {
-                    ScanProgress(progress = progress, total = total, percentage = percentage)
+                    ScanProgress(progress = progress, total = total, percentage = percentage, step = scanStep)
                 }
 
                 if (!isBusy && doneCount >= 0) {

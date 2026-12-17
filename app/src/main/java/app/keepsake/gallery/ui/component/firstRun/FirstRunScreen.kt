@@ -78,6 +78,7 @@ fun FirstRunScreen(
     val isRebuilding by scanViewModel.isRebuilding.collectAsState()
     val progress by scanViewModel.scanProgress.collectAsState()
     val total by scanViewModel.totalFiles.collectAsState()
+    val scanStep by scanViewModel.scanStep.collectAsState()
     val percentage by scanViewModel.progressPercentage.collectAsState()
     val isScanning = isLoading || isRebuilding
 
@@ -174,7 +175,7 @@ fun FirstRunScreen(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically()
                     ) {
-                        ScanProgress(progress = progress, total = total, percentage = percentage)
+                        ScanProgress(progress = progress, total = total, percentage = percentage, step = scanStep)
                     }
                 }
             }

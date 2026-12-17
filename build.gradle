@@ -5,7 +5,7 @@ buildscript {
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.4.0'
-        classpath "com.google.dagger:hilt-android-gradle-plugin:2.60.1"
+        classpath "com.google.dagger:hilt-android-gradle-plugin:2.61"
         classpath "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.6"
     }
 }

@@ -68,7 +68,7 @@ Consequences:
 Entry points: the Menu tile (`MenuScreen`, confirm dialog → navigate to `Screen.FileLoading` → `scanHiddenFolder()`), the button on `FileLoadingScreen`, and Settings. All call `FileRepository.rebuildDatabase(folderPath)`:
 
 1. **Guard**: `_isRebuilding.compareAndSet(false, true)`. A second call while one is running returns immediately. Screens show busy state from `isRebuilding`.
-2. `ThumbnailRepository.clearIfFormatOutdated()`: if DataStore `thumbnail_format` < `CURRENT_THUMBNAIL_FORMAT` (2), it deletes every thumbnail once and stores 2.
+2. `ThumbnailRepository.clearIfFormatOutdated()`: if DataStore `thumbnail_format` < `CURRENT_THUMBNAIL_FORMAT` (3), it deletes every thumbnail once and stores 3.
 3. `clearDatabase()`: `fileDao.clearAllFiles()`, `directoryDao.clearAllDirectories()`, `cacheManager.clearAllCaches()` (emits `AllCachesCleared`). Errors are logged, not thrown.
 4. `scanHiddenFolder(folderPath)`: counts files for progress (`totalFiles`), walks the tree building `FileEntity`/`DirectoryEntity` lists **in memory**, hashes each file and generates its thumbnail if missing (skipped when `<fileId>-thumbnail.webp` exists), then inserts all directories and all files at the end (`REPLACE`).
 5. `finally`: `_isRebuilding = false`.

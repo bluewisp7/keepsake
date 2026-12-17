@@ -3,6 +3,7 @@ package app.keepsake.gallery.utils
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.core.graphics.scale
@@ -49,10 +50,31 @@ object ThumbnailsUtility {
         return if (w == width && h == height) this else scale(w, h, true)
     }
 
-    // Generates a thumbnail for an image, keeping its aspect ratio
-    fun generateImageThumbnail(file: File): Bitmap? {
+    /**
+     * Generates a thumbnail for an image, keeping its aspect ratio. ImageDecoder first: it decodes
+     * HEIC/AVIF without the tile padding BitmapFactory leaves on some devices (a dark strip on the
+     * right or bottom) and applies the EXIF orientation. BitmapFactory is the fallback.
+     */
+    fun generateImageThumbnail(file: File): Bitmap? =
+        decodeImageWithImageDecoder(file) ?: decodeImageWithBitmapFactory(file)
+
+    private fun decodeImageWithImageDecoder(file: File): Bitmap? {
         return try {
             Log.d(logTag, "Generating image thumbnail")
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+                val (w, h) = targetSize(info.size.width, info.size.height)
+                decoder.setTargetSize(w, h)
+                // a software bitmap, so it can be compressed to WebP
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }.scaledToThumbnail()
+        } catch (e: Exception) {
+            Log.w(logTag, "ImageDecoder failed, trying BitmapFactory: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    private fun decodeImageWithBitmapFactory(file: File): Bitmap? {
+        return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.absolutePath, bounds)
             val shortSide = minOf(bounds.outWidth, bounds.outHeight)
@@ -62,7 +84,7 @@ object ThumbnailsUtility {
             val options = BitmapFactory.Options().apply { inSampleSize = sample }
             BitmapFactory.decodeFile(file.absolutePath, options)?.scaledToThumbnail()
         } catch (e: Exception) {
-            Log.e(logTag, "Error generating image thumbnail: ${e.message}")
+            Log.e(logTag, "Error generating image thumbnail: ${e.javaClass.simpleName}")
             null
         }
     }

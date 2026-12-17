@@ -32,7 +32,8 @@ class ThumbnailRepository @Inject constructor(
 
     /**
      * Deletes all stored thumbnails once if they were written in an older format, so the scan that
-     * follows re-creates them (format 2: aspect-preserving, shorter side 360 px).
+     * follows re-creates them (format 2: aspect-preserving, shorter side 360 px; format 3: photos
+     * decoded with ImageDecoder, so no HEIC tile padding and EXIF orientation applied).
      */
     suspend fun clearIfFormatOutdated() {
         val stored = dataStore.data.first()[THUMBNAIL_FORMAT_KEY] ?: 0
@@ -44,7 +45,7 @@ class ThumbnailRepository @Inject constructor(
     }
 
     companion object {
-        const val CURRENT_THUMBNAIL_FORMAT = 2
+        const val CURRENT_THUMBNAIL_FORMAT = 3
         private val THUMBNAIL_FORMAT_KEY = intPreferencesKey("thumbnail_format")
     }
 

@@ -95,6 +95,10 @@ Please read these before trusting Keepsake with anything sensitive.
 - Android 14 or newer only; English only.
 - Files are identified by a hash of their first and last megabyte. Two files that differ only in the middle can be mistaken for one, and byte-identical copies show once.
 
+## Contributing and bugs
+
+Bug reports, ideas and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Please never attach private photos or logs with file names to an issue. Security problems go through [SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT, see `LICENSE`.

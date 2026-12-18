@@ -8,8 +8,8 @@ Lowercase first letter. Only for logic that isn't self-evident — business deci
 // using inSampleSize to avoid OOM on devices with limited heap
 options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
 
-// media store requires this projection order on api 29+ — reordering breaks thumbnail loading on some devices
-val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATA)
+// stat only: opening every file here makes a scan of a large folder too slow
+val modifiedAt = file.lastModified()
 
 // guava hashing is blocking — must run on IO dispatcher
 val hash = withContext(Dispatchers.IO) { Files.asByteSource(file).hash(Hashing.sha256()) }
@@ -39,5 +39,4 @@ IO dispatcher for all db and file operations. Default for CPU-bound work. Never 
 
 ## commits
 
-Brief bullet points. What changed, why it changed. One logical change per commit.
-Trailer on AI-assisted commits: `Assisted-by: Claude (Anthropic)`
+See [CONTRIBUTING.md](CONTRIBUTING.md): conventional subject, one logical change per commit, what changed and why in the body.

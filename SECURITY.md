@@ -8,6 +8,14 @@ Please use GitHub's private vulnerability reporting (the "Report a vulnerability
 
 This is a one-person hobby project. I will read reports and fix real problems, but I cannot promise a timeline.
 
+## Supported versions
+
+Only the latest release gets fixes. Update through the releases page (or Obtainium) before reporting.
+
+## Verifying your download
+
+Compare the APK's checksum with the one in the release notes and check that its signing certificate matches the fingerprint in the [README](README.md#install). An APK signed with another key is not a Keepsake release, whatever it is called.
+
 ## What the app protects, and what it does not
 
 - It locks the app with biometrics or a PIN and, by default, hides the app from screenshots and the app switcher.

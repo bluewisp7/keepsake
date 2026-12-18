@@ -8,7 +8,7 @@ Kotlin, Jetpack Compose, Hilt, Room 2.8.5 (via KSP), Coil 2, ExoPlayer/media3, P
 
 ## architecture
 
-See codestyle.md for comment and naming conventions
+See CODESTYLE.md for comment and naming conventions
 
 Before touching the scan folder, file handling, database, thumbnails or backups, read docs/data-layer.md (the owner's position, the rebuild steps, the rules for agents).
 

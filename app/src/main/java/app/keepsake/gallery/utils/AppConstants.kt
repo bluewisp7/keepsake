@@ -27,6 +27,9 @@ object AppConstants {
 
     val SUPPORTED_IMAGE_FORMATS = listOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "heif", "heic", "avif")
     val SUPPORTED_VIDEO_FORMATS = listOf("mp4", "avi", "mkv", "webm", "m4v", "mov", "3gp")
+    // an Intent carries every shared uri through one binder transaction, which fails past ~1 MB
+    const val SHARE_MAX_FILES = 100
+
     val SUPPORTED_AUDIO_FORMATS = listOf("mp3", "wav", "ogg", "m4a", "aac", "flac", "opus", "wma")
     const val THUMBNAIL_SHORT_SIDE_PX = 360
     const val THUMBNAIL_DIRECTORY = "thumbnails"

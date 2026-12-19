@@ -420,6 +420,10 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
                     player.pause()
                     FileOpenUtils.openExternally(context, currentItem.uri, mimeType)
                 },
+                onShare = {
+                    player.pause()
+                    FileOpenUtils.shareFiles(context, listOf(currentItem.uri))
+                },
                 onSpeedChosen = { player.chooseSpeed(it) }
             )
         }

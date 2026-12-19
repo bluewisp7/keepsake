@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ fun ViewerTopBar(
     chosenSpeed: Float,
     onBack: () -> Unit,
     onOpenExternally: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
     onSpeedChosen: (Float) -> Unit,
     modifier: Modifier = Modifier
@@ -111,6 +113,14 @@ fun ViewerTopBar(
                 )
             }
             DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
+                CompactDropdownMenuItem(
+                    text = { Text(stringResource(R.string.share)) },
+                    leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                    onClick = {
+                        isMenuExpanded = false
+                        onShare()
+                    }
+                )
                 CompactDropdownMenuItem(
                     text = { Text(stringResource(R.string.open_with_external_app)) },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },

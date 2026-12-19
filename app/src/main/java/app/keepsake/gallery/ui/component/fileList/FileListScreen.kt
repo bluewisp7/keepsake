@@ -12,6 +12,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.platform.LocalContext
+import app.keepsake.gallery.utils.FileOpenUtils
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
@@ -66,6 +69,7 @@ fun FileListScreen(
     val allFiles by fileListViewModel.allFiles.collectAsState()
     val openInViewer = rememberViewerLauncher()
     val selectedFiles by fileListViewModel.selectedFiles.collectAsState()
+    val context = LocalContext.current
     var showAddTagDialog by remember { mutableStateOf(false) }
     var showAddTagDialogForSingleFile by remember { mutableStateOf(false) }
     var fileForSingleTagAdd by remember { mutableStateOf<FileEntity?>(null) }
@@ -208,6 +212,9 @@ fun FileListScreen(
                     SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showDeleteConfirmation = true },
                 ),
                 overflowActions = listOf(
+                    SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                        FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
+                    },
                     // every file, not just the paged window
                     SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
                         fileListViewModel.selectAllFiles(allFiles)

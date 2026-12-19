@@ -98,6 +98,7 @@
     <string name="viewer_delete_title">Delete file?</string>
     <string name="viewer_delete_message">\"%1$s\" will be deleted from the device.</string>
     <string name="open_with_external_app">Open with external app</string>
+    <string name="share">Share</string>
     <string name="old_name">Old name: %1$s</string>
     <string name="new_name">New name</string>
     <string name="apply">Apply</string>
@@ -344,6 +345,8 @@
     <string name="tag_name">Tag name</string>
     <string name="slideshow_photo">Slideshow photo</string>
     <string name="error_open_file">Could not open the file: %1$s</string>
+    <string name="error_share_files">Could not share the selected files.</string>
+    <string name="share_too_many">You can share up to %1$d files at a time.</string>
     <string name="error_file_not_in_library">This file is not in the library</string>
     <string name="error_load_file">Could not load the file: %1$s</string>
     <string name="error_load_folders">Could not load folders: %1$s</string>

@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -206,6 +207,9 @@ fun TaggerScreen(
                     SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showBulkDeleteConfirmation = true },
                 ),
                 overflowActions = listOf(
+                    SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                        FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
+                    },
                     SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
                         taggerViewModel.selectAllFiles(files)
                     },

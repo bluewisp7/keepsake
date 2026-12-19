@@ -1,10 +1,12 @@
 package app.keepsake.gallery.utils
 
 import app.keepsake.gallery.R
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import java.io.File
@@ -86,6 +88,51 @@ object FileOpenUtils {
         } catch (e: Exception) {
             Toast.makeText(context, context.getString(R.string.error_open_file, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /**
+     * Hands [filePaths] to Android's share sheet. Only the receiving app the user picks gets
+     * read access, and only to these files, through the FileProvider.
+     */
+    fun shareFiles(context: Context, filePaths: List<String>) {
+        if (filePaths.isEmpty()) return
+        if (filePaths.size > AppConstants.SHARE_MAX_FILES) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.share_too_many, AppConstants.SHARE_MAX_FILES),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        try {
+            val authority = "${context.packageName}.fileprovider"
+            val uris = filePaths.map { FileProvider.getUriForFile(context, authority, File(it)) }
+            val sendIntent = if (uris.size == 1) {
+                Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.first())
+            } else {
+                Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList<Uri>(uris))
+            }.apply {
+                type = sharedMimeType(filePaths.map { FilePathUtils.getMimeType(File(it)) })
+                // the read grant travels with clipData; EXTRA_STREAM alone does not carry it to the chosen app
+                clipData = ClipData.newRawUri(null, uris.first()).also { clip ->
+                    uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+                }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, null))
+        } catch (e: Exception) {
+            // the message can carry file paths, so it is neither shown nor logged
+            Toast.makeText(context, context.getString(R.string.error_share_files), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** One MIME type for a share: the exact type when all match, any image for mixed photos, else anything. */
+    fun sharedMimeType(mimeTypes: List<String>): String {
+        val distinctTypes = mimeTypes.distinct()
+        if (distinctTypes.size == 1) return distinctTypes.first()
+        val families = distinctTypes.map { it.substringBefore('/') }.distinct()
+        val family = families.singleOrNull()
+        return if (family != null && family != "*") "$family/*" else "*/*"
     }
 
     // Save the chosen app for the given MIME type

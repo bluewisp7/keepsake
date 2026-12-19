@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -46,6 +47,7 @@ import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
 import app.keepsake.gallery.ui.navigation.toMediaUris
+import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.utils.ThumbnailsUtility
 import kotlinx.coroutines.launch
 
@@ -232,6 +234,9 @@ fun TagsSearchScreen(
                     SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showDeleteConfirmation = true },
                 ),
                 overflowActions = listOf(
+                    SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                        FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
+                    },
                     SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
                         tagsSearchScreenViewModel.selectAllFiles()
                     },

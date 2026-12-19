@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -137,6 +139,16 @@ fun TagManagerRow(
             )
         }
 
+        // a group's members are its main action, so they get a button of their own beside the menu
+        if (tag.isCategory && !selectionActive) {
+            FilledTonalButton(
+                onClick = onManageMembersClick,
+                contentPadding = PaddingValues(horizontal = AppConstants.TAG_MANAGER_MEMBERS_BUTTON_PADDING),
+            ) {
+                Text(stringResource(R.string.tag_manager_members_button))
+            }
+        }
+
         // single-tag actions; hidden while selecting, with the slot kept so rows do not shift
         if (selectionActive) Spacer(modifier = Modifier.size(48.dp)) else Box {
             IconButton(onClick = { menuExpanded = true }) {
@@ -162,12 +174,6 @@ fun TagManagerRow(
                     text = { Text(stringResource(R.string.group_into_category)) },
                     onClick = { menuExpanded = false; onGroupClick() }
                 )
-                if (tag.isCategory) {
-                    CompactDropdownMenuItem(
-                        text = { Text(stringResource(R.string.manage_members)) },
-                        onClick = { menuExpanded = false; onManageMembersClick() }
-                    )
-                }
                 CompactDropdownMenuItem(
                     text = { Text(stringResource(R.string.delete)) },
                     onClick = { menuExpanded = false; onDeleteClick() }

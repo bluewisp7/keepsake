@@ -77,6 +77,9 @@ object AppConstants {
     /** Largest count the Menu's new-files bubble shows before it reads "999+". */
     const val NEW_FILES_BADGE_MAX = 999
 
+    /** Horizontal padding inside the Tag Manager's "Members" button on group rows. */
+    val TAG_MANAGER_MEMBERS_BUTTON_PADDING = 14.dp
+
     // Padding and layout
     /** Bottom padding for floating action buttons so they sit above the bottom nav bar. */
     val FAB_BOTTOM_PADDING_FROM_NAV = 30.dp

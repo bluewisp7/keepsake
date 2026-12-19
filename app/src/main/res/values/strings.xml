@@ -198,7 +198,7 @@
     <string name="group_into_category_title">Group \"%1$s\" into category</string>
     <string name="category_name_label">Category name</string>
     <string name="category_name_hint">Type a new name or pick an existing category</string>
-    <string name="manage_members">Manage members…</string>
+    <string name="tag_manager_members_button">Members</string>
     <string name="category_members_title">Members of \"%1$s\"</string>
     <string name="add_member">Add tag…</string>
     <string name="no_members_yet">No tags in this category yet</string>

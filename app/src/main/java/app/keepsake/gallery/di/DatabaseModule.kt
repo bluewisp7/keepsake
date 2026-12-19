@@ -10,6 +10,7 @@ import app.keepsake.gallery.data.database.dao.FileHashCacheDao
 import app.keepsake.gallery.data.database.dao.FileTagCrossRefDao
 import app.keepsake.gallery.data.database.dao.TagDao
 import app.keepsake.gallery.data.database.dao.SyncDao
+import app.keepsake.gallery.data.database.dao.TagBackupDao
 import app.keepsake.gallery.data.database.dao.TagGroupDao
 import dagger.Module
 import dagger.Provides
@@ -65,4 +66,7 @@ object DatabaseModule {
 
     @Provides
     fun provideSyncDao(db: AppDatabase): SyncDao = db.syncDao()
+
+    @Provides
+    fun provideTagBackupDao(db: AppDatabase): TagBackupDao = db.tagBackupDao()
 }

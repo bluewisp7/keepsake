@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.TagEntity
@@ -196,7 +196,7 @@ fun TagsSearchScreen(
     val toolbarScrollBehavior = rememberSelectionToolbarScrollBehavior()
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
         topBar = {
             AppBarWithOptionalBackButton(
                 title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size) else stringResource(R.string.search_title),

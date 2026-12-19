@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import app.keepsake.gallery.utils.AppConstants
 import androidx.navigation.compose.currentBackStackEntryAsState
 import app.keepsake.gallery.ui.component.common.BAR_ALPHA
 import app.keepsake.gallery.ui.component.common.HAIRLINE
@@ -49,7 +50,7 @@ fun BottomNavigationBar(navController: NavController, items: List<BottomNavItem>
         NavigationBar(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(80.dp),
+                .height(AppConstants.BOTTOM_NAV_BAR_HEIGHT),
             containerColor = MaterialTheme.colorScheme.background.copy(alpha = BAR_ALPHA),
             tonalElevation = 0.dp
         ) {

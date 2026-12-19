@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Scaffold
@@ -26,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.flow.MutableStateFlow
+import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.rememberSteadyScanStep
 import app.keepsake.gallery.ui.component.common.scanStepText
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
@@ -111,7 +111,7 @@ fun MenuScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
         topBar = {
             AppBarWithoutActions(
                 title = stringResource(R.string.menu)

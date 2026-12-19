@@ -67,6 +67,12 @@ object AppConstants {
     /** Bottom padding for floating action buttons so they sit above the bottom nav bar. */
     val FAB_BOTTOM_PADDING_FROM_NAV = 30.dp
 
+    /** Height of the app's bottom navigation bar, system navigation inset included. */
+    val BOTTOM_NAV_BAR_HEIGHT = 80.dp
+
+    /** Gap between a snackbar and the bottom navigation bar it sits above. */
+    val SNACKBAR_GAP_ABOVE_NAV = 8.dp
+
     /** Bottom content padding so the last list item clears the 80dp bottom navigation bar. */
     val BOTTOM_NAV_CONTENT_PADDING = 96.dp
 

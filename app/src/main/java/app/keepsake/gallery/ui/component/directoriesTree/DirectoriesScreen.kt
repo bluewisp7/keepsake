@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.directoriesTree
 
+import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.DragSelectTargets
 import app.keepsake.gallery.ui.component.common.rememberScrollDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.EmptyState
@@ -22,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -111,7 +111,7 @@ fun DirectoriesScreen(
     val toolbarScrollBehavior = rememberSelectionToolbarScrollBehavior()
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
         topBar = {
             AppBarWithOptionalBackButton(
                 title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size + selectedDirectories.size) else stringResource(R.string.directories),

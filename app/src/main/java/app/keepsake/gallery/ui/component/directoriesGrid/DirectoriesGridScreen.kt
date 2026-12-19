@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.directoriesGrid
 
+import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.DragSelectTargets
 import app.keepsake.gallery.ui.component.common.rememberScrollDragToSelectModifier
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
@@ -15,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -92,7 +92,7 @@ fun DirectoriesGridScreen(
     val toolbarScrollBehavior = rememberSelectionToolbarScrollBehavior()
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
         topBar = {
             AppBarWithOptionalBackButton(
                 title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size + selectedDirectories.size) else stringResource(R.string.directories_grid),

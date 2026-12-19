@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.tags.tagger
 
+import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.ViewerThumbnailScale
@@ -63,7 +64,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import app.keepsake.gallery.ui.component.common.SelectionToolbar
 import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
@@ -135,7 +135,7 @@ fun TaggerScreen(
 
     /* ---------- scaffold ---------- */
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
         topBar = {
             AppBarWithOptionalBackButton(
                 title = if (isSelectionModeActive) {

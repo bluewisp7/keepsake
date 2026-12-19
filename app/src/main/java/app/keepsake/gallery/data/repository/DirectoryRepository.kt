@@ -18,6 +18,7 @@ import app.keepsake.gallery.data.database.dao.FileDao
 import app.keepsake.gallery.data.database.dao.FileRelocation
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.repository.move.DestinationEntry
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
@@ -101,7 +102,16 @@ class DirectoryRepository @Inject constructor(
         }
     }
 
-    suspend fun moveDirectory(directory: DirectoryEntity, destinationUri: String) = withContext(Dispatchers.IO) {
+    /**
+     * Moves the folder into [destinationUri] under [targetName] (its own name, or a keep-both
+     * name). Moving a folder into itself and onto a taken name are refused; folders are never
+     * replaced or merged.
+     */
+    suspend fun moveDirectory(
+        directory: DirectoryEntity,
+        destinationUri: String,
+        targetName: String = File(directory.uri).name
+    ) = withContext(Dispatchers.IO) {
         val source = File(directory.uri)
         val destination = File(destinationUri)
 
@@ -115,10 +125,13 @@ class DirectoryRepository @Inject constructor(
             throw IllegalArgumentException("Cannot move '${source.name}' into itself")
         }
 
-        val target = File(destination, source.name)
+        if (targetName.isBlank() || targetName.contains(File.separatorChar)) {
+            throw IllegalArgumentException("Invalid folder name")
+        }
+        val target = File(destination, targetName)
         if (target.absolutePath == source.absolutePath) return@withContext
         if (target.exists()) {
-            throw IllegalArgumentException("'${source.name}' already exists in the destination folder")
+            throw IllegalArgumentException("'$targetName' already exists in the destination folder")
         }
 
         relocateDirectory(source, target)
@@ -182,6 +195,23 @@ class DirectoryRepository @Inject constructor(
         val candidatePath = candidate.canonicalPath
         val folderPath = folder.canonicalPath
         return candidatePath == folderPath || candidatePath.startsWith(folderPath + File.separator)
+    }
+
+    /**
+     * What already sits in the folder at [destinationUri], for planning a move into it: what is on
+     * disk plus the library rows there (a stale row still holds its name in the unique index).
+     */
+    suspend fun getDestinationEntries(destinationUri: String): List<DestinationEntry> = withContext(Dispatchers.IO) {
+        val destination = File(destinationUri)
+        if (!destination.isDirectory) throw FileNotFoundException("Destination folder not found")
+        val onDisk = destination.listFiles()
+            ?: throw FileNotFoundException("Destination folder cannot be read")
+        val path = destination.absolutePath
+        val entries = onDisk.map { DestinationEntry(it.name, it.isDirectory) }
+        val names = entries.mapTo(HashSet()) { it.name }
+        entries +
+            fileDao.getFilesInDirectory(path).filter { it.name !in names }.map { DestinationEntry(it.name, isDirectory = false) } +
+            directoryDao.getSubDirectories(path).filter { it.name !in names }.map { DestinationEntry(it.name, isDirectory = true) }
     }
 
     // Fetch all files in a directory

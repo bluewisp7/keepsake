@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.tags.search
 
+import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -364,4 +365,5 @@ fun TagsSearchScreen(
         onDeleteDialogDismiss = { showDeleteConfirmation = false },
         onDeleteConfirm = { tagsSearchScreenViewModel.deleteSelectedFiles() }
     )
+    MoveConflictDialogHost(tagsSearchScreenViewModel)
 }

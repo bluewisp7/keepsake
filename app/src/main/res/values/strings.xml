@@ -362,6 +362,35 @@
     <string name="error_rename">Rename failed</string>
     <string name="error_folder_name_taken">A folder named \"%1$s\" already exists</string>
     <string name="error_file_name_taken">A file named \"%1$s\" already exists</string>
+    <!-- move name clashes -->
+    <string name="move_conflict_title">Name already taken</string>
+    <string name="move_conflict_file_exists">\"%2$s\" already has a file named \"%1$s\".</string>
+    <string name="move_conflict_folder_exists">\"%2$s\" already has a folder named \"%1$s\".</string>
+    <string name="move_conflict_incoming">Another item in this move is also named \"%1$s\".</string>
+    <string name="move_conflict_keep_both">Keep both</string>
+    <string name="move_conflict_keep_both_hint">The moved item is named \"%1$s\".</string>
+    <string name="move_conflict_replace">Replace</string>
+    <string name="move_conflict_skip">Skip</string>
+    <string name="move_conflict_cancel">Cancel move</string>
+    <string name="move_conflict_no_replace_folders">Folders are never replaced or merged: keep both or skip.</string>
+    <plurals name="move_conflict_apply_to_all">
+        <item quantity="one">Apply to the %1$d name clash left</item>
+        <item quantity="other">Apply to all %1$d name clashes left</item>
+    </plurals>
+    <string name="move_conflict_replace_title">Replace \"%1$s\"?</string>
+    <string name="move_conflict_replace_message">The \"%1$s\" already in \"%2$s\" will be deleted from the device. This cannot be undone.</string>
+    <plurals name="move_conflict_replace_tags">
+        <item quantity="one">Its %1$d tag is removed with it.</item>
+        <item quantity="other">Its %1$d tags are removed with it.</item>
+    </plurals>
+    <plurals name="move_conflict_replace_all_title">
+        <item quantity="one">Replace %1$d file?</item>
+        <item quantity="other">Replace %1$d files?</item>
+    </plurals>
+    <plurals name="move_conflict_replace_all_message">
+        <item quantity="one">The file with this name already in \"%2$s\" will be deleted from the device, with its tags. This cannot be undone.</item>
+        <item quantity="other">The %1$d files with these names already in \"%2$s\" will be deleted from the device, with their tags. This cannot be undone.</item>
+    </plurals>
     <!-- slideshow -->
     <string name="slideshow_status_paused">Paused</string>
     <string name="slideshow_status_photo">Next slide in %1$d s</string>

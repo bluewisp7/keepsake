@@ -283,6 +283,37 @@ interface FileDao {
         newRelativePath: String
     )
 
+    @Query("SELECT * FROM files WHERE parentUri = :parentUri AND name = :name LIMIT 1")
+    suspend fun getFileByParentAndName(parentUri: String, name: String): FileEntity?
+
+    @Query("DELETE FROM files WHERE fileId = :fileId")
+    suspend fun deleteFileById(fileId: String)
+
+    @Query("DELETE FROM file_tag_cross_ref WHERE fileId = :fileId")
+    suspend fun deleteTagLinksByFileId(fileId: String)
+
+    /**
+     * A move that replaces a file: removes the replaced row and its tag links, then moves the
+     * incoming row (in place, fileId untouched) to the freed name, in one transaction so the
+     * unique (parentUri, name) index never sees both. A replaced row that shares the incoming
+     * fileId (identical bytes) is the same row, so nothing of it is removed.
+     */
+    @Transaction
+    suspend fun replaceFileAt(
+        replacedFileId: String?,
+        fileId: String,
+        newName: String,
+        newUri: String,
+        newParentUri: String,
+        newRelativePath: String
+    ) {
+        if (replacedFileId != null && replacedFileId != fileId) {
+            deleteTagLinksByFileId(replacedFileId)
+            deleteFileById(replacedFileId)
+        }
+        updateFileNameUriAndRelativePath(fileId, newName, newUri, newParentUri, newRelativePath)
+    }
+
     @Query("DELETE FROM files")
     suspend fun clearAllFiles()
 

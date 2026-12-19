@@ -27,6 +27,7 @@ import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.enums.SortOrder
+import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.data.repository.sync.DiskEntry
 import app.keepsake.gallery.data.repository.sync.SyncPlanner
 import app.keepsake.gallery.data.repository.sync.SyncResult
@@ -492,16 +493,22 @@ class FileRepository @Inject constructor(
     }
 
     /**
-     * Moves multiple files to a destination directory.
-     * Attempts every file, then throws if any failed.
+     * Carries out a planned move into [destinationUri] (see MoveConflictPlanner): each file is
+     * moved, moved under its keep-both name, moved over the entry it replaces, or skipped.
+     * Each file is its own disk-then-Room step with rollback, so a failure leaves earlier files
+     * moved and the library consistent. Attempts every file, then throws if any failed.
      */
-    suspend fun moveFiles(files: List<FileEntity>, destinationUri: String) = withContext(Dispatchers.IO) {
+    suspend fun moveFiles(planned: List<Pair<FileEntity, MoveStep>>, destinationUri: String) = withContext(Dispatchers.IO) {
         val failed = mutableListOf<String>()
-        files.forEach { file ->
+        planned.forEach { (file, step) ->
             try {
-                moveFile(file, destinationUri)
+                when (step) {
+                    is MoveStep.Move -> moveFile(file, destinationUri, step.targetName)
+                    is MoveStep.Replace -> replaceFile(file, destinationUri, step.existingName)
+                    is MoveStep.Skip -> Unit
+                }
             } catch (e: Exception) {
-                Log.e(logTag, "Failed to move file: ${e.message}")
+                Log.e(logTag, "Failed to move a file")
                 failed.add(file.name)
             }
         }
@@ -509,6 +516,18 @@ class FileRepository @Inject constructor(
             throw Exception("Failed to move ${failed.size} file(s): ${failed.joinToString()}")
         }
     }
+
+    /**
+     * How many tags would be lost by replacing [existingName] in [destinationUri] with [incoming]:
+     * the tags of its row, or none when it has no row or shares the incoming fileId (identical
+     * bytes share one row, and its tags stay with the incoming file).
+     */
+    suspend fun countTagsLostByReplacing(incoming: FileEntity, destinationUri: String, existingName: String): Int =
+        withContext(Dispatchers.IO) {
+            val existing = fileDao.getFileByParentAndName(File(destinationUri).absolutePath, existingName)
+            if (existing == null || existing.fileId == incoming.fileId) 0
+            else fileTagCrossRefDao.getTagIdsByFileId(existing.fileId).size
+        }
 
     // Updated renameFile method - thumbnails stay the same since fileId doesn't change
     suspend fun renameFile(file: FileEntity, newName: String) = withContext(Dispatchers.IO) {
@@ -548,19 +567,25 @@ class FileRepository @Inject constructor(
         }
     }
 
-    // thumbnails stay the same since fileId doesn't change
-    suspend fun moveFile(file: FileEntity, destinationUri: String) = withContext(Dispatchers.IO) {
+    /**
+     * Moves [file] into [destinationUri] under [targetName] (its own name, or a keep-both name).
+     * Thumbnails stay the same since fileId doesn't change. Refuses a name that is taken.
+     */
+    suspend fun moveFile(file: FileEntity, destinationUri: String, targetName: String = file.name) = withContext(Dispatchers.IO) {
         val sourceFile = File(file.uri)
         val destinationDirectory = File(destinationUri)
-        val destinationFile = File(destinationDirectory, sourceFile.name)
+        val destinationFile = File(destinationDirectory, targetName)
 
         if (!destinationDirectory.isDirectory) {
             throw FileNotFoundException("Destination folder not found")
         }
+        if (targetName.isBlank() || targetName.contains(File.separatorChar)) {
+            throw IllegalArgumentException("Invalid file name")
+        }
         if (destinationFile.absolutePath == sourceFile.absolutePath) return@withContext
         // renameTo silently replaces an existing file on Android, which would destroy it
         if (destinationFile.exists()) {
-            throw IllegalArgumentException("'${sourceFile.name}' already exists in the destination folder")
+            throw IllegalArgumentException("'$targetName' already exists in the destination folder")
         }
 
         if (sourceFile.renameTo(destinationFile)) {
@@ -588,6 +613,83 @@ class FileRepository @Inject constructor(
         } else {
             throw Exception("Failed to move file")
         }
+    }
+
+    /**
+     * Moves [file] into [destinationUri] under its own name, replacing the file named
+     * [existingName] there: that file is deleted like a normal delete (row, tag links, thumbnail),
+     * unless it shares [file]'s fileId, whose tags and thumbnail are the incoming file's too.
+     *
+     * The existing file is first set aside under a temporary name, not deleted, so a failed move
+     * or database update can put everything back; it is deleted only after Room committed.
+     */
+    suspend fun replaceFile(file: FileEntity, destinationUri: String, existingName: String) = withContext(Dispatchers.IO) {
+        val sourceFile = File(file.uri)
+        val destinationDirectory = File(destinationUri)
+        val existingFile = File(destinationDirectory, existingName)
+        val destinationFile = File(destinationDirectory, sourceFile.name)
+
+        if (!destinationDirectory.isDirectory) {
+            throw FileNotFoundException("Destination folder not found")
+        }
+        if (!sourceFile.isFile) {
+            throw FileNotFoundException("File not found")
+        }
+        if (destinationFile.absolutePath == sourceFile.absolutePath || existingFile.absolutePath == sourceFile.absolutePath) {
+            return@withContext
+        }
+        // a folder is never replaced: that would delete a whole subtree
+        if (existingFile.isDirectory) {
+            throw IllegalArgumentException("'$existingName' is a folder and cannot be replaced")
+        }
+
+        val destinationPath = destinationDirectory.absolutePath
+        val replacedRow = fileDao.getFileByParentAndName(destinationPath, existingName)
+        val replacedFileId = replacedRow?.fileId?.takeIf { it != file.fileId }
+
+        val setAside = if (existingFile.exists()) {
+            File(destinationDirectory, ".keepsake-replacing-${System.nanoTime()}").also { aside ->
+                if (!existingFile.renameTo(aside)) throw Exception("Could not replace '$existingName'")
+            }
+        } else null
+
+        fun restoreExisting() {
+            setAside?.renameTo(existingFile)
+        }
+
+        // the guard against silent overwrite holds here too: only the set-aside entry may be replaced
+        if (destinationFile.exists()) {
+            restoreExisting()
+            throw IllegalArgumentException("'${sourceFile.name}' already exists in the destination folder")
+        }
+        if (!sourceFile.renameTo(destinationFile)) {
+            restoreExisting()
+            throw Exception("Failed to move file")
+        }
+
+        val newUri = destinationFile.absolutePath
+        try {
+            fileDao.replaceFileAt(
+                replacedFileId = replacedRow?.fileId,
+                fileId = file.fileId,
+                newName = destinationFile.name,
+                newUri = newUri,
+                newParentUri = destinationPath,
+                newRelativePath = FilePathUtils.getRelativePath(newUri, scanFolderResolver.getScanFolderPath())
+            )
+        } catch (_: Exception) {
+            destinationFile.renameTo(sourceFile)
+            restoreExisting()
+            throw Exception("Database update failed. File move rolled back.")
+        }
+
+        if (setAside != null && !setAside.delete()) {
+            // the move itself is done; the leftover is a hidden file the next scan lists
+            Log.e(logTag, "Could not delete a replaced file")
+        }
+        if (replacedFileId != null) thumbnailRepository.deleteThumbnail(replacedFileId)
+        replacedRow?.let { cacheManager.invalidateFileOperation(it, FileOperation.Deleted) }
+        cacheManager.invalidateFileOperation(file, FileOperation.Moved(destinationUri))
     }
 }
 

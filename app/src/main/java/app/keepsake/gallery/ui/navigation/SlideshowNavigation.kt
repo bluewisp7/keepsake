@@ -1,22 +1,20 @@
 package app.keepsake.gallery.ui.navigation
 
 import androidx.navigation.NavController
-import com.google.gson.Gson
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
+import app.keepsake.gallery.ui.component.slideshow.slideshowMediaHolder
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 
 /**
- * Helper to navigate to slideshow with a list of media URIs.
+ * Opens the slideshow on [mediaUris], in this order. The list goes through SlideshowMediaHolder;
+ * the route carries no uris.
  */
 fun NavController.navigateToSlideshow(mediaUris: List<String>, showBottomNav: Boolean = false) {
     if (mediaUris.isEmpty()) return
-    val json = Gson().toJson(mediaUris)
-    val encoded = URLEncoder.encode(json, StandardCharsets.UTF_8.toString())
-    navigate("slideshow?imageUris=$encoded&showBottomNav=$showBottomNav")
+    slideshowMediaHolder(context).handOver(mediaUris)
+    navigate(Screen.Slideshow.createRoute(showBottomNav))
 }
 
 /**

@@ -18,7 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.google.gson.Gson
+import androidx.hilt.navigation.compose.hiltViewModel
 import app.keepsake.gallery.ui.component.databaseReBuilding.ScreenFileLoading
 import app.keepsake.gallery.ui.component.directoriesGrid.DirectoriesGridScreen
 import app.keepsake.gallery.ui.component.directoriesTree.DirectoriesScreen
@@ -27,12 +27,11 @@ import app.keepsake.gallery.ui.component.menu.LIBRARY_REBUILT_KEY
 import app.keepsake.gallery.ui.component.menu.MenuScreen
 import app.keepsake.gallery.ui.component.settings.SettingsScreen
 import app.keepsake.gallery.ui.component.slideshow.AllMediaSlideshowScreen
+import app.keepsake.gallery.ui.component.slideshow.SelectedMediaSlideshowViewModel
 import app.keepsake.gallery.ui.component.slideshow.SlideshowScreen
 import app.keepsake.gallery.ui.component.tags.search.TagsSearchScreen
 import app.keepsake.gallery.ui.component.tags.manager.TagManagerScreen
 import app.keepsake.gallery.ui.component.tags.tagger.TaggerScreen
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
 
 /**
  * Sealed class representing different screens/routes in the app.
@@ -59,7 +58,10 @@ sealed class Screen(val route: String) {
     object Directories : Screen("directories")
     object Menu : Screen("menu")
     object Settings : Screen("settings")
-    object Slideshow : Screen("slideshow?imageUris={imageUris}&showBottomNav={showBottomNav}")
+    // the media list comes from SlideshowMediaHolder (see navigateToSlideshow), not from the route
+    object Slideshow : Screen("slideshow?showBottomNav={showBottomNav}") {
+        fun createRoute(showBottomNav: Boolean): String = "slideshow?showBottomNav=$showBottomNav"
+    }
     object SlideshowAll : Screen("slideshow_all")
     object DirectoriesGrid : Screen("directories_grid")
     object Tagger : Screen("tagger")
@@ -119,7 +121,6 @@ fun NavGraph(
         composable(
             route = Screen.Slideshow.route,
             arguments = listOf(
-                navArgument("imageUris") { type = NavType.StringType },
                 navArgument("showBottomNav") {
                     type = NavType.BoolType
                     defaultValue = false
@@ -131,12 +132,9 @@ fun NavGraph(
             // Notify parent about bottom navigation visibility
             onBottomNavVisibilityChanged?.invoke(showBottomNav)
 
+            val selectedMediaViewModel: SelectedMediaSlideshowViewModel = hiltViewModel()
             SlideshowScreen(
-                mediaUris = backStackEntry.arguments?.getString("imageUris")?.let {
-                // Decode the URIs
-                val imageUrisJson = URLDecoder.decode(it, StandardCharsets.UTF_8.toString())
-                Gson().fromJson(imageUrisJson, Array<String>::class.java)?.toList().orEmpty()
-            } ?: emptyList(),
+                mediaUris = selectedMediaViewModel.mediaUris,
                 navController = navController
             )
 

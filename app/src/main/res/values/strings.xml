@@ -103,16 +103,9 @@
     <string name="new_name">New name</string>
     <string name="apply">Apply</string>
     <string name="expand">Expand</string>
-    <string name="overwrite_existing_backup">Overwrite the existing backup?</string>
-    <string name="backup_will_be_overwritten">A backup already exists and will be overwritten.</string>
-    <string name="current_backup_created">Current backup created: %1$s</string>
-    <string name="continue_backup_confirm">Continue?</string>
-    <string name="overwrite">Overwrite</string>
     <string name="restore_backup_dangerous">Restore tags from the backup?</string>
     <string name="restore_backup_warning">This deletes all current tags and replaces them with the tags in the backup.</string>
-    <string name="backup_from">Backup from: %1$s</string>
     <string name="action_cannot_be_undone">This cannot be undone.</string>
-    <string name="are_you_absolutely_sure">Are you absolutely sure?</string>
     <string name="restore_and_delete_current">Replace tags</string>
     <string name="slideshow_autoskip_videos_timer">Videos move on when they end or after the maximum time, whichever comes first</string>
     <string name="slideshow_autoskip_videos_natural">Videos move on only when they end</string>
@@ -269,7 +262,7 @@
     <string name="scan_folder_path_failed">The scan folder\'s location could not be read. Choose it again in Settings.</string>
     <!-- section footers -->
     <string name="menu_maintenance_footer">Scan for changes picks up added, moved or removed files and changes nothing else. Rebuild library reads the whole folder again; use it when the library looks wrong.</string>
-    <string name="settings_library_footer">A tag backup holds your tags and which files carry them. It does not hold the files themselves or which tags belong to a category. Choose the backup folder first.</string>
+    <string name="settings_library_footer">A tag backup holds your tags, their groups and which files carry them, not the files themselves. Choose the backup folder first. A backup PIN protects the backup file only, not the library or the folder.</string>
     <string name="settings_lock_timeout_footer">Lock timeout is how long Keepsake can stay in the background before it asks to unlock again.</string>
     <string name="settings_privacy_screen_footer">Privacy screen blanks Keepsake in the recent apps view and blocks screenshots.</string>
     <!-- empty states -->
@@ -307,12 +300,37 @@
     <string name="theme_changed">Theme changed</string>
     <string name="backup_done">Tags backed up</string>
     <string name="backup_failed_plain">Backup failed</string>
-    <string name="backup_failed">Backup failed: %1$s</string>
     <string name="backup_none_found">No backup found in the backup folder</string>
-    <string name="backup_check_failed">Could not read the backup folder: %1$s</string>
     <string name="restore_done">Tags restored</string>
-    <string name="restore_failed_plain">Restore failed</string>
-    <string name="restore_failed">Restore failed: %1$s</string>
+    <!-- tag backup and restore with an optional PIN -->
+    <string name="backup_dialog_title">Back up tags</string>
+    <string name="backup_dialog_body">Saves your tags, their groups and which files carry them to a new file in the backup folder. Older backups are kept.</string>
+    <string name="backup_pin_label">PIN (optional)</string>
+    <string name="backup_pin_hint">Leave it empty for a backup without a PIN. A PIN is digits only, at least %1$d.</string>
+    <string name="backup_pin_too_short">Use at least %1$d digits</string>
+    <string name="backup_pin_warning">If you forget the PIN, this backup can\'t be opened. A longer PIN is much harder to guess.</string>
+    <string name="backup_remember_pin">Remember this PIN on this device</string>
+    <string name="backup_remember_pin_desc">Kept only on this phone, encrypted, and gone after an uninstall, so remember it yourself.</string>
+    <string name="backup_forget_saved_pin">Forget the saved PIN</string>
+    <string name="backup_saved_pin_forgotten">Saved PIN forgotten</string>
+    <string name="backup_confirm">Back up</string>
+    <string name="backup_working">Backing up…</string>
+    <string name="backup_done_with_pin">Tags backed up with a PIN</string>
+    <string name="backup_no_folder">Choose a backup folder first</string>
+    <string name="backup_folder_unreachable">Can\'t reach the backup folder. Choose it again.</string>
+    <string name="backup_write_failed">The backup could not be written. Older backups were not touched.</string>
+    <string name="restore_choose_backup">Backup to restore</string>
+    <string name="restore_kind_pin">Protected with a PIN</string>
+    <string name="restore_kind_plain">No PIN</string>
+    <string name="restore_kind_legacy">Older backup, without tag groups</string>
+    <string name="restore_working">Restoring…</string>
+    <string name="restore_pin_title">Enter the backup PIN</string>
+    <string name="restore_pin_body">This backup is protected with a PIN. Your tags change only if the PIN opens it.</string>
+    <string name="restore_pin_label">PIN</string>
+    <string name="restore_wrong_pin">That PIN doesn\'t open this backup</string>
+    <string name="restore_not_a_backup">This file isn\'t a valid tag backup. Nothing was changed.</string>
+    <string name="restore_newer_version">This backup was made by a newer version of Keepsake. Nothing was changed.</string>
+    <string name="restore_failed_unchanged">Restore failed. Nothing was changed.</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_body">Folders from your scan folder show up here after a scan. Run Scan for changes or Rebuild library in the Menu.</string>
     <string name="tree_deselect_all">Deselect all</string>

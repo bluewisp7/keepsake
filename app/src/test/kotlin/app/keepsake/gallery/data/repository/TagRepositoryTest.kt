@@ -1,16 +1,10 @@
 package app.keepsake.gallery.data.repository
 
-import android.content.ContentResolver
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.keepsake.gallery.data.database.AppDatabase
 import app.keepsake.gallery.data.database.entity.FileEntity
-import app.keepsake.gallery.data.database.entity.FileTagCrossRef
-import app.keepsake.gallery.data.database.entity.TagEntity
-import com.google.gson.JsonSyntaxException
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -25,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** TagRepository against an in-memory Room: tag CRUD, links, merge, categories, search and restore failures. */
+/** TagRepository against an in-memory Room: tag CRUD, links, merge, categories and search. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class TagRepositoryTest {
@@ -160,64 +154,5 @@ class TagRepositoryTest {
         assertEquals(setOf("a"), search(listOf("trip")))
         assertEquals(setOf("b"), search(listOf("trip", "hidden"), all = true))
         assertEquals(setOf("b"), search(listOf("hidden")))
-    }
-
-    // ====== restore ======
-
-    private val treeUri = "content://com.android.externalstorage.documents/tree/primary%3ABackups"
-
-    private fun contextServing(files: Map<String, String?>): Context {
-        val resolver = mockk<ContentResolver>()
-        every { resolver.openInputStream(any()) } answers {
-            val path = firstArg<android.net.Uri>().toString()
-            files.entries.firstOrNull { path.endsWith(it.key) }?.value?.byteInputStream()
-        }
-        return mockk<Context> { every { contentResolver } returns resolver }
-    }
-
-    private suspend fun seedTags() {
-        repository.addTagToFile("a", "trip")
-        repository.addTagToFile("b", "beach")
-    }
-
-    @Test fun `restore without a backup folder returns false and touches nothing`() = runBlocking {
-        seedTags()
-        assertFalse(repository.restoreTagsAndCrossRefs(contextServing(emptyMap()), null))
-        assertEquals(setOf("a" to "trip", "b" to "beach"), links())
-    }
-
-    @Test fun `restore with missing files returns false and touches nothing`() = runBlocking {
-        seedTags()
-        assertFalse(repository.restoreTagsAndCrossRefs(contextServing(emptyMap()), treeUri))
-        assertEquals(setOf("a" to "trip", "b" to "beach"), links())
-    }
-
-    @Test fun `a corrupt backup throws before anything is cleared`() = runBlocking {
-        seedTags()
-        val context = contextServing(mapOf("tags_backup.json" to "not json", "cross_refs_backup.json" to "[]"))
-        try {
-            repository.restoreTagsAndCrossRefs(context, treeUri)
-            fail("expected a JsonSyntaxException")
-        } catch (_: JsonSyntaxException) {
-        }
-        assertEquals(setOf("a" to "trip", "b" to "beach"), links())
-    }
-
-    @Test fun `a valid backup replaces tags and links with the backed-up ones`() = runBlocking {
-        seedTags()
-        val gson = com.google.gson.Gson()
-        val context = contextServing(
-            mapOf(
-                "tags_backup.json" to gson.toJson(listOf(TagEntity(tagId = 40, tagName = "restored"))),
-                "cross_refs_backup.json" to gson.toJson(listOf(FileTagCrossRef("c", 40), FileTagCrossRef("d", 40)))
-            )
-        )
-        assertTrue(repository.restoreTagsAndCrossRefs(context, treeUri))
-        assertEquals(setOf("c" to "restored", "d" to "restored"), links())
-        assertEquals(40L, tagId("restored"))
-    }
-
-    @Test fun `backup without a backup folder returns false`() = runBlocking {
-        assertFalse(repository.backupTagsAndCrossRefs(contextServing(emptyMap()), null))
     }
 }

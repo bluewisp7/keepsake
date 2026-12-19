@@ -4,10 +4,6 @@ import androidx.compose.material.icons.outlined.Sell
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.EmptyState
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +28,6 @@ import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
@@ -59,8 +54,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -236,12 +231,13 @@ fun TagManagerScreen(
                     )
                 }
             } else {
-                // MainScreen's scaffold doesn't pad content for the bottom nav bar, so the last row needs room
+                // groups first, then tags; drag-to-select works on these list indices, headers included
+                val listEntries = remember(filteredTags) { buildTagManagerEntries(filteredTags) }
                 val listState = rememberLazyListState()
                 val dragToSelectModifier = rememberListDragToSelectModifier(
                     state = listState,
                     onRangeSelectionStart = { anchorIndex ->
-                        val anchor = filteredTags.getOrNull(anchorIndex)
+                        val anchor = (listEntries.getOrNull(anchorIndex) as? TagManagerListEntry.Row)?.tag
                         if (anchor != null) {
                             selectionBeforeDrag = selectedTagIds.toList()
                             isDragSelecting = anchor.tagId !in selectedTagIds
@@ -253,43 +249,59 @@ fun TagManagerScreen(
                     },
                     onRangeSelectionChange = { anchorIndex, currentIndex ->
                         val before = selectionBeforeDrag
-                        if (before != null && filteredTags.isNotEmpty()) {
-                            val first = minOf(anchorIndex, currentIndex).coerceAtLeast(0)
-                            val last = maxOf(anchorIndex, currentIndex).coerceAtMost(filteredTags.lastIndex)
-                            val range = filteredTags.slice(first..last).map { it.tagId }
+                        if (before != null) {
+                            val range = listEntries.tagIdsBetween(anchorIndex, currentIndex)
                             selectedTagIds = applyRangeSelection(before, range, isDragSelecting).toSet()
                         }
                     },
                     onRangeSelectionEnd = { selectionBeforeDrag = null },
                 )
+                // MainScreen's scaffold doesn't pad content for the bottom nav bar, so the last row needs room
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().then(dragToSelectModifier),
-                    contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(AppConstants.TAG_MANAGER_ROW_GAP)
                 ) {
-                    items(filteredTags, key = { it.tagId }) { tag ->
-                        TagManagerRow(
-                            tag = tag,
-                            fileCount = fileCountPerTag[tag.tagId] ?: 0,
-                            memberCount = memberCountPerCategory[tag.tagId] ?: 0,
-                            isSelected = tag.tagId in selectedTagIds,
-                            selectionActive = selectionActive,
-                            onToggleSelect = {
-                                selectedTagIds = if (tag.tagId in selectedTagIds) selectedTagIds - tag.tagId
-                                                 else selectedTagIds + tag.tagId
-                            },
-                            onSearchClick = {
-                                navController.navigate(Screen.Tags.createRoute(tag.tagName))
-                            },
-                            onRenameClick = {
-                                tagToRename = tag
-                                renameText = tag.tagName
-                            },
-                            onMergeClick = { mergeSources = listOf(tag) },
-                            onGroupClick = { tagsToGroup = listOf(tag) },
-                            onManageMembersClick = { categoryToManage = tag },
-                            onDeleteClick = { tagToDelete = tag }
-                        )
+                    items(
+                        listEntries,
+                        key = { it.key },
+                        contentType = { if (it is TagManagerListEntry.Header) "header" else "row" }
+                    ) { entry ->
+                        when (entry) {
+                            is TagManagerListEntry.Header -> TagManagerSectionHeader(entry.section)
+                            is TagManagerListEntry.Row -> {
+                                val tag = entry.tag
+                                TagManagerRow(
+                                    tag = tag,
+                                    position = entry.position,
+                                    fileCount = fileCountPerTag[tag.tagId] ?: 0,
+                                    memberCount = memberCountPerCategory[tag.tagId] ?: 0,
+                                    isSelected = tag.tagId in selectedTagIds,
+                                    selectionActive = selectionActive,
+                                    onToggleSelect = {
+                                        selectedTagIds = if (tag.tagId in selectedTagIds) selectedTagIds - tag.tagId
+                                                         else selectedTagIds + tag.tagId
+                                    },
+                                    onSearchClick = {
+                                        navController.navigate(Screen.Tags.createRoute(tag.tagName))
+                                    },
+                                    onRenameClick = {
+                                        tagToRename = tag
+                                        renameText = tag.tagName
+                                    },
+                                    onMergeClick = { mergeSources = listOf(tag) },
+                                    onGroupClick = { tagsToGroup = listOf(tag) },
+                                    onManageMembersClick = { categoryToManage = tag },
+                                    onDeleteClick = { tagToDelete = tag }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -450,124 +462,6 @@ fun TagManagerScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TagManagerRow(
-    tag: TagEntity,
-    isSelected: Boolean,
-    selectionActive: Boolean,
-    onToggleSelect: () -> Unit,
-    fileCount: Int,
-    memberCount: Int,
-    onSearchClick: () -> Unit,
-    onRenameClick: () -> Unit,
-    onMergeClick: () -> Unit,
-    onGroupClick: () -> Unit,
-    onManageMembersClick: () -> Unit,
-    onDeleteClick: () -> Unit
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .combinedClickable(
-                onClick = { if (selectionActive) onToggleSelect() else onSearchClick() },
-                // long press is handled by the list's drag-to-select modifier
-                onLongClick = null
-            )
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (selectionActive) {
-            Checkbox(checked = isSelected, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
-        }
-        // Category indicator (a category groups other tags — see IMPROVEMENTS.md)
-        if (tag.isCategory) {
-            Icon(
-                imageVector = Icons.Filled.Folder,
-                contentDescription = stringResource(R.string.category_tag_description),
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.padding(end = 6.dp)
-            )
-        }
-
-        // Tag name
-        Text(
-            text = tag.tagName,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
-
-        // Member count (category tags only)
-        if (tag.isCategory) {
-            Text(
-                text = stringResource(R.string.category_member_count, memberCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-        }
-
-        // File count
-        Text(
-            text = stringResource(R.string.tag_file_count, fileCount),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        // Hidden indicator
-        if (tag.isHidden) {
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = Icons.Filled.Lock,
-                contentDescription = stringResource(R.string.hidden_tag_description),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(end = 4.dp)
-            )
-        }
-
-        // 3-dot overflow menu (single-tag actions; hidden while selecting)
-        if (selectionActive) Spacer(modifier = Modifier.size(48.dp)) else Box {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
-            }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.search_by_tags)) },
-                    onClick = { menuExpanded = false; onSearchClick() }
-                )
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.rename)) },
-                    onClick = { menuExpanded = false; onRenameClick() }
-                )
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.merge_into)) },
-                    onClick = { menuExpanded = false; onMergeClick() }
-                )
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.group_into_category)) },
-                    onClick = { menuExpanded = false; onGroupClick() }
-                )
-                if (tag.isCategory) {
-                    CompactDropdownMenuItem(
-                        text = { Text(stringResource(R.string.manage_members)) },
-                        onClick = { menuExpanded = false; onManageMembersClick() }
-                    )
-                }
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete)) },
-                    onClick = { menuExpanded = false; onDeleteClick() }
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MergePickerDialog(
@@ -621,7 +515,8 @@ private fun MergePickerDialog(
                     suggestions.forEach { tag ->
                         CompactDropdownMenuItem(
                             text = {
-                                Text("${tag.tagName} (${stringResource(R.string.tag_file_count, fileCountPerTag[tag.tagId] ?: 0)})")
+                                val fileCount = fileCountPerTag[tag.tagId] ?: 0
+                                Text("${tag.tagName} (${pluralStringResource(R.plurals.tag_manager_file_count, fileCount, fileCount)})")
                             },
                             trailingIcon = if (tag.isHidden) {
                                 { Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }

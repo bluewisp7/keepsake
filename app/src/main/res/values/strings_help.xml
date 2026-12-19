@@ -20,4 +20,144 @@
     <string name="help_category_privacy">Privacy and backups</string>
     <!-- a folder name drawn in the hidden folders illustration -->
     <string name="help_illustration_dot_folder" translatable="false">.private</string>
+
+    <!-- hidden tags -->
+    <string name="help_hidden_title">Hidden tags</string>
+    <string name="help_hidden_summary">Keep some files out of sight without deleting them</string>
+    <string name="help_hidden_intro">A hidden tag keeps every file that carries it out of the Library, Tag files, tag search and Slideshow all. The files themselves stay where they are, untouched.</string>
+    <string name="help_hidden_caption">Files with a hidden tag drop out of your lists.</string>
+    <string name="help_hidden_names_heading">Which tags are hidden</string>
+    <string name="help_hidden_names">Keepsake goes by the tag\'s name. A tag named hidden, hidden1 to hidden9, or hidden_ followed by anything (like hidden_trips) is hidden. Capitals don\'t matter. Any other name is a normal tag.</string>
+    <string name="help_hidden_steps_heading">Hide or show a tag</string>
+    <string name="help_hidden_step_1">Open Manage tags from the Menu.</string>
+    <string name="help_hidden_step_2">Tap ⋮ next to the tag and choose Rename.</string>
+    <string name="help_hidden_step_3">Give it a hidden name to hide its files, or any other name to bring them back. Hidden tags carry an eye-off badge in the list, and the Hidden filter shows only them.</string>
+    <string name="help_hidden_find_heading">Finding the files again</string>
+    <string name="help_hidden_find">Search for the hidden tag by name in the Tags tab: its files show up for that search only. Hidden tags are not suggested while you type, so type the whole name.</string>
+    <string name="help_hidden_tagged">A file whose only tag is hidden still counts as tagged, so Untagged only in Tag files does not bring it back. Folders and Folder tree still list every file in a folder.</string>
+    <string name="help_hidden_tip_title">Tidiness, not secrecy</string>
+    <string name="help_hidden_tip">Hiding does not encrypt or move anything. Other apps with access to your files still see them, and so do Keepsake\'s folder views.</string>
+
+    <!-- content hash -->
+    <string name="help_hash_title">How Keepsake recognises your files</string>
+    <string name="help_hash_summary">Why tags follow a file when it is renamed or moved</string>
+    <string name="help_hash_intro">Keepsake does not know a file by its name or its folder. It knows it by its content, so a photo keeps its tags wherever it goes.</string>
+    <string name="help_hash_how_heading">A fingerprint from the content</string>
+    <string name="help_hash_how">When Keepsake first sees a file, it reads its first megabyte and its last megabyte and turns them into a short code, like a fingerprint. Small files are read whole. Tags and the thumbnail are attached to that fingerprint, not to the name.</string>
+    <string name="help_hash_caption_fingerprint">The start and end of a file become its fingerprint, and tags attach to it.</string>
+    <string name="help_hash_move_heading">Rename and move freely</string>
+    <string name="help_hash_move">Rename a file or move it to another folder, in Keepsake or in a file manager: the content is the same, so the fingerprint is the same, and the tags and thumbnail come along. After changes made outside Keepsake, run Scan for changes in the Menu.</string>
+    <string name="help_hash_caption_move">A photo moves to another folder and its tag goes with it.</string>
+    <string name="help_hash_copies_heading">Identical copies show once</string>
+    <string name="help_hash_copies">Two files with exactly the same content have the same fingerprint, so Keepsake treats them as one file and shows it once. They also share their tags.</string>
+    <string name="help_hash_caption_copies">Two identical copies become one file in the library.</string>
+    <string name="help_hash_edit">If you edit a photo in another app and save over it, its content changes, so Keepsake sees a new file without the old tags.</string>
+    <string name="help_hash_limit_title">A rare limit</string>
+    <string name="help_hash_limit">Only the start and end are read, which keeps scans fast. Two different files that are identical at the start and the end and differ only in the middle would be taken for one file. That is very unlikely for photos and videos.</string>
+    <string name="help_hash_scan_heading">Scan for changes or Rebuild library</string>
+    <string name="help_hash_scan">Scan for changes, in the Menu, picks up files that were added, moved or removed and leaves everything else alone. Rebuild library reads the whole folder again from scratch; use it when the library looks wrong.</string>
+    <string name="help_hash_rebuild_tip">Your tags are kept on a rebuild. When the same files are found again they have the same fingerprints, so their tags and thumbnails come straight back.</string>
+
+    <!-- tag groups -->
+    <string name="help_groups_title">Tag groups</string>
+    <string name="help_groups_summary">Bundle tags so one search finds them all</string>
+    <string name="help_groups_intro">A group (a category) bundles tags. Searching for the group finds every file that carries any of its member tags, or the group tag itself, without tagging a single file again.</string>
+    <string name="help_groups_caption">A group branches to its tags; a group can hold another group.</string>
+    <string name="help_groups_steps_heading">Make a group</string>
+    <string name="help_groups_step_1">Open Manage tags from the Menu.</string>
+    <string name="help_groups_step_2">Tap ⋮ next to a tag and choose Group into category, or long press to select several tags and tap the folder button.</string>
+    <string name="help_groups_step_3">Type a new group name or pick an existing one.</string>
+    <string name="help_groups_members">Groups are listed above tags. Tap Members on a group to see its tags, add one or take one out.</string>
+    <string name="help_groups_nest_tip">Groups can go inside other groups, for example Cats and Dogs inside Animals. A search for Animals then finds both. A group can\'t end up inside itself.</string>
+
+    <!-- searching by tags -->
+    <string name="help_search_title">Searching by tags</string>
+    <string name="help_search_summary">Include, exclude, and match all or any</string>
+    <string name="help_search_intro">The Tags tab finds files by their tags. Type tag names separated by commas, or tap tags in the Available tags panel to add them.</string>
+    <string name="help_search_caption">Tags to include, one to leave out, and the AND/OR switch.</string>
+    <string name="help_search_mode_heading">AND or OR</string>
+    <string name="help_search_mode">The filter button in the top bar switches between AND and OR, and the line above the results shows which one is on. AND finds files that carry every tag you typed. OR finds files that carry at least one of them.</string>
+    <string name="help_search_exclude_heading">Leave tags out</string>
+    <string name="help_search_exclude">Put a minus in front of a tag to exclude it: cats, -indoor finds cats that are not tagged indoor. Excluded tags apply in both modes, and a search needs at least one tag to include.</string>
+    <string name="help_search_groups">Typing a group finds the files of all its tags, and excluding a group leaves out all of them.</string>
+    <string name="help_search_hidden_tip">Files with a hidden tag stay out of every search unless you search for that hidden tag itself.</string>
+
+    <!-- viewer and slideshow -->
+    <string name="help_gestures_title">Viewer and slideshow gestures</string>
+    <string name="help_gestures_summary">Zoom, skip, speed up and pause</string>
+    <string name="help_gestures_viewer_heading">In the viewer</string>
+    <string name="help_gestures_viewer">Tapping a photo or video opens it in the viewer. Swipe left or right to go to the next file, or use the thumbnail strip at the bottom.</string>
+    <string name="help_gestures_viewer_caption">Pinch to zoom, swipe down to close, double-tap the sides of a video to skip.</string>
+    <string name="help_gestures_viewer_1">Pinch or double-tap a photo to zoom in, then drag to look around.</string>
+    <string name="help_gestures_viewer_2">Swipe down to close the viewer and fly back to the grid.</string>
+    <string name="help_gestures_viewer_3">On a video, double-tap the left or right side to jump back or ahead 10 seconds, and hold to play at 2x speed.</string>
+    <string name="help_gestures_viewer_4">A single tap shows or hides the bars. Tag, delete, share and open in another app are there and in the ⋮ menu.</string>
+    <string name="help_gestures_slideshow_heading">In the slideshow</string>
+    <string name="help_gestures_slideshow">Before it starts, the slideshow asks what to play: photos, videos or both, in order or shuffled, and whether to auto-skip long videos after a maximum time.</string>
+    <string name="help_gestures_slideshow_caption">Tap for the controls, long press to stay on a photo.</string>
+    <string name="help_gestures_slideshow_1">Tap the screen to show the controls: position, previous, next, pause and add tag. They hide again after a few seconds while the slideshow runs.</string>
+    <string name="help_gestures_slideshow_2">Long press a photo to stay on it. Long press again to move on.</string>
+    <string name="help_gestures_slideshow_tip">The line under the position counter says what happens next, for example Next slide in 5 s or Plays to the end.</string>
+
+    <!-- selecting many files -->
+    <string name="help_select_title">Selecting many files</string>
+    <string name="help_select_summary">Long press and drag to pick a whole run</string>
+    <string name="help_select_intro">Long press a file to start selecting. Keep your finger down and drag across other files to select everything in between.</string>
+    <string name="help_select_caption">Long press, then drag: every file you pass over is selected.</string>
+    <string name="help_select_list">In the list view, start the long press on the left half of a row; the right half is for its tag chips.</string>
+    <string name="help_select_toolbar_heading">What you can do with a selection</string>
+    <string name="help_select_toolbar">The toolbar offers play, add tag, remove tag, move and delete. Share and Select all are in its ⋮ menu. Select all picks every file, not only the ones on screen.</string>
+    <string name="help_select_remove_tag">Remove tag lists the tags of all the selected files, so one tap takes a tag off every file that has it.</string>
+    <string name="help_select_tip">Share sends up to 100 files at a time. In the folder screens you can select folders too; play and share then work on files only.</string>
+
+    <!-- moving files -->
+    <string name="help_move_title">Moving files and name clashes</string>
+    <string name="help_move_summary">What happens when a name is already taken</string>
+    <string name="help_move_intro">Select files or folders and tap move to put them in another folder. Their tags stay attached, because Keepsake updates the same entries instead of making new ones.</string>
+    <string name="help_move_caption">A file meets one with the same name: keep both, replace or skip.</string>
+    <string name="help_move_clash_heading">When the name is taken</string>
+    <string name="help_move_clash">Nothing is ever overwritten silently. If the folder already has an item with the same name, Keepsake asks what to do before anything moves:</string>
+    <string name="help_move_option_1">Keep both: the moved file gets a free name, like photo (1).jpg.</string>
+    <string name="help_move_option_2">Replace: the file already there is deleted from the device, with its tags, and the moved one takes its place. This can\'t be undone, so Keepsake asks once more.</string>
+    <string name="help_move_option_3">Skip: this one stays where it is; the rest still move.</string>
+    <string name="help_move_folders">Folders are never replaced or merged: for a folder the choices are Keep both or Skip.</string>
+    <string name="help_move_tip">With several clashes, tick Apply to all to answer them in one go. Cancel move stops before anything has moved.</string>
+
+    <!-- backups -->
+    <string name="help_backup_title">Tag backups</string>
+    <string name="help_backup_summary">Save your tags to a file and bring them back</string>
+    <string name="help_backup_intro">Your tags live only in Keepsake. A tag backup saves them to a file in a folder you choose, so they survive a new phone or a reinstall.</string>
+    <string name="help_backup_caption">Tags and groups go into a new, dated backup file; older ones stay.</string>
+    <string name="help_backup_holds_heading">What a backup holds</string>
+    <string name="help_backup_holds">Your tags, their groups and which files carry them. Not the photos and videos themselves: back those up separately.</string>
+    <string name="help_backup_steps_heading">Make a backup</string>
+    <string name="help_backup_step_1">In Settings, choose the Backup folder.</string>
+    <string name="help_backup_step_2">Tap Back up tags. Each backup is a new file named with the date and time; older backups are never overwritten.</string>
+    <string name="help_backup_step_3">Restore tags lists the backups in that folder, newest first. Restoring replaces all current tags with the ones in the backup.</string>
+    <string name="help_backup_pin_heading">An optional PIN</string>
+    <string name="help_backup_pin">You can give a backup a PIN of 4 digits or more. It encrypts that backup file, and restore asks for the PIN every time. A longer PIN is much harder to guess for anyone who gets hold of the file.</string>
+    <string name="help_backup_remember">Remember this PIN on this device fills the PIN in for your next backup. It stays encrypted on this phone only and is gone after an uninstall.</string>
+    <string name="help_backup_pin_tip_title">Don\'t lose the PIN</string>
+    <string name="help_backup_pin_tip">A forgotten PIN means that backup can\'t be opened. There is no recovery.</string>
+
+    <!-- privacy and the lock -->
+    <string name="help_privacy_title">Privacy and the lock</string>
+    <string name="help_privacy_summary">What the lock protects, and what it doesn\'t</string>
+    <string name="help_privacy_intro">Keepsake can ask for your fingerprint or a PIN of your own before it opens. Turn on Biometric unlock or PIN code in Settings.</string>
+    <string name="help_privacy_caption">The lock, a blank app-switcher card, and no internet.</string>
+    <string name="help_privacy_timeout_heading">Lock timeout</string>
+    <string name="help_privacy_timeout">The lock timeout is how long Keepsake can stay in the background before it asks again: immediately, or after 1, 5, 15 or 30 minutes. A quick trip to a picker or the share sheet doesn\'t count.</string>
+    <string name="help_privacy_screen_heading">Privacy screen</string>
+    <string name="help_privacy_screen">The privacy screen hides Keepsake\'s content in the app switcher and blocks screenshots. It covers Keepsake\'s own windows only: a file you open or share in another app follows that app\'s rules.</string>
+    <string name="help_privacy_network">Keepsake has no internet permission. Nothing you do in it leaves the phone: no analytics, no crash reports.</string>
+    <string name="help_privacy_tip_title">Your files are not encrypted</string>
+    <string name="help_privacy_tip">The lock protects the app, not the folder. Your photos stay ordinary files that any app with file access can read.</string>
+
+    <!-- hidden folders -->
+    <string name="help_dot_title">Hidden folders</string>
+    <string name="help_dot_summary">Keep photos out of your other gallery apps</string>
+    <string name="help_dot_intro">On Android, a folder whose name starts with a dot, like .private, is hidden. It works like any other folder, but the stock gallery and most photo apps skip it.</string>
+    <string name="help_dot_caption">Other galleries skip a dot folder; Keepsake shows it.</string>
+    <string name="help_dot_body">Keepsake reads hidden folders too. Files you keep in one show up here and stay out of your other galleries.</string>
+    <string name="help_dot_tip">A file manager set to show hidden files still lists them. Like hidden tags, this is about tidiness: the files are not encrypted.</string>
 </resources>

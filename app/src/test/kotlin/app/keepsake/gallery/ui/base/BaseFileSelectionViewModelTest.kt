@@ -146,6 +146,13 @@ class BaseFileSelectionViewModelTest {
         assertNull(viewModel.errorMessage.value)
     }
 
+    @Test fun `a failed tag add on one file shows an error instead of crashing`() {
+        coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        viewModel.addTagToSingleFile(file("a.jpg"), listOf("trip"))
+        assertNotNull(viewModel.errorMessage.value)
+        assertEquals(0, viewModel.tagOperations)
+    }
+
     @Test fun `removing a tag from the selection removes it from each file`() {
         val files = listOf(file("a.jpg"), file("b.jpg"))
         val tag = TagEntity(tagId = 7, tagName = "trip")

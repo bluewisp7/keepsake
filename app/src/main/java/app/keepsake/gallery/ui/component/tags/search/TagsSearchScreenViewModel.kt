@@ -214,29 +214,10 @@ class TagsSearchScreenViewModel @Inject constructor(
 
     // ====== Tag operations — re-run search after each change ======
 
-    override fun addTagToSelectedFiles(tagNames: List<String>) {
-        viewModelScope.launch {
-            val firstSelectedId = selectedFiles.value.firstOrNull()?.fileId
-            tagNames.forEach { tag ->
-                selectedFiles.value.forEach { file -> tagRepository.addTagToFile(file.fileId, tag) }
-            }
-            clearSelection()
-            searchFilesByTags(currentTagNames())
-            bumpTagsRefreshToken()
-            firstSelectedId?.let { setScrollToFileId(it) }
-        }
-    }
+    // adding tags re-runs the search through onAfterTagOperation(), then scrolls back to the tagged file
+    override fun onFilesTagged(firstFileId: String) = setScrollToFileId(firstFileId)
 
-    override fun addTagToSingleFile(file: FileEntity, tagNames: List<String>) {
-        viewModelScope.launch {
-            tagNames.forEach { tagRepository.addTagToFile(file.fileId, it) }
-            searchFilesByTags(currentTagNames())
-            bumpTagsRefreshToken()
-            setScrollToFileId(file.fileId)
-        }
-    }
-
-    // deleteTagEntirely and removeTagFromFile re-run search via onAfterTagOperation().
+    // tag add/remove and deleteTagEntirely re-run search via onAfterTagOperation().
     override fun onAfterTagOperation() {
         searchFilesByTags(currentTagNames())
         bumpTagsRefreshToken()

@@ -78,24 +78,8 @@ class FileListViewModel @Inject constructor(
         viewModelScope.launch { dataStore.edit { it[sortOrderKey] = sortOrder.name } }
     }
 
-    // After adding tags, scroll the list back to the tagged item.
-    override fun addTagToSelectedFiles(tagNames: List<String>) {
-        viewModelScope.launch {
-            val firstSelectedId = selectedFiles.value.firstOrNull()?.fileId
-            tagNames.forEach { tag ->
-                selectedFiles.value.forEach { file -> tagRepository.addTagToFile(file.fileId, tag) }
-            }
-            clearSelection()
-            firstSelectedId?.let { setScrollToFileId(it) }
-        }
-    }
-
-    override fun addTagToSingleFile(file: FileEntity, tagNames: List<String>) {
-        viewModelScope.launch {
-            tagNames.forEach { tagRepository.addTagToFile(file.fileId, it) }
-            setScrollToFileId(file.fileId)
-        }
-    }
+    // after adding tags, scroll the list back to the tagged item
+    override fun onFilesTagged(firstFileId: String) = setScrollToFileId(firstFileId)
 }
 
 private const val STOP_SHARING_TIMEOUT_MS = 5_000L

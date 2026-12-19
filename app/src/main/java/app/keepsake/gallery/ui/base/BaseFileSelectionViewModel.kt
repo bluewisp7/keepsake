@@ -262,6 +262,7 @@ abstract class BaseFileSelectionViewModel(
 
     open fun addTagToSelectedFiles(tagNames: List<String>) {
         viewModelScope.launch {
+            val firstSelectedId = selectedFiles.value.firstOrNull()?.fileId
             runCatching {
                 tagNames.forEach { tag ->
                     selectedFiles.value.forEach { file -> tagRepository.addTagToFile(file.fileId, tag) }
@@ -269,6 +270,7 @@ abstract class BaseFileSelectionViewModel(
             }.onSuccess {
                 clearSelection()
                 onAfterTagOperation()
+                firstSelectedId?.let(::onFilesTagged)
             }.onFailure { e -> emitError(appStrings.get(R.string.error_add_tags, e.message.orEmpty())) }
         }
     }
@@ -276,7 +278,10 @@ abstract class BaseFileSelectionViewModel(
     open fun addTagToSingleFile(file: FileEntity, tagNames: List<String>) {
         viewModelScope.launch {
             runCatching { tagNames.forEach { tagRepository.addTagToFile(file.fileId, it) } }
-                .onSuccess { onAfterTagOperation() }
+                .onSuccess {
+                    onAfterTagOperation()
+                    onFilesTagged(file.fileId)
+                }
                 .onFailure { e -> emitError(appStrings.get(R.string.error_add_tags, e.message.orEmpty())) }
         }
     }
@@ -624,4 +629,7 @@ abstract class BaseFileSelectionViewModel(
     protected open fun onAfterFileOperation() {}
     protected open fun onAfterDirOperation() {}
     protected open fun onAfterTagOperation() {}
+
+    /** After tags were added, with the (first) tagged file; the file lists scroll back to it. */
+    protected open fun onFilesTagged(firstFileId: String) {}
 }

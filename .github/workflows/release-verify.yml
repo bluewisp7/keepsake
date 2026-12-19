@@ -73,6 +73,10 @@ jobs:
       - name: Compare
         run: |
           pipx install apksigcopier==1.1.1
+          # apksigcopier verifies through apksigner, which lives in the SDK's build-tools, not on PATH
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          export PATH="$PATH:$build_tools"
+          command -v apksigner
           unsigned="$(ls app/build/outputs/apk/release/*.apk)"
           published="published/keepsake-${TAG#v}.apk"
           echo "published sha256: $(sha256sum "$published" | cut -d' ' -f1)"

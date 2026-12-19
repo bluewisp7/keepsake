@@ -43,6 +43,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 
+// stays below SQLite's limit on bound variables (999 before SQLite 3.32)
+private const val COMMON_TAGS_CHUNK_SIZE = 500
+
 class TagRepository @Inject constructor(
     private val fileDao: FileDao,
     private val tagDao: TagDao,
@@ -75,6 +78,22 @@ class TagRepository @Inject constructor(
      * Retrieves the non-hidden tags attached to the most files, most used first. Used for add-tag suggestions.
      */
     fun getMostUsedVisibleTags(limit: Int): Flow<List<TagEntity>> = tagDao.getMostUsedVisibleTags(limit)
+
+    /**
+     * Non-hidden tags that every one of [fileIds] carries, sorted by name; empty for no files.
+     * Works from the ids through Room, so a selection larger than any loaded page is covered.
+     */
+    suspend fun getVisibleTagsCommonToFiles(fileIds: Collection<String>): List<TagEntity> =
+        withContext(Dispatchers.IO) {
+            var common: List<TagEntity>? = null
+            for (chunk in fileIds.distinct().chunked(COMMON_TAGS_CHUNK_SIZE)) {
+                val chunkCommon = commonTagsOf(chunk, tagDao.getVisibleTagLinksForFiles(chunk))
+                common = common?.let { intersectTags(it, chunkCommon) } ?: chunkCommon
+                // nothing shared so far can only stay that way: skip the remaining chunks
+                if (common.isEmpty()) break
+            }
+            common.orEmpty()
+        }
 
     /**
      * Retrieves tags that have at least one file associated with them (including hidden).

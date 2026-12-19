@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import app.keepsake.gallery.data.database.entity.FileTagLink
 import app.keepsake.gallery.data.database.entity.TagEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -48,6 +49,14 @@ interface TagDao {
         WHERE ftr.fileId = :fileId
     """)
     suspend fun getTagsByFileId(fileId: String): List<TagEntity>
+
+    // callers pass at most a few hundred ids at a time: SQLite caps the number of bound variables
+    @Query("""
+        SELECT ftr.fileId AS fileId, t.* FROM tags t
+        INNER JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+        WHERE ftr.fileId IN (:fileIds) AND t.isHidden = 0
+    """)
+    suspend fun getVisibleTagLinksForFiles(fileIds: List<String>): List<FileTagLink>
 
     @Query("DELETE FROM tags")
     suspend fun clearAll()

@@ -1,0 +1,7 @@
+Share files, saved searches and safer tag backups.
+• Share photos and videos to other apps
+• Saved tag searches, one tap from the Menu
+• Tag backups keep tag groups, can have a PIN and never overwrite older ones
+• Moving onto a taken name asks: keep both, replace or skip
+• Redesigned Manage tags, Help and tips in Settings
+• New files badge, smoother slideshows and fast scrolling, many fixes

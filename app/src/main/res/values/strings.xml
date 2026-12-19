@@ -219,6 +219,23 @@
     <string name="menu_section_browse">Browse</string>
     <string name="menu_section_tags">Tags</string>
     <string name="menu_section_maintenance">Library maintenance</string>
+    <string name="menu_section_saved_searches">Saved searches</string>
+    <string name="save_search">Save search</string>
+    <string name="saved_searches">Saved searches</string>
+    <string name="saved_search_name">Name</string>
+    <string name="saved_search_excluded_term">not %1$s</string>
+    <string name="save">Save</string>
+    <string name="saved_search_saved">Search saved to the Menu</string>
+    <string name="saved_search_replaced">Saved search updated</string>
+    <plurals name="saved_search_limit">
+        <item quantity="one">You can keep %1$d saved search. Delete it to save another.</item>
+        <item quantity="other">You can keep up to %1$d saved searches. Delete one to save another.</item>
+    </plurals>
+    <string name="saved_search_same_name_hint">A saved search with this name will be replaced.</string>
+    <string name="saved_searches_hint">Tap a search to run it.</string>
+    <string name="rename_saved_search">Rename saved search</string>
+    <string name="delete_saved_search">Delete saved search</string>
+    <string name="delete_saved_search_message">Delete \"%1$s\"? Tags and files stay as they are.</string>
     <string name="menu_slideshow_all_desc">Play every photo and video</string>
     <string name="menu_sync_desc">Pick up added, moved and removed files</string>
     <plurals name="menu_new_files_found">

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.testing.FakePreferencesDataStore
 import app.keepsake.gallery.ui.component.viewer.ViewerController
@@ -37,6 +38,7 @@ class TagsSearchScreenViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val tagRepository = mockk<TagRepository>(relaxed = true)
+    private val handOver = SavedSearchHandOver()
 
     private fun file(id: String) = FileEntity(id, "/r/$id.jpg", "$id.jpg", "image/jpeg", "/r", "$id.jpg", 1, id.length.toLong(), 1)
 
@@ -49,7 +51,7 @@ class TagsSearchScreenViewModelTest {
 
     private fun viewModel() = TagsSearchScreenViewModel(
         mockk<FileRepository>(relaxed = true), mockk<DirectoryRepository>(relaxed = true), tagRepository,
-        mockk(relaxed = true), SavedStateHandle(), FakePreferencesDataStore(), ViewerController()
+        mockk(relaxed = true), SavedStateHandle(), FakePreferencesDataStore(), ViewerController(), handOver
     ).apply { searchQuery = "trip" }
 
     @Test fun `tagging the selection re-runs the search and scrolls back to the first file`() {
@@ -62,6 +64,25 @@ class TagsSearchScreenViewModelTest {
         assertTrue(vm.selectedFiles.value.isEmpty())
         assertEquals("a", vm.scrollToFileId.value)
         assertEquals(1, vm.tagsRefreshToken.value)
+    }
+
+    @Test fun `a handed-over saved search replaces the query and mode and runs once`() {
+        val vm = viewModel()
+        vm.selectAllFiles(listOf(file("a")))
+        handOver.handOver(SavedSearch("id", "Evenings", listOf("sunset"), listOf("blurry"), matchAll = true))
+        assertEquals("sunset, -blurry", vm.searchQuery)
+        assertTrue(vm.isExclusiveSearch.value)
+        assertTrue(vm.selectedFiles.value.isEmpty())
+        assertEquals(1, vm.queryVersion.value)
+        assertNull(handOver.pending.value)
+        coVerify(exactly = 1) { tagRepository.searchFilesByTags(listOf("sunset"), listOf("blurry"), true) }
+        assertEquals(SavedSearchQuery(listOf("sunset"), listOf("blurry"), true), vm.currentSavedSearchQuery())
+    }
+
+    @Test fun `a query without include terms cannot be saved`() {
+        val vm = viewModel()
+        vm.updateSearchQuery("-blurry")
+        assertNull(vm.currentSavedSearchQuery())
     }
 
     @Test fun `a failed tag add shows an error instead of crashing`() {

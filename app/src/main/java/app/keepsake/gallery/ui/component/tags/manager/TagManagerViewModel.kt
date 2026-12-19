@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.database.entity.TagGroupCrossRef
 import app.keepsake.gallery.data.repository.RecentTagsRepository
+import app.keepsake.gallery.data.repository.SavedSearchRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.ui.base.BaseViewModel
 import app.keepsake.gallery.utils.AppConstants
@@ -30,6 +31,7 @@ enum class TagSortOrder { NAME_ASC, NAME_DESC, COUNT_DESC, COUNT_ASC }
 class TagManagerViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val recentTagsRepository: RecentTagsRepository,
+    private val savedSearchRepository: SavedSearchRepository,
     private val dataStore: DataStore<Preferences>
 ) : BaseViewModel() {
 
@@ -92,7 +94,12 @@ class TagManagerViewModel @Inject constructor(
     }
 
     fun renameTag(tagId: Long, newName: String) {
-        viewModelScope.launch { tagRepository.renameTag(tagId, newName) }
+        viewModelScope.launch {
+            val oldName = allTags.value.firstOrNull { it.tagId == tagId }?.tagName
+            tagRepository.renameTag(tagId, newName)
+            // saved searches name their tags, so they follow the rename
+            if (oldName != null) savedSearchRepository.renameTerm(oldName, newName)
+        }
     }
 
     fun mergeTags(sourceTagId: Long, targetTagId: Long) {

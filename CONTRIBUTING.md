@@ -14,7 +14,7 @@ Open an issue on GitHub (the GitLab copy is only a mirror for downloads). A good
 For anything bigger than a fix, open an issue first so we agree on the direction. These rules are not negotiable, a pull request that breaks one will not be merged:
 
 - **No network, ever.** No `INTERNET` or other network permission, no analytics, no crash reporting, no network-backed dependency (including Google Fonts).
-- **No new permissions.** The release APK holds exactly the ones the README lists.
+- **No new permissions.** The release APK holds exactly the ones [docs/INSTALL.md](docs/INSTALL.md#permissions) lists.
 - **Jetpack Compose only.** No XML layouts or Views.
 - **Tags must survive.** They exist only in Room. Any schema change ships a real `Migration` and a test in `MigrationTest`; there is no destructive fallback and there never will be. Read [docs/data-layer.md](docs/data-layer.md) before touching the scan folder, file handling, the database, thumbnails or backups.
 - **Lock code is high risk.** Changes to the biometric and PIN flow (`BiometricAuthManager`, `AuthRepository`, `AuthViewModel`, `AuthGuardScreen`, `BiometricPromptScreen`) need an issue first and extra care. Never log an auth outcome or state.

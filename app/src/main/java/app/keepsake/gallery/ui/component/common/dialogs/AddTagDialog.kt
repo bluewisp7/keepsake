@@ -23,17 +23,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.ui.component.common.ExistingTagChips
 import app.keepsake.gallery.ui.component.common.OkAndCancelButtons
 import app.keepsake.gallery.ui.component.common.SuggestedTagChips
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 import app.keepsake.gallery.ui.component.common.items.ClickableChip
 import app.keepsake.gallery.ui.viewmodel.TagsViewModel
 import app.keepsake.gallery.utils.AppConstants
+import kotlinx.coroutines.CancellationException
 
 /**
  * Project: Keepsake
@@ -53,9 +57,28 @@ import app.keepsake.gallery.utils.AppConstants
 fun AddTagDialog(
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit, // Accepts a list of tags
-    excludeTagNames: Set<String> = emptySet(), // tags the target already has, hidden from suggestions
+    // the files the tags go to: the tags they all already carry are listed at the top and left out
+    // of the one-tap suggestions. Empty when the target is not a fixed set of files (a folder)
+    targetFileIds: Set<String> = emptySet(),
     tagsViewModel: TagsViewModel = hiltViewModel() // Injecting TagsViewModel
 ) {
+    // read from Room by id, so a selection bigger than the loaded page of a paged list is covered;
+    // the dialog waits for it (a few ms) so the suggestion row does not change under the finger
+    val existingTags by produceState<List<TagEntity>?>(
+        initialValue = if (targetFileIds.isEmpty()) emptyList() else null,
+        targetFileIds
+    ) {
+        value = try {
+            tagsViewModel.loadTagsCommonToFiles(targetFileIds)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // the row is a hint only; the dialog still works without it
+            emptyList()
+        }
+    }
+    val loadedExistingTags = existingTags ?: return
+
     var tagName by remember { mutableStateOf("") } // Current input
     var isSuggestionsExpanded by remember { mutableStateOf(false) } // Dropdown visibility
     val addedTags = remember { mutableStateListOf<String>() } // List of added tags
@@ -68,7 +91,7 @@ fun AddTagDialog(
 
     val suggestedTags by tagsViewModel.suggestedTags.collectAsState()
     val recentTagNames by tagsViewModel.recentTagNames.collectAsState()
-    val hiddenSuggestionNames = excludeTagNames.map { it.lowercase() }.toSet() +
+    val hiddenSuggestionNames = loadedExistingTags.map { it.tagName.lowercase() }.toSet() +
         addedTags.map { it.lowercase() }
     val visibleSuggestedTags = suggestedTags
         .filter { it.tagName.lowercase() !in hiddenSuggestionNames }
@@ -79,6 +102,14 @@ fun AddTagDialog(
         title = { Text(stringResource(R.string.add_tags)) },
         text = {
             Column {
+                ExistingTagChips(
+                    label = stringResource(
+                        if (targetFileIds.size == 1) R.string.add_tags_existing_single
+                        else R.string.add_tags_existing_common
+                    ),
+                    tags = loadedExistingTags
+                )
+
                 // TextField with Exposed Dropdown for tag suggestions
                 ExposedDropdownMenuBox(
                     expanded = isSuggestionsExpanded && suggestions.isNotEmpty(),

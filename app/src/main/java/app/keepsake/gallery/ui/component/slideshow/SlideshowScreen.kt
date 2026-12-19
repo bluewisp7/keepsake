@@ -433,7 +433,7 @@ fun SlideshowScreen(
         AddTagDialog(
             onDismiss = { viewModel.closeTagDialog() },
             onConfirm = { tagNames -> viewModel.addTagsToDialogFile(tagNames) },
-            excludeTagNames = openState.existingTagNames
+            targetFileIds = setOf(openState.fileId)
         )
     }
 }

@@ -314,6 +314,7 @@ fun TagsSearchScreen(
     TagSearchDialogs(
 
         showAddTagDialog = showAddTagDialog,
+        selectedFileIds = selectedFiles.mapTo(HashSet()) { it.fileId },
         onAddTagDialogDismiss = { showAddTagDialog = false },
         onAddTagsConfirm = { tagNames ->
             tagsSearchScreenViewModel.addTagToSelectedFiles(tagNames)
@@ -321,6 +322,7 @@ fun TagsSearchScreen(
         },
 
         showAddTagDialogForSingleFile = showAddTagDialogForSingleFile,
+        singleFileId = fileForSingleTagAdd?.fileId,
         onAddTagForSingleFileDismiss = {
             showAddTagDialogForSingleFile = false
             fileForSingleTagAdd = null

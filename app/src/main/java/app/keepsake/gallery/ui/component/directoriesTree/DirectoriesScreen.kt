@@ -324,6 +324,9 @@ fun DirectoriesScreen(
         if (showAddTagDialog) {
             AddTagDialog(
                 onDismiss = { showAddTagDialog = false },
+                // a folder selection tags whatever the folders hold, so there is no fixed file set to show
+                targetFileIds = if (selectedDirectories.isNotEmpty()) emptySet()
+                else selectedFiles.mapTo(HashSet()) { it.fileId },
                 onConfirm = { tagNames ->
                     if (selectedDirectories.isNotEmpty()) {
                         directoriesTreeViewModel.addTagToSelectedDirectories(tagNames)
@@ -341,6 +344,7 @@ fun DirectoriesScreen(
                     showAddTagDialogForSingleFile = false
                     fileForSingleTagAdd = null
                 },
+                targetFileIds = setOfNotNull(fileForSingleTagAdd?.fileId),
                 onConfirm = { tagNames ->
                     fileForSingleTagAdd?.let { file ->
                         directoriesTreeViewModel.addTagToSingleFile(file, tagNames)

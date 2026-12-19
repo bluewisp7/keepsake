@@ -34,7 +34,7 @@ sealed class SlideshowTagDialogState {
     /** Resolving the file row behind the tapped slide; the dialog is not shown yet. */
     data object Loading : SlideshowTagDialogState()
 
-    data class Open(val fileId: String, val existingTagNames: Set<String>) : SlideshowTagDialogState()
+    data class Open(val fileId: String) : SlideshowTagDialogState()
 }
 
 /**
@@ -214,10 +214,7 @@ class SlideshowViewModel @Inject constructor(
                         _tagDialogState.value = SlideshowTagDialogState.Closed
                         _errorMessage.value = appStrings.get(R.string.error_file_not_in_library)
                     } else {
-                        _tagDialogState.value = SlideshowTagDialogState.Open(
-                            fileId = fileWithTags.file.fileId,
-                            existingTagNames = fileWithTags.tags.map { it.tagName }.toSet()
-                        )
+                        _tagDialogState.value = SlideshowTagDialogState.Open(fileId = fileWithTags.file.fileId)
                     }
                 }
                 .onFailure { e ->

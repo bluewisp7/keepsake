@@ -53,9 +53,6 @@ class ViewerViewModel @Inject constructor(
     }
 
     /** Names of the tags [item] already has, hidden from the add-tag suggestions. */
-    suspend fun tagNamesOf(item: ViewerItem): Set<String> =
-        getFileWithTagsByFileName(item.fileId)?.tags?.map { it.tagName }?.toSet().orEmpty()
-
     // also called after a failed delete, so the item is dropped only if its row is really gone
     override fun onAfterFileOperation() {
         val fileId = pendingDeleteFileId ?: return

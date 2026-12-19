@@ -2,6 +2,8 @@ package app.keepsake.gallery.ui.base
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -12,9 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
  * in compliance with the License.
  */
 
-abstract class BaseViewModel : ViewModel() {
+// ioDispatcher is a seam for tests; screens keep the default
+abstract class BaseViewModel(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
 
-    private val loadingState = LoadingStateHelper(viewModelScope)
+    private val loadingState = LoadingStateHelper(viewModelScope, ioDispatcher)
 
     protected val _isLoading get() = loadingState._isLoading
     val isLoading: StateFlow<Boolean> = loadingState.isLoading

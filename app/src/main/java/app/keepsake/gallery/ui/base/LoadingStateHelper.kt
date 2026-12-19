@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.base
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,8 @@ import kotlinx.coroutines.withContext
  * Used by BaseViewModel and AndroidBaseViewModel to avoid duplication.
  */
 internal class LoadingStateHelper(
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -50,7 +52,7 @@ internal class LoadingStateHelper(
         _progress.value = 0
         scope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
+                val result = withContext(ioDispatcher) {
                     execution()
                 }
                 onSuccess(result)

@@ -22,6 +22,8 @@ import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,7 +49,8 @@ abstract class BaseFileSelectionViewModel(
     protected val directoryRepository: DirectoryRepository,
     protected val tagRepository: TagRepository,
     private val appStrings: AppStrings,
-) : BaseViewModel() {
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : BaseViewModel(ioDispatcher) {
 
     // ====== File selection ======
 

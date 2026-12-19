@@ -266,6 +266,7 @@ fun FileListScreen(
     if (showAddTagDialog) {
         AddTagDialog(
             onDismiss = { showAddTagDialog = false },
+            targetFileIds = selectedFiles.mapTo(HashSet()) { it.fileId },
             onConfirm = { tagName ->
                 fileListViewModel.addTagToSelectedFiles(tagName)
                 showAddTagDialog = false
@@ -279,6 +280,7 @@ fun FileListScreen(
                 showAddTagDialogForSingleFile = false
                 fileForSingleTagAdd = null
             },
+            targetFileIds = setOfNotNull(fileForSingleTagAdd?.fileId),
             onConfirm = { tagNames ->
                 fileForSingleTagAdd?.let { file ->
                     fileListViewModel.addTagToSingleFile(file, tagNames)

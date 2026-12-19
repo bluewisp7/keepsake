@@ -399,7 +399,7 @@ fun TaggerScreen(
     if (showAddTagDialog) {
         AddTagDialog(
             onDismiss = { showAddTagDialog = false },
-            excludeTagNames = currentFile?.tags?.map { it.tagName }?.toSet().orEmpty(),
+            targetFileIds = setOfNotNull(currentFile?.file?.fileId),
             onConfirm = { tags ->
                 taggerViewModel.addTagsToCurrentFile(tags)
                 showAddTagDialog = false
@@ -423,6 +423,7 @@ fun TaggerScreen(
     if (showBulkAddTagDialog) {
         AddTagDialog(
             onDismiss = { showBulkAddTagDialog = false },
+            targetFileIds = selectedFiles.mapTo(HashSet()) { it.fileId },
             onConfirm = { tags ->
                 taggerViewModel.addTagToSelectedFiles(tags)
                 showBulkAddTagDialog = false

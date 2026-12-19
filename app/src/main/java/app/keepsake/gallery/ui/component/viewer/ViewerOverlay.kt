@@ -478,17 +478,14 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
     }
 
     itemToTag?.let { item ->
-        val existingTagNames by produceState<Set<String>?>(null, item) { value = viewModel.tagNamesOf(item) }
-        existingTagNames?.let { excluded ->
-            AddTagDialog(
-                onDismiss = { itemToTag = null },
-                onConfirm = { tagNames ->
-                    itemToTag = null
-                    viewModel.addTags(item, tagNames)
-                },
-                excludeTagNames = excluded
-            )
-        }
+        AddTagDialog(
+            onDismiss = { itemToTag = null },
+            onConfirm = { tagNames ->
+                itemToTag = null
+                viewModel.addTags(item, tagNames)
+            },
+            targetFileIds = setOf(item.fileId)
+        )
     }
 }
 

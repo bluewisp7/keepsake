@@ -27,10 +27,12 @@ import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 @Composable
 fun TagSearchDialogs(
     showAddTagDialog: Boolean,
+    selectedFileIds: Set<String>,
     onAddTagDialogDismiss: () -> Unit,
     onAddTagsConfirm: (List<String>) -> Unit,
 
     showAddTagDialogForSingleFile: Boolean,
+    singleFileId: String?,
     onAddTagForSingleFileDismiss: () -> Unit,
     onAddTagForSingleFileConfirm: (List<String>) -> Unit,
 
@@ -53,6 +55,7 @@ fun TagSearchDialogs(
     if (showAddTagDialog) {
         AddTagDialog(
             onDismiss = onAddTagDialogDismiss,
+            targetFileIds = selectedFileIds,
             onConfirm = onAddTagsConfirm
         )
     }
@@ -60,6 +63,7 @@ fun TagSearchDialogs(
     if (showAddTagDialogForSingleFile) {
         AddTagDialog(
             onDismiss = onAddTagForSingleFileDismiss,
+            targetFileIds = setOfNotNull(singleFileId),
             onConfirm = onAddTagForSingleFileConfirm
         )
     }

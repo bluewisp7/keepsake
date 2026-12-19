@@ -57,6 +57,10 @@ class TagsViewModel @Inject constructor(
             .take(SUGGESTION_POOL_SIZE)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Non-hidden tags every one of [fileIds] already carries (AddTagDialog's "already on" row). */
+    suspend fun loadTagsCommonToFiles(fileIds: Set<String>): List<TagEntity> =
+        if (fileIds.isEmpty()) emptyList() else tagRepository.getVisibleTagsCommonToFiles(fileIds)
+
     fun recordRecentTags(tagNames: List<String>) {
         viewModelScope.launch { recentTagsRepository.recordRecentTags(tagNames) }
     }

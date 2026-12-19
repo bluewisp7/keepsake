@@ -3,6 +3,7 @@ package app.keepsake.gallery.data.cache
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,5 +70,17 @@ class CacheManagerTest {
 
         assertEquals(1, fetcher.fetchCounts[folders[0]])
         assertEquals(0, cache.getCacheStats().activeFetchLocks)
+    }
+
+    @Test
+    fun `the hash cache keeps the newest entries up to its bound`() {
+        val cache = CacheManager()
+        val keys = (0..CacheManager.HASH_CACHE_SIZE).map { "/vault/file$it.jpg-0" }
+
+        keys.forEach { cache.putHash(it, "hash-$it") }
+
+        assertEquals(CacheManager.HASH_CACHE_SIZE, cache.getCacheStats().hashCacheSize)
+        assertNull(cache.getHash(keys.first()))
+        assertEquals("hash-${keys.last()}", cache.getHash(keys.last()))
     }
 }

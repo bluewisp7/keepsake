@@ -48,6 +48,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.component.slideshow.slides.ImageSlide
+import app.keepsake.gallery.ui.component.slideshow.slides.SlideshowImagePrefetch
 import app.keepsake.gallery.ui.component.slideshow.slides.VideoSlide
 import app.keepsake.gallery.ui.component.slideshow.slides.VideoSlideParams
 import app.keepsake.gallery.utils.AppConstants
@@ -271,6 +272,13 @@ fun SlideshowScreen(
             isCurrentVideo -> stringResource(R.string.slideshow_status_to_end)
             else -> null
         }
+
+        SlideshowImagePrefetch(
+            mediaUris = filteredMediaUris,
+            currentPage = pagerState.currentPage,
+            rotateLandscapeMedia = rotateLandscapeMedia,
+            rotateClockwise = rotateClockwise,
+        )
 
         // Main pager with mixed content
         HorizontalPager(

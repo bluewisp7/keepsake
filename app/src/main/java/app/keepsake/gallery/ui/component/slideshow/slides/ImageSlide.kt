@@ -18,9 +18,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.size.Size
-import app.keepsake.gallery.ui.component.slideshow.RotateLandscapeTransformation
 
 /**
  * Project: Keepsake
@@ -72,12 +69,13 @@ fun ImageSlide(
         }
     }
 
+    val context = LocalContext.current
+    val maxSide = remember(context) { slideshowImageMaxSide(context) }
     AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current)
-            .data(uri)
-            .size(Size.ORIGINAL)
-            .transformations(RotateLandscapeTransformation(rotateLandscapeMedia, rotateClockwise))
-            .build(),
+        // the same request SlideshowImagePrefetch builds, so a prefetched photo comes from memory
+        model = remember(uri, rotateLandscapeMedia, rotateClockwise, maxSide) {
+            slideshowImageRequest(context, uri, rotateLandscapeMedia, rotateClockwise, maxSide)
+        },
         contentDescription = stringResource(R.string.slideshow_photo),
         modifier = Modifier
             .fillMaxSize()

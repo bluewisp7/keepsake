@@ -63,6 +63,12 @@ object AppConstants {
     /** Characters typed in a tag field before autocomplete suggestions appear. */
     const val MIN_TAG_SUGGESTION_CHARS = 2
 
+    /** Photos after the current slide that the slideshow decodes ahead of time (each up to screen size). */
+    const val SLIDESHOW_PREFETCH_IMAGES = 2
+
+    /** Slides ahead the slideshow looks for those photos; a longer run of videos ends the search. */
+    const val SLIDESHOW_PREFETCH_LOOK_AHEAD = 5
+
     // Padding and layout
     /** Bottom padding for floating action buttons so they sit above the bottom nav bar. */
     val FAB_BOTTOM_PADDING_FROM_NAV = 30.dp

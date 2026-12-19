@@ -33,12 +33,9 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.keepsake.gallery.R
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-/** How long the controls stay up after being (re)shown before auto-hiding. */
-private const val CONTROLS_AUTO_HIDE_MS = 1500L
 // extra time kept after a random start so the video does not run out right away (or before autoskip fires)
 private const val RANDOM_START_MARGIN_MS = 2000L
 
@@ -60,8 +57,10 @@ data class VideoSlideParams(
     val autoSkipEnabled: Boolean = false,
     val autoSkipTimerSeconds: Float = 0f,
     val randomStartEnabled: Boolean = false,
-    /** Told the player controls' visibility while this is the current page; no-op by default. */
-    val onControlsVisibilityChange: (Boolean) -> Unit = {},
+    /** Whether the player controls are shown; the caller owns this, so they match its own overlay. */
+    val controlsVisible: Boolean = false,
+    /** A tap on the video outside the player controls. */
+    val onTap: () -> Unit = {},
     // false in the in-app viewer: a finished or failing video stays on its page instead of advancing the pager
     val autoAdvanceEnabled: Boolean = true,
     // true in the in-app viewer: the video repeats instead of stopping at its end
@@ -109,26 +108,13 @@ fun VideoSlide(params: VideoSlideParams) {
     // Guards the one-time random seek per video load (reset whenever a new uri is composed).
     var hasAppliedRandomStart by remember(uri) { mutableStateOf(false) }
 
-    // Controller visibility is driven entirely from here rather than PlayerView's own
-    // timeout/tap-toggle machinery, which proved unreliable inside a HorizontalPager — the
-    // controls would sometimes stay up for an entire playthrough and not respond to taps.
-    // Resets to visible whenever a new video is composed.
-    var controlsVisible by remember(uri) { mutableStateOf(true) }
-
-    // Auto-hide after a short delay, restarting every time the controls are (re)shown —
-    // whether that's the initial display or a tap bringing them back.
-    LaunchedEffect(controlsVisible) {
-        if (controlsVisible) {
-            delay(CONTROLS_AUTO_HIDE_MS)
-            controlsVisible = false
-        }
-    }
-
-    // only the current page reports, so a neighbour composed mid-swipe can't override it
-    val onControlsVisibilityChange by rememberUpdatedState(params.onControlsVisibilityChange)
-    LaunchedEffect(controlsVisible, isCurrentPage) {
-        if (isCurrentPage) onControlsVisibilityChange(controlsVisible)
-    }
+    // controller visibility comes from the caller, not PlayerView's own timeout/tap-toggle
+    // machinery, which proved unreliable inside a HorizontalPager (controls stuck up, taps ignored)
+    val controlsVisible = params.controlsVisible
+    val currentOnTap by rememberUpdatedState(params.onTap)
+    val currentTogglePause by rememberUpdatedState(togglePause)
+    val currentIsPaused by rememberUpdatedState(isPaused)
+    val currentIsCurrentPage by rememberUpdatedState(isCurrentPage)
 
     // Create RenderersFactory that prefers software decoders to bypass hardware codec issues
     val renderersFactory = remember {
@@ -228,6 +214,16 @@ fun VideoSlide(params: VideoSlideParams) {
                 }
             }
 
+            // the player's own play/pause button pauses the slideshow too, so the two never disagree;
+            // changes made by the effect above already match isPaused and are ignored here
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST &&
+                    currentIsCurrentPage && playWhenReady == currentIsPaused
+                ) {
+                    currentTogglePause()
+                }
+            }
+
             override fun onVideoSizeChanged(size: VideoSize) {
                 videoSize = size
             }
@@ -270,7 +266,7 @@ fun VideoSlide(params: VideoSlideParams) {
                     controllerHideOnTouch = false
                     controllerAutoShow = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    setOnClickListener { controlsVisible = !controlsVisible }
+                    setOnClickListener { currentOnTap() }
                 }
             },
             // View.rotation (not graphicsLayer) remaps touch events through the

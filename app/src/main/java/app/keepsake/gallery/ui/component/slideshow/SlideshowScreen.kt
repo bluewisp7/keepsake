@@ -175,15 +175,19 @@ fun SlideshowScreen(
     )
     val coroutineScope = rememberCoroutineScope()
 
-    // images toggle the overlay with a tap; videos keep their own tap handling, so the overlay is
-    // shown when the player controls come up. Either way it stays for OVERLAY_AUTO_HIDE_MS after
-    // the last interaction, independent of the player controls' shorter auto-hide.
+    // a tap on any slide shows or hides the overlay, and on a video the player controls with it.
+    // While the slideshow runs they hide OVERLAY_AUTO_HIDE_MS after the last interaction; while it
+    // is paused they stay until the next tap, so a paused video can be watched without them.
     var isOverlayVisible by remember { mutableStateOf(false) }
     var overlayInteractionCount by remember { mutableIntStateOf(0) }
     val snackbarHostState = rememberErrorSnackbarState(errorMessage) { viewModel.clearError() }
+    val isCurrentSlideImage = AppConstants.SUPPORTED_IMAGE_FORMATS.contains(
+        filteredMediaUris[pagerState.currentPage].substringAfterLast('.', "").lowercase()
+    )
+    val isCurrentSlidePaused = isSlideshowPaused || (isCurrentSlideImage && isImagesPaused)
 
-    LaunchedEffect(isOverlayVisible, overlayInteractionCount) {
-        if (isOverlayVisible) {
+    LaunchedEffect(isOverlayVisible, overlayInteractionCount, isCurrentSlidePaused) {
+        if (isOverlayVisible && !isCurrentSlidePaused) {
             delay(OVERLAY_AUTO_HIDE_MS)
             isOverlayVisible = false
         }
@@ -253,7 +257,7 @@ fun SlideshowScreen(
         val extension = currentUri.substringAfterLast('.', "").lowercase()
         val isCurrentImage = AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)
         val isCurrentVideo = AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension)
-        val currentPauseState = isSlideshowPaused || (isCurrentImage && isImagesPaused)
+        val currentPauseState = isCurrentSlidePaused
 
         // second line of the overlay: what the slideshow timer does on this slide
         val statusText = when {
@@ -297,10 +301,14 @@ fun SlideshowScreen(
                         params = VideoSlideParams(
                             uri = uri,
                             isCurrentPage = isCurrentPage,
-                            // the slideshow never pauses playback; holding the timer keeps the video
-                            // playing on a loop instead of advancing when it ends
-                            isPaused = false,
-                            togglePause = {},
+                            // pausing the slideshow pauses the video; the add-tag dialog only holds
+                            // the timer, so the video keeps playing on a loop behind it
+                            isPaused = isSlideshowPaused,
+                            togglePause = {
+                                if (isSlideshowPaused) viewModel.resumeSlideshow() else viewModel.pauseSlideshow()
+                                isOverlayVisible = true
+                                overlayInteractionCount++
+                            },
                             coroutineScope = coroutineScope,
                             mediaUris = filteredMediaUris,
                             pagerState = pagerState,
@@ -313,11 +321,10 @@ fun SlideshowScreen(
                             randomStartEnabled = randomVideoStart,
                             autoAdvanceEnabled = !isTimerHeld,
                             loopPlayback = isTimerHeld,
-                            onControlsVisibilityChange = { visible ->
-                                if (visible) {
-                                    isOverlayVisible = true
-                                    overlayInteractionCount++
-                                }
+                            controlsVisible = isCurrentPage && isOverlayVisible,
+                            onTap = {
+                                isOverlayVisible = !isOverlayVisible
+                                overlayInteractionCount++
                             }
                         )
                     )

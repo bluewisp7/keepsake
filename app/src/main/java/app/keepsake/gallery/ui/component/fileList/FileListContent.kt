@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import app.keepsake.gallery.ui.component.common.EmptyState
 import app.keepsake.gallery.utils.AppConstants
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,6 +32,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.ui.component.common.PagingLoadingOverlay
 import app.keepsake.gallery.ui.component.common.dialogs.LoadingDialog
 import app.keepsake.gallery.ui.component.common.rememberGridDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.rememberListDragToSelectModifier
@@ -40,6 +43,7 @@ import app.keepsake.gallery.ui.component.common.items.FileListItemCoil
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.utils.FilePathUtils
+import app.keepsake.gallery.utils.PagingVisibility
 import java.io.File
 
 /**
@@ -107,6 +111,18 @@ fun FileListContent(
         return
     }
 
+    // rows in view that are still placeholders (peek never triggers a load): what a fast-scroll jump
+    // leaves behind until its page arrives
+    val isWaitingForPage = {
+        val visibleIndices = if (isGridView) {
+            gridState.layoutInfo.visibleItemsInfo.map { it.index }
+        } else {
+            listState.layoutInfo.visibleItemsInfo.map { it.index }
+        }
+        PagingVisibility.hasUnloadedItem(visibleIndices, fileList.itemCount) { fileList.peek(it) != null }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
     if (isGridView) {
         val fastScrollModifier = rememberLazyGridFastScrollModifier(gridState)
         val dragToSelectModifier = rememberGridDragToSelectModifier(
@@ -125,7 +141,7 @@ fun FileListContent(
         // Display items in a grid
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 100.dp),
-            modifier = modifier.fillMaxSize().then(fastScrollModifier).then(dragToSelectModifier),
+            modifier = Modifier.fillMaxSize().then(fastScrollModifier).then(dragToSelectModifier),
             state = gridState,
             contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -134,7 +150,7 @@ fun FileListContent(
             items(fileList.itemCount) { index ->
                 val fileWithTags = fileList[index]
                 if (fileWithTags == null) {
-                    Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                    Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainerHigh))
                     return@items
                 }
                 val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))
@@ -200,7 +216,7 @@ fun FileListContent(
         // Display items in a list
         LazyColumn(
             state = listState,
-            modifier = modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize()
                 .then(rememberLazyListFastScrollModifier(listState))
                 .then(dragToSelectModifier),
             contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING),
@@ -209,7 +225,7 @@ fun FileListContent(
             items(fileList.itemCount) { index ->
                 val fileWithTags = fileList[index]
                 if (fileWithTags == null) {
-                    Box(modifier = Modifier.fillMaxWidth().height(AppConstants.FILE_LIST_PLACEHOLDER_HEIGHT))
+                    Box(modifier = Modifier.fillMaxWidth().height(AppConstants.FILE_LIST_PLACEHOLDER_HEIGHT).background(MaterialTheme.colorScheme.surfaceContainerHigh))
                     return@items
                 }
                 val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))
@@ -260,6 +276,8 @@ fun FileListContent(
                 }
             }
         }
+    }
+    PagingLoadingOverlay(isWaiting = isWaitingForPage, modifier = Modifier.fillMaxSize())
     }
 }
 

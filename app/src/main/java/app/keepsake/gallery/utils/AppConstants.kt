@@ -136,6 +136,10 @@ object AppConstants {
     val FAST_SCROLL_THUMB_END_PADDING = 4.dp
     const val FAST_SCROLL_HIDE_DELAY_MS = 1500L
 
+    /** How long rows in view must stay unloaded after a fast-scroll jump before the loading ring shows. */
+    const val PAGING_LOADING_SHOW_DELAY_MS = 150L
+    val PAGING_LOADING_INDICATOR_SIZE = 48.dp
+
     // drag-to-select on the file grids (see common/DragToSelect)
     /** Distance from the top/bottom edge of the visible grid where a selection drag starts auto-scrolling. */
     val DRAG_SELECT_AUTO_SCROLL_EDGE = 64.dp

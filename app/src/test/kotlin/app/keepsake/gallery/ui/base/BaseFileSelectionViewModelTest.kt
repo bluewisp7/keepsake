@@ -362,6 +362,24 @@ class BaseFileSelectionViewModelTest {
         assertEquals(1, viewModel.fileOperations)
     }
 
+    @Test fun `a taken name from the repository shows the file-name-taken text`() {
+        val a = file("a.jpg")
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns false
+        coEvery { fileRepository.renameFile(any(), any()) } throws app.keepsake.gallery.data.repository.FileNameTakenException("B.jpg")
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.renameFilesWithChecks("b.jpg")
+        assertEquals("string-${app.keepsake.gallery.R.string.error_file_name_taken}", viewModel.errorMessage.value)
+    }
+
+    @Test fun `changing only the case of a name renames to it instead of adding a suffix`() {
+        val a = file("a.jpg")
+        // on shared storage the new case "exists": it is the file itself
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns true
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.renameFilesWithChecks("A.jpg")
+        coVerify { fileRepository.renameFile(a, "A.jpg") }
+    }
+
     @Test fun `a failed rename shows the error`() {
         val a = file("a.jpg")
         coEvery { fileRepository.isFileNameExists(any(), any()) } returns false

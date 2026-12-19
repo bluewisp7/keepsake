@@ -11,6 +11,7 @@ import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
+import app.keepsake.gallery.data.repository.FileNameTakenException
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.data.repository.move.ConflictChoice
@@ -558,7 +559,9 @@ abstract class BaseFileSelectionViewModel(
                 val actualBaseName = if (fileExtension.isNotEmpty()) baseNewName.substringBeforeLast('.') else baseNewName
                 var newName = if (fileExtension.isNotEmpty()) "$actualBaseName.$fileExtension" else actualBaseName
 
-                if (fileRepository.isFileNameExists(newName, file.parentUri)) {
+                // a change of case only is the file's own name, not a clash (the repository allows it)
+                val isOwnName = newName.equals(file.name, ignoreCase = true)
+                if (!isOwnName && fileRepository.isFileNameExists(newName, file.parentUri)) {
                     val nextSuffix = FilePathUtils.getHighestExistingSuffix(
                         actualBaseName, file.parentUri, directoryRepository
                     ) + 1
@@ -568,9 +571,13 @@ abstract class BaseFileSelectionViewModel(
                 fileRepository.renameFile(file, newName)
             },
             onSuccess = { onAfterFileOperation() },
-            onFailure = { e -> emitError(e.message ?: appStrings.get(R.string.error_rename)) }
+            onFailure = { e -> emitError(renameErrorMessage(e)) }
         )
     }
+
+    private fun renameErrorMessage(e: Exception): String =
+        if (e is FileNameTakenException) appStrings.get(R.string.error_file_name_taken, e.fileName)
+        else e.message ?: appStrings.get(R.string.error_rename)
 
     private fun renameMultipleFiles(files: List<FileEntity>, baseNewName: String) {
         launchDataLoad(
@@ -591,7 +598,7 @@ abstract class BaseFileSelectionViewModel(
             },
             onSuccess = { onAfterFileOperation() },
             onFailure = { e ->
-                emitError(e.message ?: appStrings.get(R.string.error_rename))
+                emitError(renameErrorMessage(e))
                 onAfterFileOperation() // earlier files in the batch may already be renamed
             }
         )

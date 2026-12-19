@@ -28,6 +28,7 @@ More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScr
 - **In-app viewer** for photos and videos: pinch and double-tap zoom, swipe to dismiss, swipe between files, a thumbnail strip, and video controls (double-tap the sides to skip 10 seconds, hold for 2x speed).
 - **Tags**: add tags to one or many files, search by tags (including excluding tags), group tags into categories, merge them, and mark tags as hidden so the files that carry them stay out of lists, search and the slideshow.
 - **Slideshow** of a selection or of everything, for photos and videos.
+- **Share** one or many files to another app through Android's share sheet.
 - **Lock**: fingerprint or a PIN of your own length, with a lock timeout (immediately, 1, 5, 15 or 30 minutes after the app was left).
 - **Privacy screen** (optional): hides Keepsake in the app switcher and blocks screenshots inside the app.
 - **Tag backup and restore** to a folder you pick, and a library rescan that keeps your tags.
@@ -91,7 +92,7 @@ Please read these before trusting Keepsake with anything sensitive.
 - **Your files are not encrypted.** They stay as ordinary files in the scan folder, readable by anyone or any app with file access to that folder. The lock protects the app, not the folder.
 - The app's database and thumbnails are not encrypted either. They sit in the app's private storage, which other apps cannot read on an unmodified phone, but a rooted phone or a full device backup can.
 - Tag backup files are plain text and show your tag names and which files carry them.
-- The privacy screen covers Keepsake's own windows only. Opening a file in another app (the "open with" option for audio, or the viewer's menu) hands that file to the other app, which has its own rules.
+- The privacy screen covers Keepsake's own windows only. Opening or sharing a file in another app (the "open with" option for audio, the viewer's menu, or Share) hands that file to the other app, which has its own rules.
 - Android 14 or newer only; English only.
 - Files are identified by a hash of their first and last megabyte. Two files that differ only in the middle can be mistaken for one, and byte-identical copies show once.
 

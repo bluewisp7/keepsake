@@ -10,6 +10,10 @@ updates:
     ignore:
       # Room is held back on purpose: past bumps broke kspDebugKotlin (see CLAUDE.md)
       - dependency-name: "androidx.room:*"
+      # Compose compiler plugin 2.5 breaks Hilt's annotation processing on this build (tried 2026-12-19);
+      # lift once a Hilt release supports it
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose*"
+        versions: [">= 2.5.0"]
     groups:
       androidx:
         patterns:

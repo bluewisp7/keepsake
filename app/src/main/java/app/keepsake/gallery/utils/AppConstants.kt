@@ -49,6 +49,8 @@ object AppConstants {
     const val MAX_RECENT_TAGS = 20
     const val TAG_PANEL_SORT_PREFERENCE = "tag_panel_sort_order"
     const val RECENT_CATEGORIES_PREFERENCE = "recent_category_names"
+    // DataStore: the saved tag searches the Menu offers as chips, a JSON list (SavedSearchRepository)
+    const val SAVED_SEARCHES_PREFERENCE = "saved_tag_searches"
 
     /** Categories offered as one-tap choices in the group-into-category dialog. */
     const val QUICK_CATEGORY_COUNT = 5

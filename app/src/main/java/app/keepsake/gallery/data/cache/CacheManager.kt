@@ -26,7 +26,8 @@ class CacheManager @Inject constructor() {
     // Thread-safe caches with proper size limits
     private val fileCache = ThreadSafeLruCache<String, List<FileEntity>>(maxSize = 50) // 50 lists
     private val directoryCache = ThreadSafeLruCache<String, List<DirectoryEntity>>(maxSize = 20) // 20 lists
-    private val directoryFilesCache = ConcurrentHashMap<String, List<FileWithTags>>()
+    // one list per folder, each can hold thousands of rows; an evicted folder is simply fetched again
+    private val directoryFilesCache = ThreadSafeLruCache<String, List<FileWithTags>>(maxSize = DIRECTORY_FILES_CACHE_SIZE)
     private val hashCache = ConcurrentHashMap<String, String>() // File hash cache
 
     // Cache invalidation events
@@ -88,16 +89,16 @@ class CacheManager @Inject constructor() {
         fetcher: suspend () -> List<FileWithTags>
     ): List<FileWithTags> {
         // Quick check first
-        directoryFilesCache[directoryUri]?.let { return it }
+        directoryFilesCache.get(directoryUri)?.let { return it }
 
         // Use per-directory lock to prevent duplicate fetching
         val lock = fetchLocks.computeIfAbsent(directoryUri) { Mutex() }
 
         return lock.withLock {
             // Double-check after acquiring lock
-            directoryFilesCache[directoryUri] ?: run {
+            directoryFilesCache.get(directoryUri) ?: run {
                 val fetchedFiles = fetcher()
-                directoryFilesCache[directoryUri] = fetchedFiles
+                directoryFilesCache.put(directoryUri, fetchedFiles)
                 emitCacheEvent(CacheEvent.DirectoryFilesUpdated(directoryUri))
                 // Clean up lock
                 fetchLocks.remove(directoryUri)
@@ -177,7 +178,7 @@ class CacheManager @Inject constructor() {
         return CacheStats(
             filesCacheSize = fileCache.size(),
             directoriesCacheSize = directoryCache.size(),
-            directoryFilesCacheSize = directoryFilesCache.size,
+            directoryFilesCacheSize = directoryFilesCache.size(),
             hashCacheSize = hashCache.size,
             activeFetchLocks = fetchLocks.size
         )
@@ -185,5 +186,9 @@ class CacheManager @Inject constructor() {
 
     private suspend fun emitCacheEvent(event: CacheEvent) {
         _cacheEvents.emit(event)
+    }
+
+    companion object {
+        const val DIRECTORY_FILES_CACHE_SIZE = 50
     }
 }

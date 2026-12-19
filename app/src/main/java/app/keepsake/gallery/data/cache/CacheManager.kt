@@ -3,6 +3,7 @@ package app.keepsake.gallery.data.cache
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
+import android.util.LruCache
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,7 +29,10 @@ class CacheManager @Inject constructor() {
     private val directoryCache = ThreadSafeLruCache<String, List<DirectoryEntity>>(maxSize = 20) // 20 lists
     // one list per folder, each can hold thousands of rows; an evicted folder is simply fetched again
     private val directoryFilesCache = ThreadSafeLruCache<String, List<FileWithTags>>(maxSize = DIRECTORY_FILES_CACHE_SIZE)
-    private val hashCache = ConcurrentHashMap<String, String>() // File hash cache
+    // file hashes in front of the FileHashCache table, which is the real hash cache. A rebuild
+    // hashes every file once, so unbounded this kept one entry per library file until the next
+    // sync; a miss only costs a Room lookup. android.util.LruCache is synchronized, so no mutex
+    private val hashCache = LruCache<String, String>(HASH_CACHE_SIZE)
 
     // Cache invalidation events
     private val _cacheEvents = MutableSharedFlow<CacheEvent>()
@@ -116,11 +120,11 @@ class CacheManager @Inject constructor() {
     // ========================================
 
     fun getHash(cacheKey: String): String? {
-        return hashCache[cacheKey]
+        return hashCache.get(cacheKey)
     }
 
     fun putHash(cacheKey: String, hash: String) {
-        hashCache[cacheKey] = hash
+        hashCache.put(cacheKey, hash)
     }
 
     // ========================================
@@ -169,7 +173,7 @@ class CacheManager @Inject constructor() {
         fileCache.clear()
         directoryCache.clear()
         directoryFilesCache.clear()
-        hashCache.clear()
+        hashCache.evictAll()
         fetchLocks.clear()
         emitCacheEvent(CacheEvent.AllCachesCleared)
     }
@@ -183,7 +187,7 @@ class CacheManager @Inject constructor() {
             filesCacheSize = fileCache.size(),
             directoriesCacheSize = directoryCache.size(),
             directoryFilesCacheSize = directoryFilesCache.size(),
-            hashCacheSize = hashCache.size,
+            hashCacheSize = hashCache.size(),
             activeFetchLocks = fetchLocks.size
         )
     }
@@ -194,5 +198,6 @@ class CacheManager @Inject constructor() {
 
     companion object {
         const val DIRECTORY_FILES_CACHE_SIZE = 50
+        const val HASH_CACHE_SIZE = 1000
     }
 }

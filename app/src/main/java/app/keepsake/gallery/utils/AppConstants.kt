@@ -49,6 +49,8 @@ object AppConstants {
     const val MAX_RECENT_TAGS = 20
     const val TAG_PANEL_SORT_PREFERENCE = "tag_panel_sort_order"
     const val RECENT_CATEGORIES_PREFERENCE = "recent_category_names"
+    // DataStore: the saved tag searches the Menu offers as chips, a JSON list (SavedSearchRepository)
+    const val SAVED_SEARCHES_PREFERENCE = "saved_tag_searches"
 
     /** Categories offered as one-tap choices in the group-into-category dialog. */
     const val QUICK_CATEGORY_COUNT = 5
@@ -101,6 +103,15 @@ object AppConstants {
 
     /** Minimum height of a compact dropdown row (Material3 default is 48dp). */
     val DROPDOWN_ITEM_MIN_HEIGHT = 36.dp
+
+    /** Height of a saved-search chip on the Menu; kept small, the Menu must fit one screen. */
+    val SAVED_SEARCH_CHIP_HEIGHT = 32.dp
+
+    /** Gap between saved-search chips on the Menu. */
+    val SAVED_SEARCH_CHIP_SPACING = 8.dp
+
+    /** Longest a saved-search chip's name grows before it is cut with an ellipsis. */
+    val SAVED_SEARCH_CHIP_MAX_TEXT_WIDTH = 180.dp
 
     /** Gap between a switch and the label that follows it in the slideshow settings dialog. */
     val SLIDESHOW_SETTINGS_SWITCH_LABEL_GAP = 8.dp

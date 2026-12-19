@@ -48,7 +48,11 @@ import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
 import app.keepsake.gallery.ui.navigation.toMediaUris
+import app.keepsake.gallery.data.repository.SaveSearchResult
+import app.keepsake.gallery.data.repository.SavedSearch
+import app.keepsake.gallery.data.repository.SavedSearches
 import app.keepsake.gallery.utils.FileOpenUtils
+import app.keepsake.gallery.utils.splitIncludeExcludeTerms
 import app.keepsake.gallery.utils.ThumbnailsUtility
 import kotlinx.coroutines.launch
 
@@ -56,6 +60,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TagsSearchScreen(
     tagsSearchScreenViewModel: TagsSearchScreenViewModel = hiltViewModel(),
+    savedSearchesViewModel: SavedSearchesViewModel = hiltViewModel(),
     navController: NavController,
     initialTag: String = ""
 ) {
@@ -186,6 +191,39 @@ fun TagsSearchScreen(
         tagsSearchScreenViewModel.clearErrorMessage()
     }
 
+    // a saved search replaced the query (from the Menu or the saved-searches dialog): show it in the bar
+    val queryVersion by tagsSearchScreenViewModel.queryVersion.collectAsState()
+    LaunchedEffect(queryVersion) {
+        if (queryVersion > 0) {
+            val text = tagsSearchScreenViewModel.searchQuery
+            textFieldValue.value = TextFieldValue(text = text, selection = TextRange(text.length))
+        }
+    }
+
+    val savedSearches by savedSearchesViewModel.savedSearches.collectAsState()
+    var saveSearchQuery by remember { mutableStateOf<SavedSearchQuery?>(null) }
+    var showManageSavedSearches by remember { mutableStateOf(false) }
+    var savedSearchToRename by remember { mutableStateOf<SavedSearch?>(null) }
+    var savedSearchToDelete by remember { mutableStateOf<SavedSearch?>(null) }
+    val canSaveSearch = splitIncludeExcludeTerms(
+        textFieldValue.value.text.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    ).first.isNotEmpty()
+
+    val saveResult by savedSearchesViewModel.saveResult.collectAsState()
+    LaunchedEffect(saveResult) {
+        val resources = context.resources
+        val message = when (saveResult) {
+            SaveSearchResult.Saved -> resources.getString(R.string.saved_search_saved)
+            SaveSearchResult.Replaced -> resources.getString(R.string.saved_search_replaced)
+            SaveSearchResult.LimitReached -> resources.getQuantityString(
+                R.plurals.saved_search_limit, SavedSearches.MAX_SAVED_SEARCHES, SavedSearches.MAX_SAVED_SEARCHES
+            )
+            null -> return@LaunchedEffect
+        }
+        savedSearchesViewModel.clearSaveResult()
+        snackbarHostState.showSnackbar(message)
+    }
+
     // Adds a tag to the search bar (used by both the available-tags panel and
     // tapping a tag chip on a search result).
     fun addTagToSearchBar(tag: TagEntity, exclude: Boolean = false) {
@@ -212,6 +250,10 @@ fun TagsSearchScreen(
                         onToggleGridView = { tagsSearchScreenViewModel.setGridView(!isGridView) },
                         isSelectionModeActive = isSelectionModeActive,
                         onClearSelection = { tagsSearchScreenViewModel.clearSelection() },
+                        canSaveSearch = canSaveSearch,
+                        onSaveSearch = { saveSearchQuery = tagsSearchScreenViewModel.currentSavedSearchQuery() },
+                        hasSavedSearches = savedSearches.isNotEmpty(),
+                        onManageSavedSearches = { showManageSavedSearches = true },
                     )
                 }
             )
@@ -368,4 +410,40 @@ fun TagsSearchScreen(
         onDeleteConfirm = { tagsSearchScreenViewModel.deleteSelectedFiles() }
     )
     MoveConflictDialogHost(tagsSearchScreenViewModel)
+
+    saveSearchQuery?.let { query ->
+        SavedSearchNameDialog(
+            title = stringResource(R.string.save_search),
+            initialName = SavedSearches.defaultName(query.includeTerms, query.excludeTerms) {
+                context.getString(R.string.saved_search_excluded_term, it)
+            },
+            confirmLabel = stringResource(R.string.save),
+            existingNames = savedSearches.map { it.name },
+            onConfirm = { name ->
+                savedSearchesViewModel.save(name, query)
+                saveSearchQuery = null
+            },
+            onDismiss = { saveSearchQuery = null },
+        )
+    }
+    if (showManageSavedSearches && savedSearches.isNotEmpty()) {
+        ManageSavedSearchesDialog(
+            searches = savedSearches,
+            onOpen = { search ->
+                showManageSavedSearches = false
+                savedSearchesViewModel.open(search)
+            },
+            onRename = { savedSearchToRename = it },
+            onDelete = { savedSearchToDelete = it },
+            onDismiss = { showManageSavedSearches = false },
+        )
+    }
+    SavedSearchEditDialogs(
+        renaming = savedSearchToRename,
+        deleting = savedSearchToDelete,
+        onRename = savedSearchesViewModel::rename,
+        onDelete = savedSearchesViewModel::delete,
+        onDismissRename = { savedSearchToRename = null },
+        onDismissDelete = { savedSearchToDelete = null },
+    )
 }

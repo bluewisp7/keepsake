@@ -8,18 +8,28 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FilterListOff
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Sort
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 
 /**
  * Project: Keepsake
  * File: TagSearchTopBarActions
  *
  * Top-bar actions for TagsSearchScreen: search-mode (AND/OR) toggle, sort-order
- * toggle, grid/list view toggle, and (while a selection is active) deselect-all.
+ * toggle, grid/list view toggle, and (while a selection is active) deselect-all instead of the
+ * overflow menu with "Save search" and "Saved searches".
  * The selection actions live in SelectionToolbar.
  * Extracted from TagsSearchScreen (IMPROVEMENTS.md #6 — oversized screen files).
  *
@@ -37,6 +47,10 @@ fun TagSearchTopBarActions(
     onToggleGridView: () -> Unit,
     isSelectionModeActive: Boolean,
     onClearSelection: () -> Unit,
+    canSaveSearch: Boolean,
+    onSaveSearch: () -> Unit,
+    hasSavedSearches: Boolean,
+    onManageSavedSearches: () -> Unit,
 ) {
     // Toggle search mode button
     IconButton(onClick = onToggleSearchMode) {
@@ -77,6 +91,26 @@ fun TagSearchTopBarActions(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.deselect_all)
             )
+        }
+    } else {
+        var menuExpanded by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                CompactDropdownMenuItem(
+                    text = { Text(stringResource(R.string.save_search)) },
+                    onClick = { menuExpanded = false; onSaveSearch() },
+                    enabled = canSaveSearch,
+                )
+                if (hasSavedSearches) {
+                    CompactDropdownMenuItem(
+                        text = { Text(stringResource(R.string.saved_searches)) },
+                        onClick = { menuExpanded = false; onManageSavedSearches() },
+                    )
+                }
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -42,7 +44,8 @@ class TagsSearchScreenViewModel @Inject constructor(
     appStrings: AppStrings,
     private val savedStateHandle: SavedStateHandle,
     private val dataStore: DataStore<Preferences>,
-    viewerController: ViewerController
+    viewerController: ViewerController,
+    private val savedSearchHandOver: SavedSearchHandOver
 ) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.FILE_LIST_GRID_VIEW)
@@ -209,6 +212,30 @@ class TagsSearchScreenViewModel @Inject constructor(
         }
     }
 
+    // ====== Saved searches ======
+
+    private val _queryVersion = MutableStateFlow(0)
+
+    /** Bumped when the query is replaced from outside the search bar (a saved search), so the bar reloads its text. */
+    val queryVersion: StateFlow<Int> = _queryVersion
+
+    /** The current query as a saved search would store it; null while it has no include term. */
+    fun currentSavedSearchQuery(): SavedSearchQuery? {
+        val (includeTerms, excludeTerms) = splitIncludeExcludeTerms(currentTagNames())
+        if (includeTerms.isEmpty()) return null
+        return SavedSearchQuery(includeTerms, excludeTerms, _isExclusiveSearch.value)
+    }
+
+    /** Replaces the query, AND/OR mode included, with [search] and runs it. */
+    fun applySavedSearch(search: SavedSearch) {
+        clearSelection()
+        _isExclusiveSearch.value = search.matchAll
+        val terms = search.includeTerms + search.excludeTerms.map { "-$it" }
+        searchQuery = terms.joinToString(", ")
+        searchFilesByTags(terms)
+        _queryVersion.value++
+    }
+
     // ====== Selection ======
 
     fun selectAllFiles() = selectAllFiles(_searchResults.value)
@@ -230,6 +257,11 @@ class TagsSearchScreenViewModel @Inject constructor(
     // declared after every property the hooks use, so they are initialised before a change arrives
     init {
         reloadAfterViewerChanges(viewerController)
+        viewModelScope.launch {
+            savedSearchHandOver.pending.filterNotNull().collect {
+                savedSearchHandOver.take()?.let(::applySavedSearch)
+            }
+        }
     }
 
     // ====== Helpers ======

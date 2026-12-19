@@ -99,6 +99,16 @@ fun SlideshowScreen(
         }
     }
 
+    // nothing came in (an empty library, or a slideshow restored after process death, whose list
+    // lived only in memory): say so straight away instead of asking for settings first
+    if (mediaUris.isEmpty()) {
+        SlideshowEmptyState(
+            body = stringResource(R.string.slideshow_empty_none),
+            onBack = { navController.popBackStack() }
+        )
+        return
+    }
+
     // Settings Dialog (only show if not yet configured)
     val isStoredSettingsLoaded by viewModel.isStoredSettingsLoaded.collectAsState()
     if (!isSettingsConfigured && isStoredSettingsLoaded) {
@@ -144,16 +154,9 @@ fun SlideshowScreen(
     }
 
     if (filteredMediaUris.isEmpty()) {
-        EmptyState(
-            icon = Icons.Outlined.Slideshow,
-            title = stringResource(R.string.slideshow_empty_title),
-            // nothing came in at all, or the chosen media types filtered everything out
-            body = stringResource(
-                if (mediaUris.isEmpty()) R.string.slideshow_empty_none else R.string.slideshow_empty_filtered
-            ),
-            actionLabel = stringResource(R.string.back),
-            onAction = { navController.popBackStack() },
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+        SlideshowEmptyState(
+            body = stringResource(R.string.slideshow_empty_filtered),
+            onBack = { navController.popBackStack() }
         )
         return
     }
@@ -431,3 +434,15 @@ private const val OVERLAY_AUTO_HIDE_MS = 3000L
 // how long a photo stays before the slideshow moves on
 private const val PHOTO_SLIDE_SECONDS = 5
 private const val PHOTO_GUIDE_AUTO_HIDE_MS = 12_000L
+
+@Composable
+private fun SlideshowEmptyState(body: String, onBack: () -> Unit) {
+    EmptyState(
+        icon = Icons.Outlined.Slideshow,
+        title = stringResource(R.string.slideshow_empty_title),
+        body = body,
+        actionLabel = stringResource(R.string.back),
+        onAction = onBack,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+    )
+}

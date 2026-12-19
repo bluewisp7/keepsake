@@ -24,9 +24,8 @@ sealed class AllMediaSlideshowState {
  * Supplies every image and video that is not hidden (not carrying a hidden tag) for a
  * library-wide slideshow.
  *
- * The list comes from the database instead of the slideshow route arguments because the
- * selection-based route encodes the whole URI list into the nav route string, which does not
- * survive a full library (see IMPROVEMENTS.md #10).
+ * The list comes from the database, so this route needs no hand-over through
+ * SlideshowMediaHolder and still plays after process death.
  */
 @HiltViewModel
 class AllMediaSlideshowViewModel @Inject constructor(

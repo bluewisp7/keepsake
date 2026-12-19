@@ -192,8 +192,4 @@ object AppConstants {
 
     /** Auto-scroll distance per frame when the finger is right at the edge. */
     val DRAG_SELECT_AUTO_SCROLL_MAX_STEP = 16.dp
-
-    // paging placeholders shown until a page loads, sized like the real items so fast-scroll estimates stay stable
-    /** Approximate FileListItemCoil row height (150dp thumbnail, file name and padding). */
-    val FILE_LIST_PLACEHOLDER_HEIGHT = 206.dp
 }

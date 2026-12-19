@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,6 +39,7 @@ import app.keepsake.gallery.ui.component.common.rememberLazyGridFastScrollModifi
 import app.keepsake.gallery.ui.component.common.rememberLazyListFastScrollModifier
 import app.keepsake.gallery.ui.component.common.items.FileGridItemCoil
 import app.keepsake.gallery.ui.component.common.items.FileListItemCoil
+import app.keepsake.gallery.ui.component.common.items.FileListItemPlaceholder
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.utils.FilePathUtils
@@ -225,7 +225,7 @@ fun FileListContent(
             items(fileList.itemCount) { index ->
                 val fileWithTags = fileList[index]
                 if (fileWithTags == null) {
-                    Box(modifier = Modifier.fillMaxWidth().height(AppConstants.FILE_LIST_PLACEHOLDER_HEIGHT).background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                    FileListItemPlaceholder()
                     return@items
                 }
                 val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))

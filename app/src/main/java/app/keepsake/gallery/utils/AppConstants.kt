@@ -96,6 +96,12 @@ object AppConstants {
     /** Gap between a switch and the label that follows it in the slideshow settings dialog. */
     val SLIDESHOW_SETTINGS_SWITCH_LABEL_GAP = 8.dp
 
+    /** Tag Manager rows are separate tonal cards: this gap between them, small inner corners, large ends. */
+    val TAG_MANAGER_ROW_GAP = 2.dp
+    val TAG_MANAGER_ROW_INNER_CORNER = 4.dp
+    val TAG_MANAGER_ROW_OUTER_CORNER = 16.dp
+    val TAG_MANAGER_BADGE_SIZE = 40.dp
+
     /** Gap between the status bar and the slideshow controls overlay. */
     val SLIDESHOW_OVERLAY_TOP_PADDING = 12.dp
 

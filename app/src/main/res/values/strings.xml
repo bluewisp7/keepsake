@@ -165,7 +165,6 @@
     <string name="sort_count_asc">Fewest files first</string>
     <string name="tag_search_exclude_hint">Tip: prefix a tag with \"-\" to exclude it, e.g. \"-Dogs\"</string>
     <string name="no_tags_found">No tags found</string>
-    <string name="tag_file_count">files: %1$d</string>
     <string name="hidden_tag_description">Hidden tag</string>
     <string name="delete_tag_title">Delete tag?</string>
     <string name="delete_tag_confirmation">Delete \"%1$s\"? It will be removed from %2$d files.</string>
@@ -187,7 +186,21 @@
     <string name="merge_into">Merge into…</string>
     <string name="merge_pick_target_title">Merge \"%1$s\" into…</string>
     <string name="category_tag_description">Category tag</string>
-    <string name="category_member_count">tags: %1$d</string>
+    <string name="tag_manager_section_groups">Groups</string>
+    <string name="tag_manager_section_tags">Tags</string>
+    <string name="tag_manager_group_label">Group</string>
+    <string name="tag_manager_hidden_label">Hidden</string>
+    <string name="tag_manager_selected_description">Selected</string>
+    <!-- joins the parts of a Tag Manager row's supporting line: "Group · 4 tags · 12 files" -->
+    <string name="tag_manager_supporting_join">%1$s · %2$s</string>
+    <plurals name="tag_manager_file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="tag_manager_member_count">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
     <string name="group_into_category">Group into category…</string>
     <string name="group_into_category_title">Group \"%1$s\" into category</string>
     <string name="category_name_label">Category name</string>

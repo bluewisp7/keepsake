@@ -377,8 +377,8 @@
     <string name="filter">Filter</string>
     <string name="thumbnail_of">Thumbnail of %1$s</string>
     <string name="add_tags">Add tags</string>
-    <string name="add_tags_existing_single">Already on this file</string>
-    <string name="add_tags_existing_common">On all selected files</string>
+    <string name="add_tags_existing_single">Applied tags</string>
+    <string name="add_tags_existing_common">Applied to all selected</string>
     <string name="tag_name">Tag name</string>
     <string name="slideshow_photo">Slideshow photo</string>
     <string name="error_open_file">Could not open the file: %1$s</string>

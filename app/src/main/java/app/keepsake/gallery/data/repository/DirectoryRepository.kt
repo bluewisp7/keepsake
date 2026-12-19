@@ -59,8 +59,8 @@ class DirectoryRepository @Inject constructor(
 
         val newDirectory = File(directory.parentFile, newName)
         if (newDirectory.absolutePath == directory.absolutePath) return@withContext
-        if (newDirectory.exists()) {
-            throw IllegalArgumentException("A folder named '$newName' already exists")
+        if (isNameTaken(directory.parentFile, newName, ownName = directory.name)) {
+            throw FileNameTakenException(newName)
         }
 
         relocateDirectory(directory, newDirectory)
@@ -130,7 +130,8 @@ class DirectoryRepository @Inject constructor(
         }
         val target = File(destination, targetName)
         if (target.absolutePath == source.absolutePath) return@withContext
-        if (target.exists()) {
+        val ownName = source.name.takeIf { source.parentFile?.absolutePath == destination.absolutePath }
+        if (isNameTaken(destination, targetName, ownName)) {
             throw IllegalArgumentException("'$targetName' already exists in the destination folder")
         }
 
@@ -188,6 +189,16 @@ class DirectoryRepository @Inject constructor(
 
         cacheManager.invalidateAllDirectoryData()
         Log.d(logTag, "Directory relocated: ${directoryRows.size} folders, ${fileRows.size} files updated")
+    }
+
+    /**
+     * True when another entry in [folder] has [newName]. Names compare ignoring case, as shared
+     * storage does, so a case-sensitive card cannot have a folder renamed onto an empty one (which
+     * renameTo would replace); only [ownName], the entry being renamed, may match (a change of case).
+     */
+    private fun isNameTaken(folder: File?, newName: String, ownName: String?): Boolean {
+        val isTakenInFolder = folder?.list().orEmpty().any { it != ownName && it.equals(newName, ignoreCase = true) }
+        return isTakenInFolder || (!newName.equals(ownName, ignoreCase = true) && File(folder, newName).exists())
     }
 
     // canonical paths so symlinks and ".." cannot hide a folder being moved into its own subtree

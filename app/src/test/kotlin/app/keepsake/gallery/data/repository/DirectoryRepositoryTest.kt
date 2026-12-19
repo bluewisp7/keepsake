@@ -117,6 +117,47 @@ class DirectoryRepositoryTest {
         assertEquals(path("trip/a.jpg"), row("a").uri)
     }
 
+    @Test fun `rename refuses a name taken in another case and leaves an empty folder there alone`() = runBlocking {
+        seedTree()
+        addFolder("Empty")
+        for (name in listOf("TRIPX", "empty")) {
+            try {
+                repository().renameDirectory(path("trip"), name)
+                fail("expected a refusal for '$name'")
+            } catch (e: FileNameTakenException) {
+                assertEquals(name, e.fileName)
+            }
+        }
+        assertTrue(File(root, "Empty").isDirectory)
+        assertTrue(File(root, "trip/a.jpg").exists())
+        assertEquals(path("trip/a.jpg"), row("a").uri)
+    }
+
+    @Test fun `changing only the case of the folder's own name is allowed`() = runBlocking {
+        seedTree()
+
+        repository().renameDirectory(path("trip"), "Trip")
+
+        assertTrue(root.list()!!.contains("Trip"))
+        assertFalse(root.list()!!.contains("trip"))
+        assertEquals(setOf(path("Trip"), path("Trip/day1"), path("tripx")), directoryUris())
+        assertEquals(path("Trip/day1/b.jpg"), row("b").uri)
+        assertEquals("Trip/day1/b.jpg", row("b").relativePath)
+        assertEquals(setOf("a", "b", "c"), linkedFileIds())
+    }
+
+    @Test fun `move refuses a target name taken in another case`() = runBlocking {
+        val trip = seedTree()
+        addFolder("albums/TRIP")
+        try {
+            repository().moveDirectory(trip, path("albums"))
+            fail("expected a refusal")
+        } catch (_: IllegalArgumentException) {
+        }
+        assertTrue(File(root, "albums/TRIP").isDirectory)
+        assertEquals(path("trip/a.jpg"), row("a").uri)
+    }
+
     @Test fun `move relocates the subtree under the destination`() = runBlocking {
         val trip = seedTree()
         addFolder("albums")

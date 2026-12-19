@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Project: Keepsake
@@ -38,13 +40,24 @@ import kotlinx.coroutines.flow.stateIn
  */
 
 @HiltViewModel
-class TaggerViewModel @Inject constructor(
+class TaggerViewModel internal constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
     appStrings: AppStrings,
-    private val dataStore: DataStore<Preferences>
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
+    private val dataStore: DataStore<Preferences>,
+    ioDispatcher: CoroutineDispatcher
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
+
+    // ioDispatcher is a seam for tests (its init loads at once); Hilt uses this one
+    @Inject constructor(
+        fileRepository: FileRepository,
+        directoryRepository: DirectoryRepository,
+        tagRepository: TagRepository,
+        appStrings: AppStrings,
+        dataStore: DataStore<Preferences>
+    ) : this(fileRepository, directoryRepository, tagRepository, appStrings, dataStore, Dispatchers.IO)
+
     private val TAG = "TaggerViewModel"
 
     // The files the one-file view steps through, in the same order: the grid mode shows exactly these.

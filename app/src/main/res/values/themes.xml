@@ -1,11 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Light Theme -->
+    <!-- Dark is the app's default theme (AppConstants.THEME_DARK), so the window starts dark even
+         when the phone is in light mode; a stored Light or System choice takes over once Compose draws -->
     <style name="Theme.Keepsake" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Ensure that this matches the theme you're using in Compose -->
-        <item name="android:windowBackground">@color/md_theme_light_background</item>
+        <item name="android:windowBackground">@color/md_theme_dark_background</item>
         <item name="android:statusBarColor" tools:targetApi="l">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/black</item>
     </style>
 
-    <color name="md_theme_light_background">#FFF8F5</color>
+    <color name="md_theme_dark_background">#1C110B</color>
 </resources>

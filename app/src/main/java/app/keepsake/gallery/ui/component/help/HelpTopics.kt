@@ -6,6 +6,7 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.automirrored.outlined.ManageSearch
 import androidx.compose.material.icons.outlined.Save
@@ -220,6 +221,23 @@ object HelpTopics {
                 Paragraph(R.string.help_privacy_screen),
                 Paragraph(R.string.help_privacy_network),
                 Tip(R.string.help_privacy_tip, titleRes = R.string.help_privacy_tip_title),
+            ),
+        ),
+        // ── about ──
+        // the changelog: newest version first, one heading and the version's what's new text each
+        // (the same whats_new_<versionCode> string the update dialog shows). A version bump with
+        // user-facing news adds its pair at the top.
+        HelpTopic(
+            id = "changelog",
+            titleRes = R.string.help_changelog_title,
+            summaryRes = R.string.help_changelog_summary,
+            icon = Icons.Outlined.History,
+            category = HelpCategory.ABOUT,
+            blocks = listOf(
+                Heading(R.string.help_changelog_400),
+                Paragraph(R.string.whats_new_400),
+                Heading(R.string.help_changelog_300),
+                Paragraph(R.string.whats_new_300),
             ),
         ),
     )

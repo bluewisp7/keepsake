@@ -456,5 +456,6 @@
     <!-- What's new: one whats_new_<versionCode> per version with user-facing news, kept in step with
          fastlane/metadata/android/en-US/changelogs/<versionCode>.txt; a version without one shows nothing -->
     <string name="whats_new_title">What\'s new in Keepsake %1$s</string>
+    <string name="whats_new_300">• First public release\n• Folder-based library with tags, folder grid and folder tree\n• In-app viewer and slideshow with video\n• App lock, privacy screen, no internet permission</string>
     <string name="whats_new_400">• Share photos and videos to other apps\n• Saved searches: one tap from the Menu\n• Tag backups keep tag groups, can be PIN-protected and never overwrite older ones\n• Moving onto a taken name asks: keep both, replace or skip\n• A redesigned Manage tags screen and Help and tips in Settings\n• The Menu shows when new files are waiting to be scanned\n• Smoother slideshows and fast scrolling, plus many fixes</string>
 </resources>

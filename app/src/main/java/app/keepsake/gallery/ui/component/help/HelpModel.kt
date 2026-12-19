@@ -22,6 +22,7 @@ enum class HelpCategory(@StringRes val titleRes: Int) {
     VIEWING(R.string.help_category_viewing),
     LIBRARY(R.string.help_category_library),
     PRIVACY(R.string.help_category_privacy),
+    ABOUT(R.string.help_category_about),
 }
 
 /**

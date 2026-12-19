@@ -219,7 +219,6 @@
     <string name="menu_section_browse">Browse</string>
     <string name="menu_section_tags">Tags</string>
     <string name="menu_section_maintenance">Library maintenance</string>
-    <string name="menu_section_saved_searches">Saved searches</string>
     <string name="save_search">Save search</string>
     <string name="saved_searches">Saved searches</string>
     <string name="saved_search_name">Name</string>

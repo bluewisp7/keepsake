@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.repository.SavedSearch
-import app.keepsake.gallery.ui.component.common.GroupedSectionHeader
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 import app.keepsake.gallery.ui.component.tags.search.SavedSearchEditDialogs
 import app.keepsake.gallery.ui.component.tags.search.SavedSearchesViewModel
@@ -65,9 +64,9 @@ fun SavedSearchesMenuSection(
     var deleting by remember { mutableStateOf<SavedSearch?>(null) }
 
     if (savedSearches.isNotEmpty()) {
-        // header and chips sit closer than the other sections' header and cards: the Menu must fit one screen
+        // no section header: the chips (each with a search icon) sit right under the Tags cards, so the
+        // Menu still fits one screen
         Column {
-            GroupedSectionHeader(stringResource(R.string.menu_section_saved_searches))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(AppConstants.SAVED_SEARCH_CHIP_SPACING)) {
                 items(savedSearches, key = { it.id }) { search ->
                     SavedSearchChip(

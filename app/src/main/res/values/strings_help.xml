@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help screen (ui/component/help). One block of strings per topic, named help_<topic>_*.
+     When a feature changes, update its topic here. Sentence case, short paragraphs. -->
+<resources>
+    <!-- a folder name drawn in the hidden folders illustration -->
+    <string name="help_illustration_dot_folder" translatable="false">.private</string>
+</resources>

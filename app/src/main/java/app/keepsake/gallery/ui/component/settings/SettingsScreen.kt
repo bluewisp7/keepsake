@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,6 +35,9 @@ import androidx.navigation.NavHostController
 import app.keepsake.gallery.BuildConfig
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.AppBarWithoutActions
+import app.keepsake.gallery.ui.component.common.GroupedChevron
+import app.keepsake.gallery.ui.component.common.GroupedRow
+import app.keepsake.gallery.ui.component.common.GroupedSection
 import app.keepsake.gallery.ui.component.databaseReBuilding.FileLoadingScreenViewModel
 import app.keepsake.gallery.ui.component.settings.dialogs.BackupDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.PreferredAppSelectionDialog
@@ -183,6 +188,16 @@ fun SettingsScreen(
                 onInitiateBackup = { viewModel.initiateBackup() },
                 onInitiateRestore = { viewModel.initiateRestore() }
             )
+
+            GroupedSection(header = stringResource(R.string.settings_section_about)) {
+                GroupedRow(
+                    title = stringResource(R.string.help_settings_row),
+                    supportingText = stringResource(R.string.help_settings_row_desc),
+                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    onClick = { navController.navigate(Screen.Help.route) { launchSingleTop = true } },
+                    trailing = { GroupedChevron() },
+                )
+            }
 
             }
 

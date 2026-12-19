@@ -16,6 +16,15 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Scaffold
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Badge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,6 +75,12 @@ fun MenuScreen(
     // while a sync runs, its row says what it is doing instead of what it is for
     val shownSyncStep = rememberSteadyScanStep(if (isSyncing) syncStep else null)
     val syncMessage by fileLoadingViewModel.syncMessage.collectAsState()
+    val newFilesFound by fileLoadingViewModel.newFilesFound.collectAsState()
+    // each time the Menu shows: a stat-only look for files a sync would add (throttled)
+    LifecycleResumeEffect(Unit) {
+        fileLoadingViewModel.checkForNewFiles()
+        onPauseOrDispose { }
+    }
     val pendingMassRemoval by fileLoadingViewModel.pendingMassRemoval.collectAsState()
     var showSyncDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -165,12 +180,22 @@ fun MenuScreen(
                 GroupedRow(
                     title = stringResource(if (isSyncing) R.string.sync_in_progress else R.string.sync_new_files),
                     supportingText = shownSyncStep?.let { scanStepText(it) }
-                        ?: stringResource(R.string.menu_sync_desc),
+                        ?: if (newFilesFound > 0) {
+                            pluralStringResource(R.plurals.menu_new_files_found, newFilesFound, newFilesFound)
+                        } else {
+                            stringResource(R.string.menu_sync_desc)
+                        },
                     icon = Icons.Filled.Sync,
                     onClick = { showSyncDialog = true },
                     enabled = !isSyncing && !isRebuilding,
                     progress = if (!isSyncing) null else if (syncTotal > 0) syncProgress / 100f else -1f,
-                    trailing = { GroupedChevron() },
+                    trailing = {
+                        if (newFilesFound > 0 && !isSyncing) {
+                            NewFilesBadge(newFilesFound)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        GroupedChevron()
+                    },
                     // room for the longest step line and the bar, so the card does not jump while scanning
                     supportingLines = 2,
                     reserveProgressSpace = true,
@@ -187,5 +212,18 @@ fun MenuScreen(
                 )
             }
         }
+    }
+}
+
+/** The small count bubble on the scan row when the scan folder holds files the library doesn't. */
+@Composable
+private fun NewFilesBadge(count: Int) {
+    val label = pluralStringResource(R.plurals.menu_new_files_found, count, count)
+    Badge(
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.semantics { contentDescription = label },
+    ) {
+        Text(if (count > AppConstants.NEW_FILES_BADGE_MAX) "${AppConstants.NEW_FILES_BADGE_MAX}+" else count.toString())
     }
 }

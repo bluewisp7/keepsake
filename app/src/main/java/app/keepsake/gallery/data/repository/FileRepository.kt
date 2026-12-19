@@ -29,6 +29,7 @@ import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.enums.SortOrder
 import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.data.repository.sync.DiskEntry
+import app.keepsake.gallery.data.repository.sync.NewFileCounter
 import app.keepsake.gallery.data.repository.sync.SyncPlanner
 import app.keepsake.gallery.data.repository.sync.SyncResult
 import app.keepsake.gallery.utils.AppConstants
@@ -36,6 +37,7 @@ import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import java.io.FileNotFoundException
 import java.util.Locale
 import javax.inject.Inject
@@ -92,6 +94,12 @@ class FileRepository @Inject constructor(
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing
 
+    // files on disk a sync would add (see checkForNewFiles); 0 again after a sync or rebuild
+    private val _newFilesFound = MutableStateFlow(0)
+    val newFilesFound: StateFlow<Int> = _newFilesFound
+    private val newFilesCheckRunning = AtomicBoolean(false)
+    @Volatile private var lastNewFilesCheck = 0L
+
     // Reset progress counters
     private fun resetProgress() {
         _scanProgress.value = 0
@@ -113,6 +121,7 @@ class FileRepository @Inject constructor(
             thumbnailRepository.clearIfFormatOutdated()
             clearDatabase()
             scanHiddenFolder(folderPath)
+            _newFilesFound.value = 0
         } finally {
             _scanStep.value = null
             _isRebuilding.value = false
@@ -173,6 +182,7 @@ class FileRepository @Inject constructor(
                 _scanStep.value = ScanStep.SAVING_CHANGES
                 syncDao.applySync(plan)
                 cacheManager.clearAllCaches()
+                _newFilesFound.value = 0
 
                 SyncResult(
                     added = plan.inserts.size,
@@ -187,6 +197,36 @@ class FileRepository @Inject constructor(
                 _isRebuilding.value = false
             }
         }
+
+    /**
+     * Updates [newFilesFound]: a stat-only walk of [folderPath] (no file reads, no thumbnails, no
+     * writes) counted by NewFileCounter. Skipped while a rebuild or sync runs, while another check
+     * runs, within NEW_FILES_CHECK_MIN_INTERVAL_MS of the last one, and when the folder can't be
+     * listed (an unmounted card must not look like anything). Failures leave the count as it was.
+     */
+    suspend fun checkForNewFiles(folderPath: String) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (_isRebuilding.value || now - lastNewFilesCheck < AppConstants.NEW_FILES_CHECK_MIN_INTERVAL_MS) return@withContext
+        if (!newFilesCheckRunning.compareAndSet(false, true)) return@withContext
+        try {
+            lastNewFilesCheck = now
+            val root = File(folderPath)
+            if (!root.isDirectory || root.listFiles() == null) return@withContext
+            val disk = mutableListOf<DiskEntry>()
+            walkScanFolder(root, root.absolutePath, disk, mutableListOf(), mutableSetOf())
+            val count = NewFileCounter.count(
+                diskPaths = disk.map { it.path },
+                libraryUris = fileDao.getAllFileUris().toHashSet(),
+                libraryFileIds = fileDao.getAllFileIds().toHashSet(),
+            ) { path -> fileHashRepository.getCachedHash(File(path)) }
+            // a sync or rebuild that started meanwhile has the newer answer
+            if (!_isRebuilding.value) _newFilesFound.value = count
+        } catch (e: Exception) {
+            Log.e(logTag, "New files check failed")
+        } finally {
+            newFilesCheckRunning.set(false)
+        }
+    }
 
     /** Stat-only walk (no file reads) collecting every file, every directory and the folders listFiles() failed on. */
     private fun walkScanFolder(

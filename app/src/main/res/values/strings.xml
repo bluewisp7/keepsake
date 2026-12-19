@@ -228,6 +228,10 @@
     <string name="menu_section_maintenance">Library maintenance</string>
     <string name="menu_slideshow_all_desc">Play every photo and video</string>
     <string name="menu_sync_desc">Pick up added, moved and removed files</string>
+    <plurals name="menu_new_files_found">
+        <item quantity="one">%d new file found, scan to add it</item>
+        <item quantity="other">%d new files found, scan to add them</item>
+    </plurals>
     <string name="menu_rebuild_desc">Rescan everything from scratch; tags are kept</string>
     <string name="lock_timeout">Lock timeout</string>
     <string name="lock_timeout_desc">Ask to unlock again after the app was away this long</string>

@@ -56,6 +56,9 @@ class FileLoadingScreenViewModel @Inject constructor(
     // Whether a sync is running anywhere (repository-wide, like isRebuilding)
     val isSyncing: StateFlow<Boolean> = fileRepository.isSyncing
 
+    /** Files on disk that a sync would add, for the Menu's badge; see [checkForNewFiles]. */
+    val newFilesFound: StateFlow<Int> = fileRepository.newFilesFound
+
     // One-shot summary or error text of the last sync, cleared by the screen after it shows it
     private val _syncMessage = MutableStateFlow<String?>(null)
     val syncMessage: StateFlow<String?> = _syncMessage
@@ -168,6 +171,14 @@ class FileLoadingScreenViewModel @Inject constructor(
      * Syncs new, removed and moved files from the scan folder without a rebuild. Needs a readable
      * scan folder from settings; asks first (see pendingMassRemoval) if it would drop most files.
      */
+    /** Counts new files in the scan folder without changing anything; throttled in the repository. */
+    fun checkForNewFiles() {
+        viewModelScope.launch {
+            val status = scanFolderResolver.getStatus()
+            if (status is ScanFolderStatus.Available) fileRepository.checkForNewFiles(status.path)
+        }
+    }
+
     fun syncNewFiles(confirmMassRemoval: Boolean = false) {
         if (fileRepository.isRebuilding.value) return
         _pendingMassRemoval.value = null

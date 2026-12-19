@@ -60,6 +60,9 @@ interface FileDao {
     @Query("SELECT fileId FROM files")
     suspend fun getAllFileIds(): List<String>
 
+    @Query("SELECT uri FROM files")
+    suspend fun getAllFileUris(): List<String>
+
     // A file with zero cross-ref rows has no tags at all, hidden or otherwise, so no separate
     // hidden-tag exclusion is needed here (see getAllFilesExcludingHidden for that pattern).
     @Query("""

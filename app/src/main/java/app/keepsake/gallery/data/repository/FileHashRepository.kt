@@ -58,6 +58,12 @@ class FileHashRepository @Inject constructor(
         return calculatedHash
     }
 
+    /** The hash the caches hold for [file] at its current path and last-modified time; never reads the file. */
+    suspend fun getCachedHash(file: File): String? {
+        val cacheKey = "${file.absolutePath}-${file.lastModified()}"
+        return cacheManager.getHash(cacheKey) ?: fileHashCacheDao.getHash(cacheKey)
+    }
+
     suspend fun clearAllCaches() {
         try {
             fileHashCacheDao.clearAll()

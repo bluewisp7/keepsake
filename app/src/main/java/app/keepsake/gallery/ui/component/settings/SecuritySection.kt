@@ -49,12 +49,9 @@ fun SecuritySection(
     lockTimeout: LockTimeout,
     onLockTimeoutChange: (LockTimeout) -> Unit,
 ) {
-    // the lock timeout row (and its sentence) only exists while an unlock method is on
-    val footer = if (isBiometricEnabled || isPinEnabled) {
-        stringResource(R.string.settings_lock_timeout_footer) + " " + stringResource(R.string.settings_privacy_screen_footer)
-    } else {
-        stringResource(R.string.settings_privacy_screen_footer)
-    }
+    // the lock timeout row (and its sentence) only exists while an unlock method is on;
+    // the privacy screen explains itself in its own row
+    val footer = if (isBiometricEnabled || isPinEnabled) stringResource(R.string.settings_lock_timeout_footer) else null
     GroupedSection(header = stringResource(R.string.settings_section_security), footer = footer) {
         GroupedRow(
             title = stringResource(R.string.biometric_unlock),
@@ -87,6 +84,7 @@ fun SecuritySection(
         GroupedDivider()
         GroupedRow(
             title = stringResource(R.string.secure_screen),
+            supportingText = stringResource(R.string.secure_screen_desc),
             icon = Icons.Default.VisibilityOff,
             onClick = { onSecureScreenChange(!isSecureScreenEnabled) },
             trailing = { GroupedSwitch(isSecureScreenEnabled, onSecureScreenChange) },

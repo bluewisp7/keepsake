@@ -281,7 +281,7 @@
     <string name="menu_maintenance_footer">Scan for changes picks up added, moved or removed files and changes nothing else. Rebuild library reads the whole folder again; use it when the library looks wrong.</string>
     <string name="settings_library_footer">A tag backup holds your tags, their groups and which files carry them, not the files themselves. Choose the backup folder first. A backup PIN protects the backup file only, not the library or the folder.</string>
     <string name="settings_lock_timeout_footer">Lock timeout is how long Keepsake can stay in the background before it asks to unlock again.</string>
-    <string name="settings_privacy_screen_footer">Privacy screen blanks Keepsake in the recent apps view and blocks screenshots.</string>
+    <string name="secure_screen_desc">Hides the app in recents, blocks screenshots</string>
     <!-- empty states -->
     <string name="library_empty_title">No photos or videos yet</string>
     <string name="library_empty_body">Add photos or videos to your scan folder, then run Scan for changes in the Menu. Files with a hidden tag are not shown here.</string>

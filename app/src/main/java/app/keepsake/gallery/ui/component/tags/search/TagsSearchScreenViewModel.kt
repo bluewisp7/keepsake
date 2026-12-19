@@ -1,10 +1,11 @@
 package app.keepsake.gallery.ui.component.tags.search
 
+import app.keepsake.gallery.utils.dataOrDefaults
+import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.AppStrings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -46,10 +47,10 @@ class TagsSearchScreenViewModel @Inject constructor(
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.FILE_LIST_GRID_VIEW)
 
-    val isGridView: Flow<Boolean> = dataStore.data.map { it[gridViewKey] ?: false }
+    val isGridView: Flow<Boolean> = dataStore.dataOrDefaults(logTag).map { it[gridViewKey] ?: false }
 
     fun setGridView(enabled: Boolean) {
-        viewModelScope.launch { dataStore.edit { it[gridViewKey] = enabled } }
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[gridViewKey] = enabled } }
     }
 
     // Search query persisted in SavedStateHandle so it survives navigation back from slideshow.
@@ -70,7 +71,7 @@ class TagsSearchScreenViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val stored = dataStore.data.first()[randomOrderKey] ?: false
+            val stored = dataStore.dataOrDefaults(logTag).first()[randomOrderKey] ?: false
             if (stored != _isRandomOrder.value) applyRandomOrder(stored)
         }
     }
@@ -102,7 +103,7 @@ class TagsSearchScreenViewModel @Inject constructor(
     // Available-tags panel ordering and per-tag file counts (the counts also drive the count sorts).
     private val tagPanelSortKey = stringPreferencesKey(AppConstants.TAG_PANEL_SORT_PREFERENCE)
 
-    val tagPanelSortOrder: StateFlow<TagPanelSortOrder> = dataStore.data
+    val tagPanelSortOrder: StateFlow<TagPanelSortOrder> = dataStore.dataOrDefaults(logTag)
         .map { preferences ->
             TagPanelSortOrder.entries.firstOrNull { it.name == preferences[tagPanelSortKey] }
                 ?: TagPanelSortOrder.NAME_ASC
@@ -110,7 +111,7 @@ class TagsSearchScreenViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, TagPanelSortOrder.NAME_ASC)
 
     fun setTagPanelSortOrder(order: TagPanelSortOrder) {
-        viewModelScope.launch { dataStore.edit { it[tagPanelSortKey] = order.name } }
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[tagPanelSortKey] = order.name } }
     }
 
     val tagFileCounts: StateFlow<Map<Long, Int>> = tagRepository.getFileCountPerTag()
@@ -141,7 +142,7 @@ class TagsSearchScreenViewModel @Inject constructor(
     fun toggleSortOrder() {
         val random = !_isRandomOrder.value
         applyRandomOrder(random)
-        viewModelScope.launch { dataStore.edit { it[randomOrderKey] = random } }
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[randomOrderKey] = random } }
     }
 
     fun setInitialTag(tagName: String) = addTagToSearchBar(tagName)

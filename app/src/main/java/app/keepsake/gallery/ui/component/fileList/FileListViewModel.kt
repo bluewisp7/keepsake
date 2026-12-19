@@ -1,10 +1,11 @@
 package app.keepsake.gallery.ui.component.fileList
 
+import app.keepsake.gallery.utils.dataOrDefaults
+import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.AppStrings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -41,16 +42,16 @@ class FileListViewModel @Inject constructor(
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.FILE_LIST_GRID_VIEW)
 
-    val isGridView: Flow<Boolean> = dataStore.data.map { it[gridViewKey] ?: false }
+    val isGridView: Flow<Boolean> = dataStore.dataOrDefaults(logTag).map { it[gridViewKey] ?: false }
 
     fun setGridView(enabled: Boolean) {
-        viewModelScope.launch { dataStore.edit { it[gridViewKey] = enabled } }
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[gridViewKey] = enabled } }
     }
 
     // Persisted; the queries wait for the stored value so they never run with the default first.
     private val sortOrderKey = stringPreferencesKey("file_list_sort_order")
 
-    private val _sortOrder: Flow<SortOrder> = dataStore.data
+    private val _sortOrder: Flow<SortOrder> = dataStore.dataOrDefaults(logTag)
         .map { prefs ->
             SortOrder.entries.firstOrNull { it.name == prefs[sortOrderKey] }
                 ?: SortOrder.CREATED_TIME_NEWEST
@@ -75,7 +76,7 @@ class FileListViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_SHARING_TIMEOUT_MS), emptyList())
 
     fun setSortOrder(sortOrder: SortOrder) {
-        viewModelScope.launch { dataStore.edit { it[sortOrderKey] = sortOrder.name } }
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[sortOrderKey] = sortOrder.name } }
     }
 
     // after adding tags, scroll the list back to the tagged item
@@ -83,3 +84,4 @@ class FileListViewModel @Inject constructor(
 }
 
 private const val STOP_SHARING_TIMEOUT_MS = 5_000L
+private const val logTag = "FileListViewModel"

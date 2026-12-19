@@ -350,6 +350,24 @@ class BaseFileSelectionViewModelTest {
         assertEquals(0, viewModel.dirOperations)
     }
 
+    @Test fun `a folder name taken in another case shows the folder-name-taken text`() {
+        val trip = folder("trip")
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns false
+        coEvery { directoryRepository.renameDirectory(any(), any()) } throws app.keepsake.gallery.data.repository.FileNameTakenException("Home")
+        viewModel.renameDirectoryWithChecks(trip, "home")
+        assertEquals("string-${app.keepsake.gallery.R.string.error_folder_name_taken}", viewModel.errorMessage.value)
+        assertEquals(0, viewModel.dirOperations)
+    }
+
+    @Test fun `changing only the case of a folder name renames it`() {
+        val trip = folder("trip")
+        // on shared storage the new case "exists": it is the folder itself
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns true
+        viewModel.renameDirectoryWithChecks(trip, "Trip")
+        coVerify { directoryRepository.renameDirectory(trip.uri, "Trip") }
+        assertEquals(1, viewModel.dirOperations)
+    }
+
     @Test fun `renaming a folder keeps it open at its new uri`() {
         val trip = folder("trip")
         viewModel.setDirectoryExpanded(trip.uri, true)

@@ -1,10 +1,11 @@
 package app.keepsake.gallery.ui.component.tags.tagger
 
+import app.keepsake.gallery.utils.dataOrDefaults
+import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.AppStrings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
@@ -65,12 +66,12 @@ class TaggerViewModel internal constructor(
     val files: StateFlow<List<FileEntity>> = _files.asStateFlow()
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.TAGGER_GRID_VIEW)
-    val isGridView: StateFlow<Boolean> = dataStore.data
+    val isGridView: StateFlow<Boolean> = dataStore.dataOrDefaults(TAG)
         .map { it[gridViewKey] ?: false }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setGridView(enabled: Boolean) {
-        viewModelScope.launch { dataStore.edit { it[gridViewKey] = enabled } }
+        viewModelScope.launch { dataStore.editOrLog(TAG) { it[gridViewKey] = enabled } }
     }
 
     /** Shows [fileId] in the one-file view, keeping next/previous in step with the list. */

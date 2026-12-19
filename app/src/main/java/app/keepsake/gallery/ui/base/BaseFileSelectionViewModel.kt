@@ -543,8 +543,10 @@ abstract class BaseFileSelectionViewModel(
             execution = {
                 val parentUri = directory.parentUri
                     ?: throw IllegalArgumentException("Parent URI cannot be null.")
-                if (fileRepository.isFileNameExists(newName, parentUri)) {
-                    throw IllegalArgumentException(appStrings.get(R.string.error_folder_name_taken, newName))
+                // a change of case only is the folder's own name, not a clash (the repository allows it)
+                val isOwnName = newName.equals(File(directory.uri).name, ignoreCase = true)
+                if (!isOwnName && fileRepository.isFileNameExists(newName, parentUri)) {
+                    throw FileNameTakenException(newName)
                 }
                 directoryRepository.renameDirectory(directory.uri, newName)
             },
@@ -553,7 +555,12 @@ abstract class BaseFileSelectionViewModel(
                 remapExpandedDirectories(directory.uri, renamedUri)
                 onAfterDirOperation()
             },
-            onFailure = { e -> emitError(e.message ?: appStrings.get(R.string.error_rename_folder)) }
+            onFailure = { e ->
+                emitError(
+                    if (e is FileNameTakenException) appStrings.get(R.string.error_folder_name_taken, e.fileName)
+                    else e.message ?: appStrings.get(R.string.error_rename_folder)
+                )
+            }
         )
     }
 

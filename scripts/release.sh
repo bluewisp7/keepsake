@@ -14,6 +14,10 @@
 #   github_token  fine-grained token for the GitHub repo, Contents: read and write
 #   gitlab_token  project access token for the GitLab project, scope api
 #
+# The notes are the fastlane changelog, then the commits since the last tag grouped with emojis
+# (scripts/release-notes.sh). After the tag is pushed, .github/workflows/release-verify.yml rebuilds the APK
+# on GitHub and adds a line to the GitHub release when it matches the published one.
+#
 # Before running: bump the version (its own commit, see CLAUDE.md), add the fastlane changelog for the new
 # versionCode, and merge to main. The script refuses to go on if any of that is missing.
 set -euo pipefail
@@ -96,8 +100,12 @@ SHA="$(shasum -a 256 "$APK" | cut -d' ' -f1)"
 FP_COLONS="$(echo "$EXPECTED_FP" | tr 'a-f' 'A-F' | sed -E 's/(..)/\1:/g; s/:$//')"
 
 NOTES="$OUT/notes-$VERSION.md"
+NOTES_REF=HEAD
+[ -z "$PUBLISH_ONLY" ] || NOTES_REF="$TAG"
 {
   cat "$CHANGELOG"
+  printf '\n'
+  scripts/release-notes.sh "$NOTES_REF" "$TAG"
   printf '\nAndroid 14 or newer. Needs the all-files permission to read your folder.\n'
   printf '\n**keepsake-%s.apk** SHA-256:\n```\n%s\n```\n' "$VERSION" "$SHA"
   printf '\nSigning certificate SHA-256 (the same for every release):\n```\n%s\n```\n' "$FP_COLONS"

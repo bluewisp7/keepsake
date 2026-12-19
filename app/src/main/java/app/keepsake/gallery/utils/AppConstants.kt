@@ -41,6 +41,8 @@ object AppConstants {
     // DataStore counter: in how many slideshows the long-press guide was shown (it stops at the limit)
     const val SLIDESHOW_PHOTO_GUIDE_COUNT = "slideshow_photo_guide_count"
     const val SLIDESHOW_PHOTO_GUIDE_LIMIT = 2
+    // DataStore: versionCode of the last version whose "What's new" was shown or skipped
+    const val WHATS_NEW_LAST_VERSION_PREFERENCE = "whats_new_last_version"
 
     // add-tag dialog suggestions: recent tags are persisted in DataStore, most-used ones are counted from the db
     const val RECENT_TAGS_PREFERENCE = "recent_tag_names"

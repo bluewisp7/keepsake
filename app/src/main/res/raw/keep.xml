@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the "What's new" texts are looked up by name (WhatsNewViewModel), so resource shrinking cannot see them used -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/whats_new_*" />

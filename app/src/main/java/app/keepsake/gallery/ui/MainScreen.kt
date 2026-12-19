@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +26,8 @@ import app.keepsake.gallery.ui.component.firstRun.FirstRunScreen
 import app.keepsake.gallery.ui.component.firstRun.FirstRunViewModel
 import app.keepsake.gallery.ui.component.settings.SettingsViewModel
 import app.keepsake.gallery.ui.component.viewer.ViewerOverlay
+import app.keepsake.gallery.ui.component.whatsNew.WhatsNewDialog
+import app.keepsake.gallery.ui.component.whatsNew.WhatsNewViewModel
 import app.keepsake.gallery.ui.navigation.BottomNavItem
 import app.keepsake.gallery.ui.navigation.BottomNavigationBar
 import app.keepsake.gallery.ui.navigation.NavGraph
@@ -50,6 +53,9 @@ fun MainScreen() {
 
     val isDarkTheme =
         themePreference == THEME_DARK || (themePreference == THEME_SYSTEM_DEFAULT && isSystemInDarkTheme())
+
+    val whatsNewViewModel: WhatsNewViewModel = hiltViewModel()
+    LaunchedEffect(Unit) { whatsNewViewModel.checkOnStart() }
 
     val firstRunViewModel: FirstRunViewModel = hiltViewModel()
     val firstRunState by firstRunViewModel.state.collectAsState()
@@ -106,6 +112,12 @@ fun MainScreen() {
             }
 
             ViewerOverlay()
+        }
+
+        // MainScreen is composed only behind the unlocked auth gate, and this point only once setup is done
+        val whatsNewContent by whatsNewViewModel.content.collectAsState()
+        whatsNewContent?.let { content ->
+            WhatsNewDialog(content = content, onDismiss = whatsNewViewModel::dismiss)
         }
     }
 }

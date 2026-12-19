@@ -372,4 +372,8 @@
     <string name="slideshow_empty_title">Nothing to play</string>
     <string name="slideshow_empty_none">There are no photos or videos to show.</string>
     <string name="slideshow_empty_filtered">None of these files match the media types chosen for this slideshow.</string>
+
+    <!-- What's new: one whats_new_<versionCode> per version with user-facing news, kept in step with
+         fastlane/metadata/android/en-US/changelogs/<versionCode>.txt; a version without one shows nothing -->
+    <string name="whats_new_title">What\'s new in Keepsake %1$s</string>
 </resources>

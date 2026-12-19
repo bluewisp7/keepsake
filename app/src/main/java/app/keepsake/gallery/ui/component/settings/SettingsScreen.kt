@@ -34,9 +34,10 @@ import app.keepsake.gallery.BuildConfig
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.AppBarWithoutActions
 import app.keepsake.gallery.ui.component.databaseReBuilding.FileLoadingScreenViewModel
-import app.keepsake.gallery.ui.component.settings.dialogs.BackupConfirmationDialog
+import app.keepsake.gallery.ui.component.settings.dialogs.BackupDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.PreferredAppSelectionDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.RestoreConfirmationDialog
+import app.keepsake.gallery.ui.component.settings.dialogs.RestorePinDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.SetPinDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.VerifyPinDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.ThemeSelectionDialog
@@ -77,9 +78,8 @@ fun SettingsScreen(
     val isRebuildingShared by fileLoadingViewModel.isRebuilding.collectAsState()
     val isRebuilding = isLoadingLocally || isRebuildingShared
 
-    val showBackupConfirmDialog by viewModel.showBackupConfirmDialog.collectAsState()
-    val showRestoreConfirmDialog by viewModel.showRestoreConfirmDialog.collectAsState()
-    val backupInfo by viewModel.backupInfo.collectAsState()
+    val backupDialog by viewModel.backupDialog.collectAsState()
+    val restoreDialog by viewModel.restoreDialog.collectAsState()
 
     var showThemeDialog by remember { mutableStateOf(false) }
     var showPreferredImageAppDialog by remember { mutableStateOf(false) }
@@ -287,23 +287,30 @@ fun SettingsScreen(
             }
         }
 
-        // Backup Confirmation Dialog
-        if (showBackupConfirmDialog) {
-            BackupConfirmationDialog(
-                backupInfo = backupInfo,
-                onConfirm = { viewModel.confirmBackup() },
+        backupDialog?.let { dialog ->
+            BackupDialog(
+                savedPin = dialog.savedPin,
+                isWorking = dialog.isWorking,
+                onConfirm = { pin, rememberPin -> viewModel.confirmBackup(pin, rememberPin) },
+                onForgetSavedPin = { viewModel.forgetSavedBackupPin() },
                 onCancel = { viewModel.cancelBackup() }
             )
         }
 
-        // Restore Confirmation Dialog
-        if (showRestoreConfirmDialog) {
-            RestoreConfirmationDialog(
-                backupInfo = backupInfo,
-                onConfirm = { viewModel.confirmRestore() },
+        when (val dialog = restoreDialog) {
+            is RestoreDialogState.ChooseBackup -> RestoreConfirmationDialog(
+                backups = dialog.backups,
+                isWorking = dialog.isWorking,
+                onConfirm = { viewModel.confirmRestore(it) },
                 onCancel = { viewModel.cancelRestore() }
             )
+            is RestoreDialogState.EnterPin -> RestorePinDialog(
+                isWorking = dialog.isWorking,
+                isWrongPin = dialog.isWrongPin,
+                onSubmit = { viewModel.submitRestorePin(it) },
+                onCancel = { viewModel.cancelRestore() }
+            )
+            null -> Unit
         }
-
     }
 }

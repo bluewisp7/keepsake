@@ -7,6 +7,7 @@ import app.keepsake.gallery.data.database.dao.FileDao
 import app.keepsake.gallery.data.database.dao.FileHashCacheDao
 import app.keepsake.gallery.data.database.dao.FileTagCrossRefDao
 import app.keepsake.gallery.data.database.dao.SyncDao
+import app.keepsake.gallery.data.database.dao.TagBackupDao
 import app.keepsake.gallery.data.database.dao.TagDao
 import app.keepsake.gallery.data.database.dao.TagGroupDao
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
@@ -46,4 +47,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun fileHashCacheDao(): FileHashCacheDao
     abstract fun tagGroupDao(): TagGroupDao
     abstract fun syncDao(): SyncDao
+    abstract fun tagBackupDao(): TagBackupDao
 }

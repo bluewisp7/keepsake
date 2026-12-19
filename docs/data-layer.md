@@ -23,6 +23,7 @@ This is the owner's review, and it is binding:
 | Thumbnails on disk | `utils/ThumbnailsUtility.kt`, `utils/AppConstants.kt` |
 | Caches | `data/cache/CacheManager.kt`, `CacheEvents.kt`, `ThreadSafeLruCache.kt` |
 | Rebuild UI | `ui/component/databaseReBuilding/FileLoadingScreen.kt`, `FileLoadingScreenViewModel.kt`, `ui/component/menu/MenuScreen.kt` (Rebuild DB tile) |
+| Tag backup | `data/backup/TagBackupRepository.kt` (SAF I/O, backup, restore), `TagBackupFormat.kt` (JSON, file names), `TagBackupCrypto.kt` (PIN envelope), `BackupPinStore.kt` (remembered PIN), `data/database/dao/TagBackupDao.kt` |
 | Backup UI, folder pickers | `ui/component/settings/SettingsViewModel.kt`, `BackupSection.kt`, `dialogs/BackupConfirmationDialogs.kt` |
 
 Note: despite older wording elsewhere, files are **not** read through MediaStore. The scan walks the scan folder with `java.io.File` (the app holds `MANAGE_EXTERNAL_STORAGE`).
@@ -120,27 +121,32 @@ The routine, lighter alternative to Rebuild DB: Menu tile "Sync new files" → `
 
 ## Tag backup / restore
 
-`TagRepository.backupTagsAndCrossRefs` / `restoreTagsAndCrossRefs`, driven by `SettingsViewModel`.
+`data/backup/TagBackupRepository` (SAF and orchestration), driven by `SettingsViewModel`. Manual only: there is no automatic backup (the maintainer shelved it, because it could overwrite the only good backup after a change on an empty library).
 
 - **Location**: a user-picked SAF tree URI stored in DataStore `backup_directory` (`setBackupDirectory`). It's a shared-storage folder, not app-private data, so it isn't removed with the app's data.
-- **Format**: two Gson JSON files, `tags_backup.json` (`List<TagEntity>`: tagId, tagName, isHidden, isCategory) and `cross_refs_backup.json` (`List<FileTagCrossRef>`: fileId, tagId). One fixed pair, so each backup overwrites the last.
-- **Overwrite confirmation**: `initiateBackup()` checks `hasExistingBackup`. If both files exist, it shows `BackupConfirmationDialogs` with `getBackupInfo` (tags file `lastModified`, both sizes). Otherwise it writes directly. Writing (`saveFileWithOverwrite`) deletes the old file, then `createDocument` + write.
-- **Restore**: confirmation dialog first. It reads both files, parses with Gson **before** touching data, then `fileTagCrossRefDao.clearAll()`, `tagDao.clearAll()`, `insertTags`, `insertFileTagCrossRefs`. tagIds are restored as-is, so links stay consistent.
-- **Failures distinguished** (IMPROVEMENTS.md item 12): returns `false` for no directory set, an unresolvable URI, or (restore) missing/empty files. Throws `FileNotFoundException` (destination missing or inaccessible), `IOException` (I/O), and on restore `JsonSyntaxException` (corrupt file). `SettingsViewModel` toasts `e.message`.
+- **Format 2 (current)**: one file per backup, never overwritten, named `keepsake-tags-YYYYMMDD-HHmmss.json` (plain) or `.enc` (PIN), local time; a second backup in the same second gets `-2`. Content (`TagBackupFormat`):
 
-Known gaps (verified in code, not yet tracked in IMPROVEMENTS.md):
+  ```json
+  { "kind": "keepsake-tag-backup", "format": 2, "createdAt": <epoch ms>,
+    "tags": [{tagId, tagName, isHidden, isCategory}],
+    "fileTagCrossRefs": [{fileId, tagId}],
+    "tagGroupCrossRefs": [{categoryTagId, memberTagId}] }
+  ```
 
-1. **Category memberships are not backed up.** `tag_group_cross_ref` isn't written, and restore's `tagDao.clearAll()` cascades into it, so a restore leaves every category empty (the `isCategory` flag survives).
-2. **Restore is not one transaction.** If it fails after the clears, tags are gone until the next restore.
-3. **Overwrite deletes before writing.** A failure between delete and write leaves no backup. The two files are written separately and can end up from different moments.
-4. **`createDocument` returning null is silent.** `saveFileWithOverwrite` returns and the backup reports success with no file written.
-
-`docs/plan-auto-tag-backup.md` addresses 1, 3 and 4 (and 2 for restore).
+  Written from one `@Transaction` snapshot (`TagBackupDao.snapshot`), so tags, links and groups are from the same moment. Parsed by walking the Gson JSON tree (no reflection, so R8 can't break it) with every field checked: a wrong kind, a missing list, a null name, a duplicate tagId, or a link/group to a tag that isn't in the file is rejected. A higher `format` is "made by a newer version".
+- **PIN envelope** (`TagBackupCrypto`, optional): the same JSON bytes inside `magic "KSTAGENC" (8) | version 1 (1) | iterations (4, big-endian) | salt (16) | nonce (12) | AES-256-GCM ciphertext + 16-byte tag`. Key = PBKDF2-HMAC-SHA256(PIN, salt, iterations), 256 bits, platform JCA. Default 600,000 iterations (475 ms on a desktop JVM, measured in `TagBackupCryptoTest`); the count is read from the header, so it can change without breaking old files, and is bounded (100k to 10M) so a crafted file can't hang restore. The whole header is GCM associated data. Restore tells protected from plain by the magic, not the extension. Nothing about the PIN is stored with the file or needed from the device, so a backup opens on a new phone.
+- **PIN rules**: digits only, at least `PinManager.MIN_PIN_LENGTH`, no maximum. A short PIN can be guessed offline by anyone holding the file; the dialog says so, and that a forgotten PIN means the backup can't be opened.
+- **Remembered PIN** (`BackupPinStore`, optional, off by default): "Remember this PIN on this device" in the backup dialog stores the PIN AES-GCM encrypted with a Keystore key of its own (alias `keepsake_backup_pin`, no user authentication, nothing from the auth flow) in app-private SharedPreferences `backup_pin` (`allowBackup=false` keeps it on the device). It only pre-fills the backup dialog. Unticking and backing up, or "Forget the saved PIN", deletes it and the key. A lost key or any decryption failure forgets it silently. Restore never uses it: it always asks.
+- **Backup** (`backup`): create the dated file, write, flush, `fsync`, close (each checked; a null `createFile`/stream throws), read the file back, compare bytes, decode it (with the PIN) and compare to the snapshot. Only then is success reported. On any failure the new file is deleted; older backups are never touched.
+- **Restore**: `listBackups` shows the dated files plus the old pair (if both files are there), newest first, and the user picks one. `readBackup` reads and decodes it completely (PIN check, validation) before anything is written; a protected file without a PIN throws `PinRequired` and the UI asks. Then `TagBackupDao.replaceAll` deletes `file_tag_cross_ref`, `tag_group_cross_ref` and `tags` and inserts all three in **one transaction** (tags with ABORT, foreign keys on), tagIds kept so links stay consistent. A wrong PIN, a tampered or truncated file, an unknown format or a failing insert changes nothing.
+- **Format 1 (old)**: `tags_backup.json` (`List<TagEntity>`) and `cross_refs_backup.json` (`List<FileTagCrossRef>`). No longer written, still restorable (`decodeLegacy`): missing `isHidden`/`isCategory` default to false, links to tags not in the file are dropped, and there are no groups, so a restore leaves categories empty (the chooser labels it "Older backup, without tag groups").
+- **Failures** are `TagBackupException` subtypes (`WrongPin`, `PinRequired`, `NotABackup`, `UnsupportedVersion`, `NoFolder`, `WriteFailed`) with fixed messages; `SettingsViewModel` maps each to a string and never shows or logs exception text.
 
 ## Rules for agents
 
 - **Get the owner's explicit go-ahead** for any change to schema, hashing, the scan, rebuild, relocation, thumbnails' naming or format, or backup/restore. Don't fold it into another task.
-- **Never change** `FileHashUtils.kt`, the `fileId` derivation, the thumbnail file name pattern, or the backup file names/JSON shape without a planned migration that remaps all of them.
+- **Never change** `FileHashUtils.kt`, the `fileId` derivation, the thumbnail file name pattern, or the backup file names/JSON shape without a planned migration that remaps all of them. A new backup format gets a higher `format` (or envelope version) and the old ones stay readable; restore must keep reading format 1 and every envelope version ever written.
+- **Backup/restore invariants**: never overwrite or delete an existing backup; report a backup as done only after reading it back and decoding it; decode and validate the whole file before touching the database; replace tag data only through `TagBackupDao.replaceAll` (one transaction). Never log a PIN, a key, decoded content, a backup file name or URI, or whether a PIN is remembered. Restore must not read the remembered PIN on its own.
 - **Never add a foreign key from `file_tag_cross_ref` to `files`.** It would make every rebuild delete all tag links (`clearAllFiles` would cascade).
 - **Schema changes**: bump `AppDatabase.version`, add a real `Migration` to `DatabaseMigrations.ALL` (there is no destructive fallback), commit the new `app/schemas/.../<version>.json` the build generates, extend `MigrationTest`, and make sure the owner has a fresh tag backup first. Run `./gradlew assembleDebug` after (KSP has broken on Room changes before).
 - File rows are **updated in place** on moves/renames, never deleted and re-inserted.

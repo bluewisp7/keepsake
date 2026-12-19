@@ -11,10 +11,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
-import app.keepsake.gallery.data.repository.BackupInfo
-import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.data.backup.BackupPinStore
+import app.keepsake.gallery.data.backup.TagBackupEntry
+import app.keepsake.gallery.data.backup.TagBackupException
+import app.keepsake.gallery.data.backup.TagBackupRepository
 import app.keepsake.gallery.data.security.AuthRepository
 import app.keepsake.gallery.data.security.biometric.LockTimeout
+import app.keepsake.gallery.data.security.pin.PinManager
 import app.keepsake.gallery.ui.base.AndroidBaseViewModel
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.AppConstants.THEME_DARK
@@ -22,7 +25,10 @@ import app.keepsake.gallery.utils.AppConstants.THEME_LIGHT
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.UiEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Arrays
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Project: Keepsake
@@ -45,7 +52,8 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     application: Application,
-    private val tagRepository: TagRepository,
+    private val tagBackupRepository: TagBackupRepository,
+    private val backupPinStore: BackupPinStore,
     private val authRepository: AuthRepository
 ) : AndroidBaseViewModel(application) {
 
@@ -98,15 +106,12 @@ class SettingsViewModel @Inject constructor(
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent: Flow<UiEvent> = _uiEvent
 
-    // State for dialogs
-    private val _showBackupConfirmDialog = MutableStateFlow(false)
-    val showBackupConfirmDialog: StateFlow<Boolean> = _showBackupConfirmDialog
+    // null while the dialog is closed
+    private val _backupDialog = MutableStateFlow<BackupDialogState?>(null)
+    val backupDialog: StateFlow<BackupDialogState?> = _backupDialog
 
-    private val _showRestoreConfirmDialog = MutableStateFlow(false)
-    val showRestoreConfirmDialog: StateFlow<Boolean> = _showRestoreConfirmDialog
-
-    private val _backupInfo = MutableStateFlow<BackupInfo?>(null)
-    val backupInfo: StateFlow<BackupInfo?> = _backupInfo
+    private val _restoreDialog = MutableStateFlow<RestoreDialogState?>(null)
+    val restoreDialog: StateFlow<RestoreDialogState?> = _restoreDialog
 
     private val _lockTimeout = MutableStateFlow(authRepository.getLockTimeout())
     val lockTimeout: StateFlow<LockTimeout> = _lockTimeout
@@ -122,130 +127,162 @@ class SettingsViewModel @Inject constructor(
         _isPinEnabled.value = authRepository.isPinEnabled()
     }
 
-    /**
-     * Check for existing backup and show confirmation dialog
-     */
+    /** Opens the backup dialog, pre-filled with the remembered PIN if there is one. */
     fun initiateBackup() {
         viewModelScope.launch {
-            try {
-                val backupDir = dataStore.data.map { it[backupDirKey] }.firstOrNull()
-                val hasExisting = tagRepository.hasExistingBackup(getApplication(), backupDir)
-
-                if (hasExisting) {
-                    val info = tagRepository.getBackupInfo(getApplication(), backupDir)
-                    _backupInfo.value = info
-                    _showBackupConfirmDialog.value = true
-                } else {
-                    // No existing backup, proceed directly
-                    performBackup()
-                }
-            } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error checking existing backup: ${e.message}")
-                _uiEvent.emit(UiEvent.ShowToast(str(R.string.backup_check_failed, e.message.orEmpty())))
+            if (currentBackupDir() == null) {
+                toast(str(R.string.backup_no_folder))
+                return@launch
             }
+            val savedPin = withContext(Dispatchers.IO) { backupPinStore.load() }
+            _backupDialog.value = BackupDialogState(savedPin = savedPin?.let { String(it) })
+            savedPin?.let { Arrays.fill(it, '\u0000') }
         }
     }
 
-    /**
-     * User confirmed backup - proceed with overwrite
-     */
-    fun confirmBackup() {
-        _showBackupConfirmDialog.value = false
-        performBackup()
-    }
-
-    /**
-     * User cancelled backup
-     */
     fun cancelBackup() {
-        _showBackupConfirmDialog.value = false
-        _backupInfo.value = null
+        if (_backupDialog.value?.isWorking == true) return
+        _backupDialog.value = null
     }
 
     /**
-     * Perform the actual backup
+     * Writes a new backup, protected when [pin] is not empty. On success the PIN is
+     * remembered when [rememberPin] is ticked and forgotten otherwise.
      */
-    private fun performBackup() {
+    fun confirmBackup(pin: String, rememberPin: Boolean) {
+        val dialog = _backupDialog.value ?: return
+        if (dialog.isWorking) return
+        if (pin.isNotEmpty() && !isValidBackupPin(pin)) return
+        _backupDialog.value = dialog.copy(isWorking = true)
         viewModelScope.launch {
+            val pinChars = pin.takeIf { it.isNotEmpty() }?.toCharArray()
             try {
-                val backupDir = dataStore.data.map { it[backupDirKey] }.firstOrNull()
-                val success = tagRepository.backupTagsAndCrossRefs(
-                    context = getApplication(),
-                    backupDirUri = backupDir
-                )
-                if (success) {
-                    _uiEvent.emit(UiEvent.ShowToast(str(R.string.backup_done)))
-                } else {
-                    _uiEvent.emit(UiEvent.ShowToast(str(R.string.backup_failed_plain)))
+                tagBackupRepository.backup(currentBackupDir(), pinChars)
+                withContext(Dispatchers.IO) {
+                    if (rememberPin && pinChars != null) backupPinStore.remember(pinChars) else backupPinStore.forget()
                 }
+                _backupDialog.value = null
+                toast(str(if (pinChars != null) R.string.backup_done_with_pin else R.string.backup_done))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error during backup: ${e.message}")
-                _uiEvent.emit(UiEvent.ShowToast(str(R.string.backup_failed, e.message.orEmpty())))
+                Log.e("SettingsViewModel", "Backup failed: ${e.javaClass.simpleName}")
+                _backupDialog.value = _backupDialog.value?.copy(isWorking = false)
+                toast(backupErrorMessage(e))
+            } finally {
+                pinChars?.let { Arrays.fill(it, '\u0000') }
             }
         }
     }
 
-    /**
-     * Initiate restore with safety confirmation
-     */
+    /** "Forget the saved PIN" in the backup dialog: deletes it and its key at once. */
+    fun forgetSavedBackupPin() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { backupPinStore.forget() }
+            _backupDialog.value = _backupDialog.value?.copy(savedPin = null)
+            toast(str(R.string.backup_saved_pin_forgotten))
+        }
+    }
+
+    /** Lists the backups in the folder and asks which one to restore. */
     fun initiateRestore() {
         viewModelScope.launch {
+            val backupDir = currentBackupDir()
+            if (backupDir == null) {
+                toast(str(R.string.backup_no_folder))
+                return@launch
+            }
             try {
-                val backupDir = dataStore.data.map { it[backupDirKey] }.firstOrNull()
-                val hasBackup = tagRepository.hasExistingBackup(getApplication(), backupDir)
-
-                if (hasBackup) {
-                    val info = tagRepository.getBackupInfo(getApplication(), backupDir)
-                    _backupInfo.value = info
-                    _showRestoreConfirmDialog.value = true
+                val backups = tagBackupRepository.listBackups(backupDir)
+                if (backups.isEmpty()) {
+                    toast(str(R.string.backup_none_found))
                 } else {
-                    _uiEvent.emit(UiEvent.ShowToast(str(R.string.backup_none_found)))
+                    _restoreDialog.value = RestoreDialogState.ChooseBackup(backups)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error checking backup files: ${e.message}")
-                _uiEvent.emit(UiEvent.ShowToast(str(R.string.backup_check_failed, e.message.orEmpty())))
+                Log.e("SettingsViewModel", "Listing backups failed: ${e.javaClass.simpleName}")
+                toast(backupErrorMessage(e))
             }
         }
     }
 
-    /**
-     * User confirmed restore - this is DANGEROUS!
-     */
-    fun confirmRestore() {
-        _showRestoreConfirmDialog.value = false
-        performRestore()
-    }
-
-    /**
-     * User cancelled restore
-     */
     fun cancelRestore() {
-        _showRestoreConfirmDialog.value = false
-        _backupInfo.value = null
+        val dialog = _restoreDialog.value
+        if (dialog is RestoreDialogState.ChooseBackup && dialog.isWorking) return
+        if (dialog is RestoreDialogState.EnterPin && dialog.isWorking) return
+        _restoreDialog.value = null
     }
 
-    /**
-     * Perform the actual restore (DANGEROUS - overwrites all tags!)
-     */
-    private fun performRestore() {
+    /** User confirmed replacing the tags with [backup]; a protected file asks for its PIN first. */
+    fun confirmRestore(backup: TagBackupEntry) {
+        val dialog = _restoreDialog.value as? RestoreDialogState.ChooseBackup ?: return
+        if (dialog.isWorking) return
+        _restoreDialog.value = dialog.copy(isWorking = true)
         viewModelScope.launch {
             try {
-                val backupDir = dataStore.data.map { it[backupDirKey] }.firstOrNull()
-                val success = tagRepository.restoreTagsAndCrossRefs(
-                    context = getApplication(),
-                    backupDirUri = backupDir
-                )
-                if (success) {
-                    _uiEvent.emit(UiEvent.ShowToast(str(R.string.restore_done)))
-                } else {
-                    _uiEvent.emit(UiEvent.ShowToast(str(R.string.restore_failed_plain)))
-                }
+                // the file's header decides: a protected file throws PinRequired before anything is read further
+                tagBackupRepository.restore(tagBackupRepository.readBackup(backup, pin = null))
+                _restoreDialog.value = null
+                toast(str(R.string.restore_done))
+            } catch (_: TagBackupException.PinRequired) {
+                _restoreDialog.value = RestoreDialogState.EnterPin(backup)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error during restore: ${e.message}")
-                _uiEvent.emit(UiEvent.ShowToast(str(R.string.restore_failed, e.message.orEmpty())))
+                Log.e("SettingsViewModel", "Restore failed: ${e.javaClass.simpleName}")
+                _restoreDialog.value = dialog.copy(isWorking = false)
+                toast(restoreErrorMessage(e))
             }
         }
     }
+
+    /** The PIN for the protected backup being restored. A wrong PIN changes nothing and asks again. */
+    fun submitRestorePin(pin: String) {
+        val dialog = _restoreDialog.value as? RestoreDialogState.EnterPin ?: return
+        if (dialog.isWorking || pin.isEmpty()) return
+        _restoreDialog.value = dialog.copy(isWorking = true, isWrongPin = false)
+        viewModelScope.launch {
+            val pinChars = pin.toCharArray()
+            try {
+                val data = tagBackupRepository.readBackup(dialog.backup, pinChars)
+                tagBackupRepository.restore(data)
+                _restoreDialog.value = null
+                toast(str(R.string.restore_done))
+            } catch (_: TagBackupException.WrongPin) {
+                _restoreDialog.value = dialog.copy(isWorking = false, isWrongPin = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("SettingsViewModel", "Restore failed: ${e.javaClass.simpleName}")
+                _restoreDialog.value = null
+                toast(restoreErrorMessage(e))
+            } finally {
+                Arrays.fill(pinChars, '\u0000')
+            }
+        }
+    }
+
+    private suspend fun currentBackupDir(): String? = dataStore.data.map { it[backupDirKey] }.firstOrNull()
+
+    private fun backupErrorMessage(e: Exception): String = str(
+        when (e) {
+            is TagBackupException.NoFolder -> R.string.backup_folder_unreachable
+            is TagBackupException.WriteFailed -> R.string.backup_write_failed
+            else -> R.string.backup_failed_plain
+        }
+    )
+
+    // every failure below is raised before the database is touched, or rolled back with it
+    private fun restoreErrorMessage(e: Exception): String = str(
+        when (e) {
+            is TagBackupException.NoFolder -> R.string.backup_folder_unreachable
+            is TagBackupException.NotABackup -> R.string.restore_not_a_backup
+            is TagBackupException.UnsupportedVersion -> R.string.restore_newer_version
+            else -> R.string.restore_failed_unchanged
+        }
+    )
 
     /**
      * Toggles biometric authentication on/off
@@ -407,3 +444,22 @@ class SettingsViewModel @Inject constructor(
         }
     }
 }
+
+/** The backup dialog: [savedPin] pre-fills the PIN fields when one is remembered on this device. */
+data class BackupDialogState(val savedPin: String?, val isWorking: Boolean = false)
+
+sealed interface RestoreDialogState {
+    /** Pick a backup and confirm replacing the tags. */
+    data class ChooseBackup(val backups: List<TagBackupEntry>, val isWorking: Boolean = false) : RestoreDialogState
+
+    /** The chosen backup is protected: ask for its PIN. */
+    data class EnterPin(
+        val backup: TagBackupEntry,
+        val isWorking: Boolean = false,
+        val isWrongPin: Boolean = false,
+    ) : RestoreDialogState
+}
+
+/** Digits only, at least the app PIN's minimum, any length above it. */
+fun isValidBackupPin(pin: String): Boolean =
+    pin.length >= PinManager.MIN_PIN_LENGTH && pin.all { it in '0'..'9' }

@@ -51,6 +51,7 @@ import app.keepsake.gallery.ui.component.common.GroupedRow
 import app.keepsake.gallery.ui.component.common.GroupedSection
 import app.keepsake.gallery.ui.component.common.GroupedSectionHeader
 import app.keepsake.gallery.ui.navigation.Screen
+import app.keepsake.gallery.ui.navigation.navigateToSavedSearch
 import app.keepsake.gallery.utils.AppConstants
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -174,6 +175,8 @@ fun MenuScreen(
                     { navigate(Screen.TagManager.route) }, Modifier.weight(1f),
                 )
             }
+
+            SavedSearchesMenuSection(onOpenSavedSearch = { navController.navigateToSavedSearch() })
 
             GroupedSectionHeader(stringResource(R.string.menu_section_maintenance))
             GroupedSection(header = null, footer = stringResource(R.string.menu_maintenance_footer)) {

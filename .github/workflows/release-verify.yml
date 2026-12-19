@@ -1,0 +1,89 @@
+# Checks that a published release is reproducible: rebuilds the APK from the tag without the signing key,
+# copies the signature over from the published APK (apksigcopier, as F-Droid does) and compares the two
+# byte for byte. When they match it adds a line saying so to the GitHub release.
+#
+# Signing and publishing stay on the maintainer's machine (scripts/release.sh): no key or token is in CI.
+# Runs when a v* tag is pushed (release.sh pushes it just before publishing, so the APK is waited for), or by
+# hand for an older tag. Actions are pinned to a commit (the comment names the release).
+name: Verify release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to verify, e.g. v0.3.0"
+        required: true
+
+permissions:
+  contents: write # only to add the verification line to the release notes
+
+concurrency:
+  group: release-verify-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'bluewisp7/keepsake'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the tag
+        run: |
+          echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not a release tag: $TAG"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the Android platform
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" "platforms;android-37.0"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true # a clean build, like F-Droid's
+
+      # No keystore here, so this is the unsigned release APK.
+      - name: Build the release APK from the tag
+        run: ./gradlew assembleRelease --console=plain
+
+      # release.sh publishes a minute or two after pushing the tag; wait up to 30 minutes.
+      - name: Download the published APK
+        run: |
+          apk="keepsake-${TAG#v}.apk"
+          for i in $(seq 1 60); do
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$apk" -D published --clobber && exit 0
+            echo "release $TAG has no $apk yet, waiting ($i/60)"
+            sleep 30
+          done
+          echo "no published $apk for $TAG"; exit 1
+
+      - name: Compare
+        run: |
+          pipx install apksigcopier==1.1.1
+          unsigned="$(ls app/build/outputs/apk/release/*.apk)"
+          published="published/keepsake-${TAG#v}.apk"
+          echo "published sha256: $(sha256sum "$published" | cut -d' ' -f1)"
+          apksigcopier compare "$published" --unsigned "$unsigned"
+          echo "the published APK is the unsigned build from $TAG plus its signature"
+
+      - name: Add the result to the release notes
+        run: |
+          marker="✅ **Reproducible build**"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > notes.md
+          if grep -qF "$marker" notes.md; then echo "already noted"; exit 0; fi
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          printf '\n%s: GitHub Actions rebuilt this APK from the tag without the signing key, and it matches the published APK byte for byte apart from the signature ([check](%s)).\n' "$marker" "$run" >> notes.md
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md

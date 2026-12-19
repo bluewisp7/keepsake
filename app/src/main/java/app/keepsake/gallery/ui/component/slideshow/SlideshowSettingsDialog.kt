@@ -103,12 +103,14 @@ fun SlideshowSettingsDialog(
                         checked = showPhotos,
                         onCheckedChange = { showPhotos = it }
                     )
+                    Spacer(modifier = Modifier.width(AppConstants.SLIDESHOW_SETTINGS_SWITCH_LABEL_GAP))
                     Text(stringResource(R.string.photos))
                     Spacer(modifier = Modifier.width(16.dp))
                     Switch(
                         checked = showVideos,
                         onCheckedChange = { showVideos = it }
                     )
+                    Spacer(modifier = Modifier.width(AppConstants.SLIDESHOW_SETTINGS_SWITCH_LABEL_GAP))
                     Text(stringResource(R.string.videos))
                 }
 

@@ -79,6 +79,9 @@ object AppConstants {
     /** Minimum height of a compact dropdown row (Material3 default is 48dp). */
     val DROPDOWN_ITEM_MIN_HEIGHT = 36.dp
 
+    /** Gap between a switch and the label that follows it in the slideshow settings dialog. */
+    val SLIDESHOW_SETTINGS_SWITCH_LABEL_GAP = 8.dp
+
     /** Gap between the status bar and the slideshow controls overlay. */
     val SLIDESHOW_OVERLAY_TOP_PADDING = 12.dp
 

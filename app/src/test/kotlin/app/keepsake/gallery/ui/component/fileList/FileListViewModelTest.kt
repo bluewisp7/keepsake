@@ -27,8 +27,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** What FileListViewModel adds to the base: persisted view and sort order, queries in that order, scroll-to after tagging. */
+// Robolectric only for android.util.Log, which AppLog.e calls on every error
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileListViewModelTest {
 
@@ -102,5 +108,21 @@ class FileListViewModelTest {
         vm.clearScrollToFileId()
         vm.addTagToSingleFile(file("b"), listOf("beach"))
         assertEquals("b", vm.scrollToFileId.value)
+    }
+
+    @Test fun `a failed tag add shows an error, keeps the selection and does not scroll`() {
+        io.mockk.coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        val vm = viewModel()
+        val files = listOf(file("a"), file("b"))
+        vm.selectAllFiles(files)
+        vm.addTagToSelectedFiles(listOf("trip"))
+        assertEquals(files, vm.selectedFiles.value)
+        org.junit.Assert.assertNotNull(vm.errorMessage.value)
+        org.junit.Assert.assertNull(vm.scrollToFileId.value)
+
+        vm.clearErrorMessage()
+        vm.addTagToSingleFile(file("b"), listOf("beach"))
+        org.junit.Assert.assertNotNull(vm.errorMessage.value)
+        org.junit.Assert.assertNull(vm.scrollToFileId.value)
     }
 }

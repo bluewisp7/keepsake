@@ -537,6 +537,14 @@ class FileRepository @Inject constructor(
         if (!oldFile.exists()) {
             throw FileNotFoundException("File not found")
         }
+        if (newName == oldFile.name) return@withContext
+        // renameTo silently replaces an existing file on Android, which would destroy it. Names
+        // compare ignoring case, as shared storage does; only the file's own name may change case.
+        val isTaken = oldFile.parentFile?.list().orEmpty()
+            .any { it != oldFile.name && it.equals(newName, ignoreCase = true) }
+        if (isTaken || (!newName.equals(oldFile.name, ignoreCase = true) && newFile.exists())) {
+            throw FileNameTakenException(newName)
+        }
 
         if (oldFile.renameTo(newFile)) {
             val newUri = newFile.absolutePath
@@ -692,6 +700,10 @@ class FileRepository @Inject constructor(
         cacheManager.invalidateFileOperation(file, FileOperation.Moved(destinationUri))
     }
 }
+
+/** A rename would land on a name another entry in the folder already has (compared ignoring case). */
+class FileNameTakenException(val fileName: String) :
+    IllegalArgumentException("'$fileName' already exists in this folder")
 
 /**
  * The one place a scanned file becomes a row, shared by rebuild and sync so they cannot drift.

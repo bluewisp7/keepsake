@@ -135,6 +135,61 @@ class FileRepositoryDeleteRenameTest {
         verify(exactly = 0) { thumbnails.deleteThumbnail(any()) }
     }
 
+    @Test fun `renaming onto an existing name is refused and overwrites nothing`() = runBlocking {
+        val a = addFile("a.jpg", "a")
+        addFile("b.jpg", "b")
+        try {
+            repository().renameFile(a, "b.jpg")
+            fail("expected FileNameTakenException")
+        } catch (e: FileNameTakenException) {
+            assertEquals("b.jpg", e.fileName)
+        }
+        assertEquals("a", File(root, "a.jpg").readText())
+        assertEquals("b", File(root, "b.jpg").readText())
+        assertEquals(a, row("a"))
+    }
+
+    @Test fun `a name taken in another case is refused too`() = runBlocking {
+        val a = addFile("a.jpg", "a")
+        addFile("B.JPG", "b")
+        try {
+            repository().renameFile(a, "b.jpg")
+            fail("expected FileNameTakenException")
+        } catch (_: FileNameTakenException) {
+        }
+        assertEquals("b", File(root, "B.JPG").readText())
+        assertEquals(a, row("a"))
+    }
+
+    @Test fun `a folder name is taken too`() = runBlocking {
+        val a = addFile("a.jpg", "a")
+        File(root, "trip").mkdirs()
+        try {
+            repository().renameFile(a, "trip")
+            fail("expected FileNameTakenException")
+        } catch (_: FileNameTakenException) {
+        }
+        assertTrue(File(root, "trip").isDirectory)
+    }
+
+    @Test fun `changing only the case of the file's own name is allowed`() = runBlocking {
+        val a = addFile("a.jpg", "a", tagName = "trip")
+
+        repository().renameFile(a, "A.JPG")
+
+        assertEquals(listOf("A.JPG"), root.list()!!.toList())
+        assertEquals("a", File(root, "A.JPG").readText())
+        assertEquals("A.JPG", row("a")!!.name)
+        assertEquals(setOf("a"), linkedFileIds())
+    }
+
+    @Test fun `renaming to the same name changes nothing`() = runBlocking {
+        val a = addFile("a.jpg", "a")
+        repository().renameFile(a, "a.jpg")
+        assertEquals(a, row("a"))
+        coVerify(exactly = 0) { cache.invalidateFileOperation(any(), any()) }
+    }
+
     @Test fun `renaming a missing file throws and changes nothing`() = runBlocking {
         val a = addFile("a.jpg", "a")
         File(a.uri).delete()

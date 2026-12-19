@@ -95,14 +95,18 @@ class CacheManager @Inject constructor() {
         val lock = fetchLocks.computeIfAbsent(directoryUri) { Mutex() }
 
         return lock.withLock {
-            // Double-check after acquiring lock
-            directoryFilesCache.get(directoryUri) ?: run {
-                val fetchedFiles = fetcher()
-                directoryFilesCache.put(directoryUri, fetchedFiles)
-                emitCacheEvent(CacheEvent.DirectoryFilesUpdated(directoryUri))
-                // Clean up lock
-                fetchLocks.remove(directoryUri)
-                fetchedFiles
+            try {
+                // Double-check after acquiring lock
+                directoryFilesCache.get(directoryUri) ?: run {
+                    val fetchedFiles = fetcher()
+                    directoryFilesCache.put(directoryUri, fetchedFiles)
+                    emitCacheEvent(CacheEvent.DirectoryFilesUpdated(directoryUri))
+                    fetchedFiles
+                }
+            } finally {
+                // also when the fetcher throws, or a failing folder keeps its lock forever; only this
+                // lock, since a caller that came after the removal may already hold a newer one
+                fetchLocks.remove(directoryUri, lock)
             }
         }
     }

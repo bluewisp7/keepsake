@@ -161,8 +161,8 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
     var chromeVisible by remember { mutableStateOf(true) }
     var chromeInteraction by remember { mutableIntStateOf(0) }
     val isVideoActive = settledItem?.isVideo == true && player.currentUri == settledItem.uri
-    val isVideoPaused = isVideoActive && !player.playWhenReady
-    val showChrome = (chromeVisible || isVideoPaused) && !isDragging && !isClosing && isFullyOpen
+    // a tap hides the bars and controls even over a paused video, so a paused frame can be looked at
+    val showChrome = chromeVisible && !isDragging && !isClosing && isFullyOpen
     val seekIndicator = remember { SeekIndicatorState() }
 
     // ---- dialogs ----
@@ -186,7 +186,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
 
     // ---- effects ----
     ViewerDarkSystemBarsEffect()
-    ViewerImmersiveEffect(areBarsVisible = chromeVisible || isVideoPaused || isClosing)
+    ViewerImmersiveEffect(areBarsVisible = chromeVisible || isClosing)
     ViewerKeepScreenOnEffect(isEnabled = isVideoActive && player.playWhenReady)
 
     LaunchedEffect(Unit) {
@@ -391,7 +391,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
             ViewerSeekIndicator(seekIndicator)
             ViewerPlayPauseButton(
                 player = player,
-                visible = (showChrome || isVideoPaused) && !isDragging && !isClosing && isFullyOpen
+                visible = showChrome
             )
         }
 

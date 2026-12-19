@@ -19,7 +19,7 @@
 # on GitHub and adds a line to the GitHub release when it matches the published one.
 #
 # Before running: bump the version (its own commit, see CLAUDE.md), add the fastlane changelog for the new
-# versionCode, and merge to main. The script refuses to go on if any of that is missing.
+# versionCode and the version's section in CHANGELOG.md, and merge to main. The script refuses to go on if any of that is missing.
 set -euo pipefail
 
 GITHUB_REPO="bluewisp7/keepsake"
@@ -56,6 +56,7 @@ GRADLE_VERSION="$(grep -E '^[[:space:]]*versionName[[:space:]]*=' app/build.grad
 [ "$GRADLE_VERSION" = "$VERSION" ] || die "app/build.gradle says versionName $GRADLE_VERSION, not $VERSION (bump it first, as its own commit)"
 CHANGELOG="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
 [ -f "$CHANGELOG" ] || die "missing $CHANGELOG (the release notes start from it)"
+grep -qE "^## $VERSION( |$)" CHANGELOG.md || die "CHANGELOG.md has no '## $VERSION' section (add it with the release notes, before the bump)"
 EXPECTED_FP="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' README.md | sed -n 1p | tr -d ':' | tr 'A-F' 'a-f')"
 [ -n "$EXPECTED_FP" ] || die "no signing certificate fingerprint found in README.md"
 

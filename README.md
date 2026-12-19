@@ -38,6 +38,7 @@ How to check a download, what the first launch asks for and the full permission 
 
 ## More
 
+- [Changelog](CHANGELOG.md)
 - [Building from source](docs/BUILDING.md)
 - [Contributing](CONTRIBUTING.md); please never attach private photos or logs with file names to an issue
 - [Security problems](SECURITY.md)

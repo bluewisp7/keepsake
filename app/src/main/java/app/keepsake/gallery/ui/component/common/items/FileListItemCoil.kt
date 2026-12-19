@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -175,6 +176,41 @@ fun FileListItemCoil(
                 .fillMaxWidth()
                 .padding(top = 8.dp),
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Stand-in for a [FileListItemCoil] row whose page hasn't loaded: the same padding, thumbnail slot
+ * and file-name line, so it is as tall as an untagged row at any font scale, and only the
+ * thumbnail slot is tonal. A full-width tonal block instead turns the whole viewport into one
+ * flat sheet that flips to loaded rows and back on every fast-scroll jump.
+ */
+@Composable
+fun FileListItemPlaceholder() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(150.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+        }
+        // an empty one-line text keeps the file-name line's height
+        Text(
+            text = "",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }

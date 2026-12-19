@@ -376,4 +376,5 @@
     <!-- What's new: one whats_new_<versionCode> per version with user-facing news, kept in step with
          fastlane/metadata/android/en-US/changelogs/<versionCode>.txt; a version without one shows nothing -->
     <string name="whats_new_title">What\'s new in Keepsake %1$s</string>
+    <string name="whats_new_301">• Share photos and videos through the Android share sheet\n• The add-tag dialog shows the tags a file already has\n• Slideshows of large selections start reliably and load the next photos ahead\n• Pausing the slideshow also pauses the video\n• A loading ring shows when fast scrolling lands on rows still loading\n• Messages no longer hide behind the bottom bar</string>
 </resources>

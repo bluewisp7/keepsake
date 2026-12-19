@@ -1,0 +1,144 @@
+package app.keepsake.gallery.ui.component.tags.tagger
+
+import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.database.entity.FileWithTags
+import app.keepsake.gallery.data.repository.DirectoryRepository
+import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.testing.FakePreferencesDataStore
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** What TaggerViewModel adds to the base: the filtered rotation, stepping through it, and reloads after grid actions. */
+// Robolectric only for android.util.Log, which the view model calls on failures
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@OptIn(ExperimentalCoroutinesApi::class)
+class TaggerViewModelTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val fileRepository = mockk<FileRepository>(relaxed = true)
+    private val tagRepository = mockk<TagRepository>(relaxed = true)
+
+    private fun file(name: String) = FileEntity("id-$name", "/r/$name", name, "", "/r", name, 1, 1, 1)
+
+    private val photo1 = file("a.jpg")
+    private val video = file("b.mp4")
+    private val photo2 = file("c.png")
+    private val notes = file("d.txt")
+
+    @Before fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        every { tagRepository.getVisibleTagsWithFiles() } returns flowOf(emptyList())
+        coEvery { fileRepository.getAllFilesExcludingHidden() } returns listOf(photo1, video, photo2, notes)
+        coEvery { fileRepository.getFileWithTagsById(any()) } answers {
+            val id = firstArg<String>()
+            listOf(photo1, video, photo2, notes).firstOrNull { it.fileId == id }?.let { FileWithTags(it, emptyList()) }
+        }
+    }
+
+    @After fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel() = TaggerViewModel(
+        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository, mockk(relaxed = true), FakePreferencesDataStore(), dispatcher
+    )
+
+    private fun TaggerViewModel.currentName() = currentFile.value?.file?.name
+
+    @Test fun `the rotation holds photos and videos only and starts at the first`() {
+        val vm = viewModel()
+        assertEquals(listOf(photo1, video, photo2), vm.files.value)
+        assertEquals("a.jpg", vm.currentName())
+    }
+
+    @Test fun `next and previous wrap around`() {
+        val vm = viewModel()
+        vm.previousFile()
+        assertEquals("c.png", vm.currentName())
+        vm.nextFile()
+        assertEquals("a.jpg", vm.currentName())
+        vm.nextFile()
+        assertEquals("b.mp4", vm.currentName())
+    }
+
+    @Test fun `opening a file from the grid keeps next in step`() {
+        val vm = viewModel()
+        vm.openFile(video.fileId)
+        assertEquals("b.mp4", vm.currentName())
+        vm.nextFile()
+        assertEquals("c.png", vm.currentName())
+        vm.openFile("not-in-rotation")
+        assertEquals("c.png", vm.currentName())
+    }
+
+    @Test fun `the photo and video filters narrow the rotation`() {
+        val vm = viewModel()
+        vm.updateFilters(showPhotos = false, showVideos = true)
+        assertEquals(listOf(video), vm.files.value)
+        vm.updateFilters(showPhotos = true, showVideos = false)
+        assertEquals(listOf(photo1, photo2), vm.files.value)
+    }
+
+    @Test fun `only untagged reads untagged files and ignores the wanted tags`() {
+        coEvery { fileRepository.getAllUntaggedFiles() } returns listOf(photo2)
+        val vm = viewModel()
+        vm.updateFilters(showPhotos = true, showVideos = true, onlyUntagged = true, filterTagNames = listOf("trip"))
+        assertEquals(listOf(photo2), vm.files.value)
+        coVerify(exactly = 0) { tagRepository.searchFilesByTags(any(), any(), any()) }
+    }
+
+    @Test fun `wanted tags keep files carrying any of them`() {
+        coEvery { tagRepository.searchFilesByTags(listOf("trip", "beach"), any(), false) } returns listOf(video, notes)
+        val vm = viewModel()
+        vm.updateFilters(showPhotos = true, showVideos = true, filterTagNames = listOf("trip", "beach"))
+        assertEquals(listOf(video), vm.files.value)
+    }
+
+    @Test fun `an empty rotation shows no file`() {
+        coEvery { fileRepository.getAllFilesExcludingHidden() } returns listOf(notes)
+        val vm = viewModel()
+        assertEquals(emptyList<FileEntity>(), vm.files.value)
+        assertNull(vm.currentFile.value)
+    }
+
+    @Test fun `deleting the current file drops it and shows the next`() {
+        val vm = viewModel()
+        vm.deleteCurrentFile()
+        coVerify { fileRepository.deleteFile(photo1) }
+        assertEquals(listOf(video, photo2), vm.files.value)
+        assertEquals("b.mp4", vm.currentName())
+    }
+
+    @Test fun `tagging the current file shows its updated tags`() {
+        val vm = viewModel()
+        vm.addTagsToCurrentFile(listOf("trip"))
+        coVerify { tagRepository.addTagToFile(photo1.fileId, "trip") }
+        coVerify(atLeast = 2) { fileRepository.getFileWithTagsById(photo1.fileId) }
+    }
+
+    @Test fun `a grid tag action reloads the rotation so filters apply again`() {
+        val vm = viewModel()
+        coVerify(exactly = 1) { fileRepository.getAllFilesExcludingHidden() }
+        vm.selectAllFiles(listOf(photo1))
+        vm.addTagToSelectedFiles(listOf("trip"))
+        coVerify(exactly = 2) { fileRepository.getAllFilesExcludingHidden() }
+    }
+}

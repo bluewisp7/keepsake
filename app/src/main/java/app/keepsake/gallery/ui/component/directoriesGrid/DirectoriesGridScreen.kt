@@ -37,6 +37,7 @@ import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
+import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import app.keepsake.gallery.ui.component.common.dialogs.LoadingDialog
 import app.keepsake.gallery.ui.component.common.dialogs.RenameFileDialog
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
@@ -289,6 +290,7 @@ fun DirectoriesGridScreen(
             }
         )
     }
+    MoveConflictDialogHost(directoriesGridViewModel)
 
     // Add Tag Dialog
     if (showAddTagDialog) {

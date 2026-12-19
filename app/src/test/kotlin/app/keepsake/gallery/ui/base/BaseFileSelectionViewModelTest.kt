@@ -1,0 +1,374 @@
+package app.keepsake.gallery.ui.base
+
+import app.keepsake.gallery.data.database.entity.DirectoryEntity
+import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.database.entity.FileWithTags
+import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.data.repository.DirectoryRepository
+import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.data.repository.move.ConflictChoice
+import app.keepsake.gallery.data.repository.move.DestinationEntry
+import app.keepsake.gallery.data.repository.move.MoveStep
+import app.keepsake.gallery.utils.AppStrings
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+// Robolectric only for android.util.Log, which AppLog.e calls on every error
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@OptIn(ExperimentalCoroutinesApi::class)
+class BaseFileSelectionViewModelTest {
+
+    // unconfined: every launch and the "IO" part run to completion before the call returns
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val fileRepository = mockk<FileRepository>(relaxed = true)
+    private val directoryRepository = mockk<DirectoryRepository>(relaxed = true)
+    private val tagRepository = mockk<TagRepository>(relaxed = true)
+    private val appStrings = mockk<AppStrings>()
+    private lateinit var viewModel: TestViewModel
+
+    private class TestViewModel(
+        fileRepository: FileRepository,
+        directoryRepository: DirectoryRepository,
+        tagRepository: TagRepository,
+        appStrings: AppStrings,
+        ioDispatcher: kotlinx.coroutines.CoroutineDispatcher
+    ) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
+        var fileOperations = 0
+        var dirOperations = 0
+        var tagOperations = 0
+        override fun onAfterFileOperation() { fileOperations++ }
+        override fun onAfterDirOperation() { dirOperations++ }
+        override fun onAfterTagOperation() { tagOperations++ }
+    }
+
+    private val dest = "/r/dest"
+
+    private fun file(name: String, parent: String = "/r/src", id: String = "id-$parent/$name") = FileEntity(
+        fileId = id, uri = "$parent/$name", name = name, mimeType = "image/jpeg", parentUri = parent,
+        relativePath = "$parent/$name".removePrefix("/r/"), createdTime = 1, modifiedTime = 1, size = 1
+    )
+
+    private fun folder(name: String, parent: String = "/r/src") = DirectoryEntity("$parent/$name", name, parent, 1, 1, 0)
+
+    @Before fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        every { appStrings.get(any(), *anyVararg()) } answers { "string-${firstArg<Int>()}" }
+        coEvery { directoryRepository.getDestinationEntries(any()) } returns emptyList()
+        viewModel = TestViewModel(fileRepository, directoryRepository, tagRepository, appStrings, dispatcher)
+    }
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    // ====== selection ======
+
+    @Test fun `toggling selects once and deselects`() {
+        val a = file("a.jpg")
+        viewModel.toggleFileSelection(a, true)
+        viewModel.toggleFileSelection(a, true)
+        assertEquals(listOf(a), viewModel.selectedFiles.value)
+        viewModel.toggleFileSelection(a, false)
+        assertEquals(emptyList<FileEntity>(), viewModel.selectedFiles.value)
+    }
+
+    @Test fun `select all replaces the selection and clear empties files and folders`() {
+        val files = listOf(file("a.jpg"), file("b.jpg"))
+        viewModel.toggleFileSelection(file("c.jpg"), true)
+        viewModel.selectAllFiles(files)
+        assertEquals(files, viewModel.selectedFiles.value)
+        viewModel.toggleDirectorySelection(folder("x"), true)
+        viewModel.clearSelection()
+        assertEquals(emptyList<FileEntity>(), viewModel.selectedFiles.value)
+        assertEquals(emptyList<DirectoryEntity>(), viewModel.selectedDirectories.value)
+    }
+
+    @Test fun `a range from an unselected anchor selects, from a selected anchor deselects`() {
+        val (a, b, c) = listOf(file("a.jpg"), file("b.jpg"), file("c.jpg"))
+        viewModel.startRangeSelection(a)
+        viewModel.updateRangeSelection(listOf(a, b, c))
+        viewModel.endRangeSelection()
+        assertEquals(setOf(a, b, c), viewModel.selectedFiles.value.toSet())
+
+        viewModel.startRangeSelection(b)
+        viewModel.updateRangeSelection(listOf(b, c))
+        viewModel.endRangeSelection()
+        assertEquals(listOf(a), viewModel.selectedFiles.value)
+
+        // after the gesture ended an update changes nothing
+        viewModel.updateRangeSelection(listOf(a, b, c))
+        assertEquals(listOf(a), viewModel.selectedFiles.value)
+    }
+
+    // ====== tags ======
+
+    @Test fun `adding tags to the selection tags every file, clears and reloads`() {
+        val files = listOf(file("a.jpg"), file("b.jpg"))
+        viewModel.selectAllFiles(files)
+        viewModel.addTagToSelectedFiles(listOf("trip", "beach"))
+        files.forEach { f ->
+            coVerify { tagRepository.addTagToFile(f.fileId, "trip") }
+            coVerify { tagRepository.addTagToFile(f.fileId, "beach") }
+        }
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals(1, viewModel.tagOperations)
+        assertNull(viewModel.errorMessage.value)
+    }
+
+    @Test fun `a failed tag add keeps the selection and shows an error`() {
+        val files = listOf(file("a.jpg"))
+        coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        viewModel.selectAllFiles(files)
+        viewModel.addTagToSelectedFiles(listOf("trip"))
+        assertEquals(files, viewModel.selectedFiles.value)
+        assertEquals(0, viewModel.tagOperations)
+        assertNotNull(viewModel.errorMessage.value)
+        viewModel.clearErrorMessage()
+        assertNull(viewModel.errorMessage.value)
+    }
+
+    @Test fun `removing a tag from the selection removes it from each file`() {
+        val files = listOf(file("a.jpg"), file("b.jpg"))
+        val tag = TagEntity(tagId = 7, tagName = "trip")
+        viewModel.selectAllFiles(files)
+        viewModel.removeTagFromSelectedFiles(tag)
+        files.forEach { coVerify { tagRepository.removeTagFromFile(it.fileId, 7) } }
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals(1, viewModel.tagOperations)
+    }
+
+    @Test fun `tags of the selection are distinct and sorted by name`() = kotlinx.coroutines.test.runTest(dispatcher) {
+        val a = file("a.jpg")
+        val b = file("b.jpg")
+        val trip = TagEntity(tagId = 1, tagName = "trip")
+        val beach = TagEntity(tagId = 2, tagName = "beach")
+        coEvery { tagRepository.getFileWithTagsById(a.fileId) } returns FileWithTags(a, listOf(trip, beach))
+        coEvery { tagRepository.getFileWithTagsById(b.fileId) } returns FileWithTags(b, listOf(trip))
+        viewModel.selectAllFiles(listOf(a, b))
+        assertEquals(listOf(beach, trip), viewModel.tagsOfSelectedFiles())
+    }
+
+    // ====== delete ======
+
+    @Test fun `delete clears the selection and reloads`() {
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.deleteSelectedFiles()
+        coVerify { fileRepository.deleteFiles(listOf(file("a.jpg"))) }
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals(1, viewModel.fileOperations)
+    }
+
+    @Test fun `a failed delete shows the error and still reloads`() {
+        coEvery { fileRepository.deleteFiles(any()) } throws Exception("Failed to delete 1 file(s): a.jpg")
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.deleteSelectedFiles()
+        assertEquals("Failed to delete 1 file(s): a.jpg", viewModel.errorMessage.value)
+        assertEquals(1, viewModel.fileOperations)
+    }
+
+    @Test fun `deleting folders reports each failure and forgets the deleted ones`() {
+        val ok = folder("ok")
+        val bad = folder("bad")
+        viewModel.setDirectoryExpanded(ok.uri, true)
+        coEvery { directoryRepository.deleteDirectory(bad) } throws Exception("busy")
+        viewModel.toggleDirectorySelection(ok, true)
+        viewModel.toggleDirectorySelection(bad, true)
+        viewModel.deleteSelectedDirectories()
+        assertEquals("bad: busy", viewModel.errorMessage.value)
+        assertFalse(viewModel.expandedStateMap.containsKey(ok.uri))
+        assertEquals(1, viewModel.dirOperations)
+        assertTrue(viewModel.selectedDirectories.value.isEmpty())
+    }
+
+    // ====== move ======
+
+    private fun capturedMoves(): List<Pair<FileEntity, MoveStep>> {
+        val planned = slot<List<Pair<FileEntity, MoveStep>>>()
+        coVerify { fileRepository.moveFiles(capture(planned), dest) }
+        return planned.captured
+    }
+
+    @Test fun `a move without clashes asks nothing and moves every file`() {
+        val files = listOf(file("a.jpg"), file("b.jpg"))
+        viewModel.selectAllFiles(files)
+        viewModel.moveSelectedFiles(dest)
+        assertNull(viewModel.moveConflict.value)
+        assertEquals(files.map { it to MoveStep.Move(it.uri, it.name) }, capturedMoves())
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals(true, viewModel.expandedStateMap[dest])
+        assertEquals(1, viewModel.fileOperations)
+    }
+
+    @Test fun `a clash is asked first and keep both moves under the free name`() {
+        val a = file("a.jpg")
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("a.jpg", false))
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.moveSelectedFiles(dest)
+
+        val prompt = viewModel.moveConflict.value!!
+        assertEquals("a.jpg", prompt.clash.existingName)
+        assertEquals("dest", prompt.destinationName)
+        coVerify(exactly = 0) { fileRepository.moveFiles(any(), any()) }
+
+        viewModel.resolveMoveConflict(ConflictChoice.KEEP_BOTH, applyToAll = false)
+        assertNull(viewModel.moveConflict.value)
+        assertEquals(listOf(a to MoveStep.Move(a.uri, "a (1).jpg")), capturedMoves())
+    }
+
+    @Test fun `the replace question carries the tags that would be lost`() {
+        val a = file("a.jpg")
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("a.jpg", false))
+        coEvery { fileRepository.countTagsLostByReplacing(a, dest, "a.jpg") } returns 3
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.moveSelectedFiles(dest)
+        assertEquals(3, viewModel.moveConflict.value!!.tagsLostByReplacing)
+        viewModel.resolveMoveConflict(ConflictChoice.REPLACE, applyToAll = false)
+        assertEquals(listOf(a to MoveStep.Replace(a.uri, "a.jpg")), capturedMoves())
+    }
+
+    @Test fun `cancel moves nothing and keeps the selection`() {
+        val a = file("a.jpg")
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("a.jpg", false))
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.moveSelectedFiles(dest)
+        viewModel.cancelMove()
+        assertNull(viewModel.moveConflict.value)
+        coVerify(exactly = 0) { fileRepository.moveFiles(any(), any()) }
+        assertEquals(listOf(a), viewModel.selectedFiles.value)
+        // a late answer after cancelling does nothing
+        viewModel.resolveMoveConflict(ConflictChoice.KEEP_BOTH, applyToAll = false)
+        coVerify(exactly = 0) { fileRepository.moveFiles(any(), any()) }
+    }
+
+    @Test fun `apply to all answers the remaining clashes`() {
+        val files = listOf(file("a.jpg"), file("b.jpg"), file("c.jpg"))
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns
+            listOf(DestinationEntry("a.jpg", false), DestinationEntry("b.jpg", false))
+        viewModel.selectAllFiles(files)
+        viewModel.moveSelectedFiles(dest)
+        assertEquals(2, viewModel.moveConflict.value!!.clashesLeft)
+        viewModel.resolveMoveConflict(ConflictChoice.SKIP, applyToAll = true)
+        assertNull(viewModel.moveConflict.value)
+        assertEquals(
+            listOf(
+                files[0] to MoveStep.Skip(files[0].uri),
+                files[1] to MoveStep.Skip(files[1].uri),
+                files[2] to MoveStep.Move(files[2].uri, "c.jpg")
+            ),
+            capturedMoves()
+        )
+    }
+
+    @Test fun `an unreadable destination shows an error and moves nothing`() {
+        coEvery { directoryRepository.getDestinationEntries(dest) } throws java.io.FileNotFoundException("Destination folder not found")
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.moveSelectedFiles(dest)
+        assertEquals("Destination folder not found", viewModel.errorMessage.value)
+        coVerify(exactly = 0) { fileRepository.moveFiles(any(), any()) }
+    }
+
+    @Test fun `a failed move shows the error and still reloads`() {
+        coEvery { fileRepository.moveFiles(any(), any()) } throws Exception("Failed to move 1 file(s): a.jpg")
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.moveSelectedFiles(dest)
+        assertEquals("Failed to move 1 file(s): a.jpg", viewModel.errorMessage.value)
+        assertEquals(1, viewModel.fileOperations)
+    }
+
+    @Test fun `folders move under their keep-both name and open folders follow them`() {
+        val trip = folder("trip")
+        val inner = "${trip.uri}/day1"
+        viewModel.setDirectoryExpanded(trip.uri, true)
+        viewModel.setDirectoryExpanded(inner, true)
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("trip", true))
+        viewModel.toggleDirectorySelection(trip, true)
+        viewModel.moveSelectedDirectories(dest)
+
+        val prompt = viewModel.moveConflict.value!!
+        assertFalse(prompt.clash.allowsReplace)
+        viewModel.resolveMoveConflict(ConflictChoice.KEEP_BOTH, applyToAll = false)
+
+        coVerify { directoryRepository.moveDirectory(trip, dest, "trip (1)") }
+        assertEquals(true, viewModel.expandedStateMap["$dest/trip (1)"])
+        assertEquals(true, viewModel.expandedStateMap["$dest/trip (1)/day1"])
+        assertFalse(viewModel.expandedStateMap.containsKey(trip.uri))
+        assertEquals(1, viewModel.dirOperations)
+    }
+
+    @Test fun `a skipped folder is not moved`() {
+        val trip = folder("trip")
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("trip", true))
+        viewModel.toggleDirectorySelection(trip, true)
+        viewModel.moveSelectedDirectories(dest)
+        viewModel.resolveMoveConflict(ConflictChoice.SKIP, applyToAll = false)
+        coVerify(exactly = 0) { directoryRepository.moveDirectory(any(), any(), any()) }
+        assertEquals(1, viewModel.dirOperations)
+    }
+
+    @Test fun `a refused folder move is reported by name`() {
+        val trip = folder("trip")
+        coEvery { directoryRepository.moveDirectory(trip, dest, "trip") } throws IllegalArgumentException("Cannot move 'trip' into itself")
+        viewModel.toggleDirectorySelection(trip, true)
+        viewModel.moveSelectedDirectories(dest)
+        assertEquals("trip: Cannot move 'trip' into itself", viewModel.errorMessage.value)
+    }
+
+    // ====== rename ======
+
+    @Test fun `renaming a folder onto a taken name is refused`() {
+        val trip = folder("trip")
+        coEvery { fileRepository.isFileNameExists("home", "/r/src") } returns true
+        viewModel.renameDirectoryWithChecks(trip, "home")
+        assertNotNull(viewModel.errorMessage.value)
+        coVerify(exactly = 0) { directoryRepository.renameDirectory(any(), any()) }
+        assertEquals(0, viewModel.dirOperations)
+    }
+
+    @Test fun `renaming a folder keeps it open at its new uri`() {
+        val trip = folder("trip")
+        viewModel.setDirectoryExpanded(trip.uri, true)
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns false
+        viewModel.renameDirectoryWithChecks(trip, "holiday")
+        coVerify { directoryRepository.renameDirectory(trip.uri, "holiday") }
+        assertEquals(true, viewModel.expandedStateMap["/r/src/holiday"])
+        assertEquals(1, viewModel.dirOperations)
+    }
+
+    @Test fun `a single file rename with a free name renames to it`() {
+        val a = file("a.jpg")
+        coEvery { fileRepository.isFileNameExists("b.jpg", a.parentUri) } returns false
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.renameFilesWithChecks("b.jpg")
+        coVerify { fileRepository.renameFile(a, "b.jpg") }
+        assertEquals(1, viewModel.fileOperations)
+    }
+
+    @Test fun `a failed rename shows the error`() {
+        val a = file("a.jpg")
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns false
+        coEvery { fileRepository.renameFile(any(), any()) } throws Exception("File rename failed")
+        viewModel.selectAllFiles(listOf(a))
+        viewModel.renameFilesWithChecks("b.jpg")
+        assertEquals("File rename failed", viewModel.errorMessage.value)
+        assertEquals(0, viewModel.fileOperations)
+    }
+}

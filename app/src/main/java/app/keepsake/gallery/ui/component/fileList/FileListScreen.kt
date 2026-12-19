@@ -44,6 +44,7 @@ import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
+import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
@@ -301,6 +302,7 @@ fun FileListScreen(
             }
         )
     }
+    MoveConflictDialogHost(fileListViewModel)
 
     bulkRemovableTags?.let { tags ->
         RemoveTagDialog(

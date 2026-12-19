@@ -13,9 +13,17 @@ import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.data.repository.move.ConflictChoice
+import app.keepsake.gallery.data.repository.move.DestinationEntry
+import app.keepsake.gallery.data.repository.move.MoveCandidate
+import app.keepsake.gallery.data.repository.move.MoveConflictPlanner
+import app.keepsake.gallery.data.repository.move.MovePlan
+import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,7 +49,8 @@ abstract class BaseFileSelectionViewModel(
     protected val directoryRepository: DirectoryRepository,
     protected val tagRepository: TagRepository,
     private val appStrings: AppStrings,
-) : BaseViewModel() {
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : BaseViewModel(ioDispatcher) {
 
     // ====== File selection ======
 
@@ -320,18 +329,17 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
+    /**
+     * Moves the selected files into [destinationUri]. A name already taken there is asked about
+     * first through [moveConflict] (keep both, replace, skip, or cancel the whole move); nothing
+     * moves until every clash has an answer.
+     */
     open fun moveSelectedFiles(destinationUri: String) {
-        launchDataLoad(
-            execution = { fileRepository.moveFiles(selectedFiles.value, destinationUri) },
-            onSuccess = {
-                clearSelection()
-                _expandedStateMap[destinationUri] = true // show where the files went
-                onAfterFileOperation()
-            },
-            onFailure = { e ->
-                emitError(e.message ?: appStrings.get(R.string.error_move))
-                onAfterFileOperation() // some files may have been moved before the failure
-            }
+        val files = selectedFiles.value
+        startMove(
+            destinationUri,
+            files.map { MoveCandidate(it.uri, it.name, it.parentUri, isDirectory = false) },
+            files = files.associateBy { it.uri }
         )
     }
 
@@ -353,17 +361,133 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
+    /** Moves the selected folders into [destinationUri], asking about name clashes like [moveSelectedFiles]. */
     fun moveSelectedDirectories(destinationUri: String) {
         val directories = _selectedDirectories.value
+        startMove(
+            destinationUri,
+            directories.map { MoveCandidate(it.uri, File(it.uri).name, it.parentUri, isDirectory = true) },
+            directories = directories.associateBy { it.uri }
+        )
+    }
+
+    // ====== Move name clashes ======
+
+    private val _moveConflict = MutableStateFlow<MoveConflictPrompt?>(null)
+
+    /** The clash the user is asked about now, or null. Answer with [resolveMoveConflict] or [cancelMove]. */
+    val moveConflict: StateFlow<MoveConflictPrompt?> = _moveConflict.asStateFlow()
+
+    private var pendingMove: PendingMove? = null
+
+    private class PendingMove(
+        val destinationUri: String,
+        val candidates: List<MoveCandidate>,
+        val destination: List<DestinationEntry>,
+        val files: Map<String, FileEntity>,
+        val directories: Map<String, DirectoryEntity>
+    ) {
+        val decisions = mutableMapOf<String, ConflictChoice>()
+        var defaultChoice: ConflictChoice? = null
+    }
+
+    private fun startMove(
+        destinationUri: String,
+        candidates: List<MoveCandidate>,
+        files: Map<String, FileEntity> = emptyMap(),
+        directories: Map<String, DirectoryEntity> = emptyMap()
+    ) {
+        if (candidates.isEmpty()) return
+        launchDataLoad(
+            execution = { directoryRepository.getDestinationEntries(destinationUri) },
+            onSuccess = { destination ->
+                pendingMove = PendingMove(destinationUri, candidates, destination, files, directories)
+                continueMove()
+            },
+            onFailure = { e ->
+                emitError(e.message ?: appStrings.get(if (files.isEmpty()) R.string.error_move_folders else R.string.error_move))
+            }
+        )
+    }
+
+    /** Answers the current clash; with [applyToAll] the same answer goes to every later clash that allows it. */
+    fun resolveMoveConflict(choice: ConflictChoice, applyToAll: Boolean) {
+        val move = pendingMove ?: return
+        val prompt = _moveConflict.value ?: return
+        move.decisions[prompt.clash.candidate.key] = choice
+        if (applyToAll) move.defaultChoice = choice
+        _moveConflict.value = null
+        continueMove()
+    }
+
+    /** Cancels the whole move. It is asked before anything moved, so nothing has changed. */
+    fun cancelMove() {
+        pendingMove = null
+        _moveConflict.value = null
+    }
+
+    private fun continueMove() {
+        val move = pendingMove ?: return
+        val plan = MoveConflictPlanner.plan(
+            move.candidates, File(move.destinationUri).absolutePath, move.destination, move.decisions, move.defaultChoice
+        )
+        when (plan) {
+            is MovePlan.NeedsDecision -> viewModelScope.launch {
+                val clash = plan.clash
+                val incoming = move.files[clash.candidate.key]
+                val tagsLost = if (clash.allowsReplace && incoming != null) {
+                    runCatching {
+                        fileRepository.countTagsLostByReplacing(incoming, move.destinationUri, clash.existingName)
+                    }.getOrDefault(0)
+                } else 0
+                if (pendingMove !== move) return@launch
+                _moveConflict.value = MoveConflictPrompt(
+                    clash = clash,
+                    destinationName = File(move.destinationUri).name,
+                    clashesLeft = plan.clashesLeft,
+                    replaceableLeft = plan.replaceableLeft,
+                    tagsLostByReplacing = tagsLost
+                )
+            }
+            is MovePlan.Ready -> {
+                pendingMove = null
+                if (move.files.isNotEmpty()) executeFileMove(move, plan.steps)
+                else executeDirectoryMove(move, plan.steps)
+            }
+        }
+    }
+
+    private fun executeFileMove(move: PendingMove, steps: List<MoveStep>) {
+        val planned = steps.mapNotNull { step -> move.files[step.key]?.let { it to step } }
+        launchDataLoad(
+            execution = { fileRepository.moveFiles(planned, move.destinationUri) },
+            onSuccess = {
+                clearSelection()
+                _expandedStateMap[move.destinationUri] = true // show where the files went
+                onAfterFileOperation()
+            },
+            onFailure = { e ->
+                emitError(e.message ?: appStrings.get(R.string.error_move))
+                onAfterFileOperation() // some files may have been moved before the failure
+            }
+        )
+    }
+
+    private fun executeDirectoryMove(move: PendingMove, steps: List<MoveStep>) {
+        val targetNames = steps.filterIsInstance<MoveStep.Move>().associate { it.key to it.targetName }
+        // skipped folders, and folders already in the destination, are left out
+        val directories = move.directories.values.filter { it.uri in targetNames }
         launchDataLoad(
             execution = {
-                runForEachDirectory(directories) { directoryRepository.moveDirectory(it, destinationUri) }
+                runForEachDirectory(directories) {
+                    directoryRepository.moveDirectory(it, move.destinationUri, targetNames.getValue(it.uri))
+                }
             },
             onSuccess = { result ->
                 result.succeeded.forEach {
-                    remapExpandedDirectories(it.uri, File(destinationUri, it.name).absolutePath)
+                    remapExpandedDirectories(it.uri, File(move.destinationUri, targetNames.getValue(it.uri)).absolutePath)
                 }
-                _expandedStateMap[destinationUri] = true // show where the folders went
+                _expandedStateMap[move.destinationUri] = true // show where the folders went
                 finishDirectoryOperation(result)
             },
             onFailure = { e -> emitError(e.message ?: appStrings.get(R.string.error_move_folders)) }

@@ -4,6 +4,9 @@
 <resources>
     <!-- home -->
     <string name="help_title">Help</string>
+    <string name="help_settings_row">Help and tips</string>
+    <string name="help_settings_row_desc">How tags, the library and the lock work</string>
+    <string name="settings_section_about">About</string>
     <string name="help_intro">Short guides to the parts of Keepsake that are easy to miss.</string>
     <string name="help_search_hint">Search help</string>
     <string name="help_search_clear">Clear search</string>

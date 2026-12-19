@@ -44,7 +44,6 @@ fun BackupSection(
 
     GroupedSection(
         header = stringResource(R.string.settings_section_library),
-        footer = stringResource(R.string.settings_library_footer),
     ) {
         // Select backup directory
         GroupedRow(

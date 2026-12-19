@@ -49,10 +49,8 @@ fun SecuritySection(
     lockTimeout: LockTimeout,
     onLockTimeoutChange: (LockTimeout) -> Unit,
 ) {
-    // the lock timeout row (and its sentence) only exists while an unlock method is on;
-    // the privacy screen explains itself in its own row
-    val footer = if (isBiometricEnabled || isPinEnabled) stringResource(R.string.settings_lock_timeout_footer) else null
-    GroupedSection(header = stringResource(R.string.settings_section_security), footer = footer) {
+    // no footer notes in Settings (the maintainer's call): the rows explain themselves, and Help has the details
+    GroupedSection(header = stringResource(R.string.settings_section_security)) {
         GroupedRow(
             title = stringResource(R.string.biometric_unlock),
             supportingText = stringResource(R.string.biometric_unlock_desc),

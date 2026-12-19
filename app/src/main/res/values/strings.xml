@@ -295,8 +295,6 @@
     <string name="scan_folder_path_failed">The scan folder\'s location could not be read. Choose it again in Settings.</string>
     <!-- section footers -->
     <string name="menu_maintenance_footer">Scan for changes picks up added, moved or removed files and changes nothing else. Rebuild library reads the whole folder again; use it when the library looks wrong.</string>
-    <string name="settings_library_footer">A tag backup holds your tags, their groups and which files carry them, not the files themselves. Choose the backup folder first. A backup PIN protects the backup file only, not the library or the folder.</string>
-    <string name="settings_lock_timeout_footer">Lock timeout is how long Keepsake can stay in the background before it asks to unlock again.</string>
     <string name="secure_screen_desc">Hides the app in recents, blocks screenshots</string>
     <!-- empty states -->
     <string name="library_empty_title">No photos or videos yet</string>

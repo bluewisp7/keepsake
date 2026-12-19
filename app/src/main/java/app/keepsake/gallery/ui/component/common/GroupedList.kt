@@ -98,10 +98,19 @@ fun GroupedDivider() {
     )
 }
 
+private val GROUPED_ROW_PROGRESS_GAP = 6.dp
+// gap plus the progress bar's own 4dp height
+private val GROUPED_ROW_PROGRESS_SLOT = GROUPED_ROW_PROGRESS_GAP + 4.dp
+
 /**
  * One row of a [GroupedSection]: tonal icon badge, [title], optional [supportingText], optional
  * [progress] (a fraction, or negative for an indeterminate bar) and a [trailing] slot filled with
  * [GroupedSwitch], [GroupedValue] or [GroupedChevron].
+ *
+ * A row whose text or progress changes while it is on screen (the Menu's scan row) passes
+ * [supportingLines] (the supporting text always takes exactly that many lines, the title one) and
+ * [reserveProgressSpace] (the bar's slot is kept while there is no progress), so the row and the
+ * card around it keep their size.
  */
 @Composable
 fun GroupedRow(
@@ -113,6 +122,8 @@ fun GroupedRow(
     enabled: Boolean = true,
     progress: Float? = null,
     trailing: @Composable (() -> Unit)? = null,
+    supportingLines: Int? = null,
+    reserveProgressSpace: Boolean = false,
 ) {
     Surface(onClick = onClick, enabled = enabled, color = Color.Transparent, modifier = modifier) {
         Row(
@@ -136,16 +147,28 @@ fun GroupedRow(
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (supportingLines != null) 1 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (supportingText != null) {
                     Text(
                         supportingText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        minLines = supportingLines ?: 1,
+                        maxLines = supportingLines ?: Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (progress != null) {
-                    Spacer(Modifier.height(6.dp))
+                if (progress == null && reserveProgressSpace) {
+                    // the bar's slot stays, so the row keeps its height when progress starts and stops
+                    Spacer(Modifier.height(GROUPED_ROW_PROGRESS_SLOT))
+                } else if (progress != null) {
+                    Spacer(Modifier.height(GROUPED_ROW_PROGRESS_GAP))
                     if (progress >= 0f) {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     } else {

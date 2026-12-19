@@ -171,6 +171,9 @@ fun MenuScreen(
                     enabled = !isSyncing && !isRebuilding,
                     progress = if (!isSyncing) null else if (syncTotal > 0) syncProgress / 100f else -1f,
                     trailing = { GroupedChevron() },
+                    // room for the longest step line and the bar, so the card does not jump while scanning
+                    supportingLines = 2,
+                    reserveProgressSpace = true,
                 )
                 GroupedDivider()
                 GroupedRow(

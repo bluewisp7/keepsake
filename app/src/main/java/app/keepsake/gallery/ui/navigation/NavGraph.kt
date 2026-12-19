@@ -23,6 +23,8 @@ import app.keepsake.gallery.ui.component.databaseReBuilding.ScreenFileLoading
 import app.keepsake.gallery.ui.component.directoriesGrid.DirectoriesGridScreen
 import app.keepsake.gallery.ui.component.directoriesTree.DirectoriesScreen
 import app.keepsake.gallery.ui.component.fileList.FileListScreen
+import app.keepsake.gallery.ui.component.help.HelpScreen
+import app.keepsake.gallery.ui.component.help.HelpTopicScreen
 import app.keepsake.gallery.ui.component.menu.LIBRARY_REBUILT_KEY
 import app.keepsake.gallery.ui.component.menu.MenuScreen
 import app.keepsake.gallery.ui.component.settings.SettingsScreen
@@ -66,6 +68,10 @@ sealed class Screen(val route: String) {
     object DirectoriesGrid : Screen("directories_grid")
     object Tagger : Screen("tagger")
     object TagManager : Screen("screen_tag_manager")
+    object Help : Screen("help")
+    object HelpTopic : Screen("help/{topicId}") {
+        fun createRoute(topicId: String): String = "help/${Uri.encode(topicId)}"
+    }
 }
 
 /**
@@ -166,6 +172,23 @@ fun NavGraph(
         }
         composable(Screen.TagManager.route) {
             TagManagerScreen(navController = navController)
+        }
+        composable(Screen.Help.route) {
+            HelpScreen(
+                onBack = { navController.popBackStack() },
+                onTopicClick = { topicId ->
+                    navController.navigate(Screen.HelpTopic.createRoute(topicId)) { launchSingleTop = true }
+                },
+            )
+        }
+        composable(
+            route = Screen.HelpTopic.route,
+            arguments = listOf(navArgument("topicId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            HelpTopicScreen(
+                topicId = backStackEntry.arguments?.getString("topicId").orEmpty(),
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

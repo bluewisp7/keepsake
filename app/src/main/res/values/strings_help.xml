@@ -2,6 +2,22 @@
 <!-- Help screen (ui/component/help). One block of strings per topic, named help_<topic>_*.
      When a feature changes, update its topic here. Sentence case, short paragraphs. -->
 <resources>
+    <!-- home -->
+    <string name="help_title">Help</string>
+    <string name="help_intro">Short guides to the parts of Keepsake that are easy to miss.</string>
+    <string name="help_search_hint">Search help</string>
+    <string name="help_search_clear">Clear search</string>
+    <string name="help_search_empty_title">No help topics found</string>
+    <string name="help_search_empty_body">Try a shorter word, like tag, video or backup.</string>
+    <plurals name="help_search_results">
+        <item quantity="one">%d topic</item>
+        <item quantity="other">%d topics</item>
+    </plurals>
+    <string name="help_topic_missing">This help topic is no longer available</string>
+    <string name="help_category_tags">Tags</string>
+    <string name="help_category_viewing">Viewing and selecting</string>
+    <string name="help_category_library">Library and files</string>
+    <string name="help_category_privacy">Privacy and backups</string>
     <!-- a folder name drawn in the hidden folders illustration -->
     <string name="help_illustration_dot_folder" translatable="false">.private</string>
 </resources>

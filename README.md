@@ -26,7 +26,7 @@ More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScr
 
 - **Library, folders and a folder tree** over one scan folder, with fast scrolling and drag-to-select.
 - **In-app viewer** for photos and videos: pinch and double-tap zoom, swipe to dismiss, swipe between files, a thumbnail strip, and video controls (double-tap the sides to skip 10 seconds, hold for 2x speed).
-- **Tags**: add tags to one or many files, search by tags (including excluding tags), group tags into categories, merge them, and mark tags as hidden so the files that carry them stay out of lists, search and the slideshow.
+- **Tags**: add tags to one or many files, search by tags (including excluding tags), group tags into categories, and merge them. A tag named `hidden`, `hidden1` to `hidden9` or starting with `hidden_` is a hidden tag: files that carry it stay out of the library, the tagger, tag search (unless you search for that tag) and the slideshow of everything. The folder grid and folder tree still show them, so this keeps them out of the way, it does not lock them.
 - **Slideshow** of a selection or of everything, for photos and videos.
 - **Share** one or many files to another app through Android's share sheet.
 - **Lock**: fingerprint or a PIN of your own length, with a lock timeout (immediately, 1, 5, 15 or 30 minutes after the app was left).

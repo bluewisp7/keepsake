@@ -139,16 +139,16 @@ dependencies {
     implementation "androidx.paging:paging-runtime-ktx:3.5.3"
     implementation "androidx.paging:paging-compose:3.5.3"
     // Gson
-    implementation 'com.google.code.gson:gson:2.14.0'
+    implementation 'com.google.code.gson:gson:2.15.0'
     // Hash
-    implementation 'com.google.guava:guava:33.7.1-jre'
+    implementation 'com.google.guava:guava:33.8.0-jre'
     // Biometric authentication
     implementation "androidx.biometric:biometric:1.4.0"
     // Splash Screen
     implementation "androidx.core:core-splashscreen:1.2.0"
     // Unit Testing dependencies
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.mockito:mockito-core:5.23.0'
+    testImplementation 'org.mockito:mockito-core:5.25.0'
     testImplementation 'io.mockk:mockk:1.14.13'
     // Real in-memory Room for the sync transaction tests (test-only)
     testImplementation "androidx.room:room-testing:2.8.5"

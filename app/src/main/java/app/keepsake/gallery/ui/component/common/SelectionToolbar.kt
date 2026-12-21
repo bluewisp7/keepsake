@@ -5,6 +5,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -22,8 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 import app.keepsake.gallery.utils.AppConstants
@@ -68,6 +73,11 @@ fun SelectionToolbar(
     playAll: SelectionToolbarAction? = null,
     overflowActions: List<SelectionToolbarAction> = emptyList(),
 ) {
+    // MainScreen does not inset its content for the bottom nav bar, and the Scaffold lifts the
+    // FAB slot only by the system navigation inset and its own spacing; lift it the rest of the way
+    val systemInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val lift = (AppConstants.BOTTOM_NAV_BAR_HEIGHT + AppConstants.TOOLBAR_GAP_ABOVE_NAV -
+        AppConstants.SCAFFOLD_FAB_SPACING - systemInset).coerceAtLeast(0.dp)
     // the scroll behavior keeps hiding state from scrolling done before the selection started,
     // which left the toolbar off-screen until the next scroll up; show it fully on every new selection
     LaunchedEffect(visible) {
@@ -77,7 +87,9 @@ fun SelectionToolbar(
         visible = visible,
         enter = slideInVertically { it } + fadeIn(),
         exit = slideOutVertically { it } + fadeOut(),
-        modifier = modifier.padding(bottom = AppConstants.FAB_BOTTOM_PADDING_FROM_NAV),
+        // clipped: scrolling slides the toolbar down by its own height only, which would leave it
+        // showing through the translucent nav bar
+        modifier = modifier.padding(bottom = lift).clipToBounds(),
     ) {
         val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             playAll?.let { ToolbarIconButton(it) }

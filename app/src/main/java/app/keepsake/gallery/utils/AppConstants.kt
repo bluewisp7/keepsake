@@ -83,8 +83,11 @@ object AppConstants {
     val TAG_MANAGER_MEMBERS_BUTTON_PADDING = 14.dp
 
     // Padding and layout
-    /** Bottom padding for floating action buttons so they sit above the bottom nav bar. */
-    val FAB_BOTTOM_PADDING_FROM_NAV = 30.dp
+    /** Gap between the selection toolbar and the bottom navigation bar it sits above. */
+    val TOOLBAR_GAP_ABOVE_NAV = 8.dp
+
+    /** Space a Material3 Scaffold leaves under its floating action button slot (not configurable). */
+    val SCAFFOLD_FAB_SPACING = 16.dp
 
     /** Height of the app's bottom navigation bar, system navigation inset included. */
     val BOTTOM_NAV_BAR_HEIGHT = 80.dp

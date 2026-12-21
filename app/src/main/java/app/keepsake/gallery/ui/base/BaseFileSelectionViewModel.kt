@@ -25,6 +25,7 @@ import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -290,10 +291,12 @@ abstract class BaseFileSelectionViewModel(
 
     /**
      * Applies each tag to every file within the selected directories — including files in all
-     * nested subdirectories, recursively, not just each directory's own immediate files.
+     * nested subdirectories, recursively, not just each directory's own immediate files — and to
+     * the files selected next to them.
      */
     open fun addTagToSelectedDirectories(tagNames: List<String>) {
         val directories = _selectedDirectories.value
+        val filesSelectedToo = selectedFiles.value
         if (directories.isEmpty() || tagNames.isEmpty()) return
         launchDataLoad(
             execution = {
@@ -301,7 +304,8 @@ abstract class BaseFileSelectionViewModel(
                 val subtreeUris = directories
                     .flatMap { collectDirectorySubtreeUris(it.uri, allDirectories) }
                     .distinct()
-                val files = subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) }
+                val files = (filesSelectedToo + subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) })
+                    .distinctBy { it.fileId }
                 files.forEach { file -> tagNames.forEach { tag -> tagRepository.addTagToFile(file.fileId, tag) } }
             },
             onSuccess = {
@@ -353,13 +357,17 @@ abstract class BaseFileSelectionViewModel(
 
     // ====== Directory operations ======
     // Each directory is attempted on its own so one failure does not strand the rest half-done;
-    // failures are reported together afterwards.
+    // failures, those of files selected with them included, are reported together afterwards.
 
-    fun deleteSelectedDirectories() {
-        val directories = _selectedDirectories.value
+    /** Deletes everything selected, files and folders. */
+    fun deleteSelection() {
+        val (files, directories) = topLevelSelection()
+        if (directories.isEmpty()) return deleteSelectedFiles()
         launchDataLoad(
             execution = {
-                runForEachDirectory(directories) { directoryRepository.deleteDirectory(it) }
+                val filesFailure = if (files.isEmpty()) null
+                else failureMessageOf(R.string.error_delete) { fileRepository.deleteFiles(files) }
+                runForEachDirectory(directories, filesFailure) { directoryRepository.deleteDirectory(it) }
             },
             onSuccess = { result ->
                 result.succeeded.forEach { forgetExpandedDirectories(it.uri) }
@@ -369,14 +377,38 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
-    /** Moves the selected folders into [destinationUri], asking about name clashes like [moveSelectedFiles]. */
-    fun moveSelectedDirectories(destinationUri: String) {
-        val directories = _selectedDirectories.value
+    /**
+     * Moves everything selected, files and folders, into [destinationUri], asking about name
+     * clashes like [moveSelectedFiles]; every clash of both kinds is answered before anything moves.
+     */
+    fun moveSelection(destinationUri: String) {
+        val (files, directories) = topLevelSelection()
+        if (directories.isEmpty()) return moveSelectedFiles(destinationUri)
         startMove(
             destinationUri,
-            directories.map { MoveCandidate(it.uri, File(it.uri).name, it.parentUri, isDirectory = true) },
+            files.map { MoveCandidate(it.uri, it.name, it.parentUri, isDirectory = false) } +
+                directories.map { MoveCandidate(it.uri, File(it.uri).name, it.parentUri, isDirectory = true) },
+            files = files.associateBy { it.uri },
             directories = directories.associateBy { it.uri }
         )
+    }
+
+    /** Adds the tags to every selected file and to every file inside the selected folders. */
+    fun addTagToSelection(tagNames: List<String>) {
+        if (_selectedDirectories.value.isEmpty()) addTagToSelectedFiles(tagNames)
+        else addTagToSelectedDirectories(tagNames)
+    }
+
+    /**
+     * The selection without what lies inside another selected folder: that goes wherever its
+     * folder goes, and handling it again would fail on a path that is no longer there.
+     */
+    private fun topLevelSelection(): Pair<List<FileEntity>, List<DirectoryEntity>> {
+        val directories = _selectedDirectories.value
+        val folderPrefixes = directories.map { it.uri + File.separator }
+        fun isInsideSelectedFolder(uri: String) = folderPrefixes.any { uri.startsWith(it) }
+        return selectedFiles.value.filterNot { isInsideSelectedFolder(it.uri) } to
+            directories.filterNot { isInsideSelectedFolder(it.uri) }
     }
 
     // ====== Move name clashes ======
@@ -459,14 +491,17 @@ abstract class BaseFileSelectionViewModel(
             }
             is MovePlan.Ready -> {
                 pendingMove = null
-                if (move.files.isNotEmpty()) executeFileMove(move, plan.steps)
+                if (move.directories.isEmpty()) executeFileMove(move, plan.steps)
                 else executeDirectoryMove(move, plan.steps)
             }
         }
     }
 
+    private fun plannedFileMoves(move: PendingMove, steps: List<MoveStep>): List<Pair<FileEntity, MoveStep>> =
+        steps.mapNotNull { step -> move.files[step.key]?.let { it to step } }
+
     private fun executeFileMove(move: PendingMove, steps: List<MoveStep>) {
-        val planned = steps.mapNotNull { step -> move.files[step.key]?.let { it to step } }
+        val planned = plannedFileMoves(move, steps)
         launchDataLoad(
             execution = { fileRepository.moveFiles(planned, move.destinationUri) },
             onSuccess = {
@@ -481,13 +516,17 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
+    /** Moves the folders, after the files selected with them, if any. */
     private fun executeDirectoryMove(move: PendingMove, steps: List<MoveStep>) {
+        val plannedFiles = plannedFileMoves(move, steps)
         val targetNames = steps.filterIsInstance<MoveStep.Move>().associate { it.key to it.targetName }
         // skipped folders, and folders already in the destination, are left out
         val directories = move.directories.values.filter { it.uri in targetNames }
         launchDataLoad(
             execution = {
-                runForEachDirectory(directories) {
+                val filesFailure = if (plannedFiles.isEmpty()) null
+                else failureMessageOf(R.string.error_move) { fileRepository.moveFiles(plannedFiles, move.destinationUri) }
+                runForEachDirectory(directories, filesFailure) {
                     directoryRepository.moveDirectory(it, move.destinationUri, targetNames.getValue(it.uri))
                 }
             },
@@ -507,12 +546,24 @@ abstract class BaseFileSelectionViewModel(
         val failureMessages: List<String>
     )
 
+    /** Runs the file half of a mixed operation; its failure must not keep the folders from being handled. */
+    private suspend fun failureMessageOf(fallbackMessage: Int, operation: suspend () -> Unit): String? =
+        try {
+            operation()
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.message ?: appStrings.get(fallbackMessage)
+        }
+
     private suspend fun runForEachDirectory(
         directories: List<DirectoryEntity>,
+        filesFailure: String?,
         operation: suspend (DirectoryEntity) -> Unit
     ): DirectoryBatchResult {
         val succeeded = mutableListOf<DirectoryEntity>()
-        val failureMessages = mutableListOf<String>()
+        val failureMessages = listOfNotNull(filesFailure).toMutableList()
         directories.forEach { directory ->
             try {
                 operation(directory)

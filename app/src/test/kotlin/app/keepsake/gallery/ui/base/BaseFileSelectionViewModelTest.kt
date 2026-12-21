@@ -199,7 +199,7 @@ class BaseFileSelectionViewModelTest {
         coEvery { directoryRepository.deleteDirectory(bad) } throws Exception("busy")
         viewModel.toggleDirectorySelection(ok, true)
         viewModel.toggleDirectorySelection(bad, true)
-        viewModel.deleteSelectedDirectories()
+        viewModel.deleteSelection()
         assertEquals("bad: busy", viewModel.errorMessage.value)
         assertFalse(viewModel.expandedStateMap.containsKey(ok.uri))
         assertEquals(1, viewModel.dirOperations)
@@ -308,7 +308,7 @@ class BaseFileSelectionViewModelTest {
         viewModel.setDirectoryExpanded(inner, true)
         coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("trip", true))
         viewModel.toggleDirectorySelection(trip, true)
-        viewModel.moveSelectedDirectories(dest)
+        viewModel.moveSelection(dest)
 
         val prompt = viewModel.moveConflict.value!!
         assertFalse(prompt.clash.allowsReplace)
@@ -325,7 +325,7 @@ class BaseFileSelectionViewModelTest {
         val trip = folder("trip")
         coEvery { directoryRepository.getDestinationEntries(dest) } returns listOf(DestinationEntry("trip", true))
         viewModel.toggleDirectorySelection(trip, true)
-        viewModel.moveSelectedDirectories(dest)
+        viewModel.moveSelection(dest)
         viewModel.resolveMoveConflict(ConflictChoice.SKIP, applyToAll = false)
         coVerify(exactly = 0) { directoryRepository.moveDirectory(any(), any(), any()) }
         assertEquals(1, viewModel.dirOperations)
@@ -335,8 +335,101 @@ class BaseFileSelectionViewModelTest {
         val trip = folder("trip")
         coEvery { directoryRepository.moveDirectory(trip, dest, "trip") } throws IllegalArgumentException("Cannot move 'trip' into itself")
         viewModel.toggleDirectorySelection(trip, true)
-        viewModel.moveSelectedDirectories(dest)
+        viewModel.moveSelection(dest)
         assertEquals("trip: Cannot move 'trip' into itself", viewModel.errorMessage.value)
+    }
+
+    // ====== files and folders selected together ======
+
+    private val trip = folder("trip")
+    private val loose = file("a.jpg")
+    private val insideTrip = file("b.jpg", parent = "/r/src/trip/day1")
+    private val nestedFolder = folder("day1", parent = "/r/src/trip")
+
+    /** A file next to the folder, the folder, and a file and a folder inside it. */
+    private fun selectMixed() {
+        viewModel.selectAllFiles(listOf(loose, insideTrip))
+        viewModel.toggleDirectorySelection(nestedFolder, true)
+        viewModel.toggleDirectorySelection(trip, true)
+    }
+
+    @Test fun `deleting a mixed selection deletes files and folders, and what lies inside a folder only with it`() {
+        selectMixed()
+        viewModel.deleteSelection()
+        coVerify(exactly = 1) { fileRepository.deleteFiles(listOf(loose)) }
+        coVerify(exactly = 1) { directoryRepository.deleteDirectory(any()) }
+        coVerify { directoryRepository.deleteDirectory(trip) }
+        assertNull(viewModel.errorMessage.value)
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertTrue(viewModel.selectedDirectories.value.isEmpty())
+        assertEquals(1, viewModel.dirOperations + viewModel.fileOperations)
+    }
+
+    @Test fun `a folder whose name only starts the same does not swallow a selected file`() {
+        val lookAlike = file("c.jpg", parent = "/r/src/tripx")
+        viewModel.selectAllFiles(listOf(lookAlike))
+        viewModel.toggleDirectorySelection(trip, true)
+        viewModel.deleteSelection()
+        coVerify { fileRepository.deleteFiles(listOf(lookAlike)) }
+        coVerify { directoryRepository.deleteDirectory(trip) }
+    }
+
+    @Test fun `a mixed delete reports the failures of both kinds and still tries the folders`() {
+        coEvery { fileRepository.deleteFiles(any()) } throws Exception("Failed to delete 1 file(s): a.jpg")
+        coEvery { directoryRepository.deleteDirectory(trip) } throws Exception("busy")
+        selectMixed()
+        viewModel.deleteSelection()
+        assertEquals("Failed to delete 1 file(s): a.jpg\ntrip: busy", viewModel.errorMessage.value)
+    }
+
+    @Test fun `moving a mixed selection moves files and folders`() {
+        selectMixed()
+        viewModel.moveSelection(dest)
+        assertEquals(listOf(loose to MoveStep.Move(loose.uri, "a.jpg")), capturedMoves())
+        coVerify(exactly = 1) { directoryRepository.moveDirectory(any(), any(), any()) }
+        coVerify { directoryRepository.moveDirectory(trip, dest, "trip") }
+        assertNull(viewModel.errorMessage.value)
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertTrue(viewModel.selectedDirectories.value.isEmpty())
+    }
+
+    @Test fun `a mixed move asks about files and folders before anything moves`() {
+        coEvery { directoryRepository.getDestinationEntries(dest) } returns
+            listOf(DestinationEntry("a.jpg", false), DestinationEntry("trip", true))
+        selectMixed()
+        viewModel.moveSelection(dest)
+
+        assertEquals("a.jpg", viewModel.moveConflict.value!!.clash.existingName)
+        assertEquals(2, viewModel.moveConflict.value!!.clashesLeft)
+        viewModel.resolveMoveConflict(ConflictChoice.KEEP_BOTH, applyToAll = false)
+
+        assertEquals("trip", viewModel.moveConflict.value!!.clash.existingName)
+        coVerify(exactly = 0) { fileRepository.moveFiles(any(), any()) }
+        coVerify(exactly = 0) { directoryRepository.moveDirectory(any(), any(), any()) }
+        viewModel.resolveMoveConflict(ConflictChoice.KEEP_BOTH, applyToAll = false)
+
+        assertEquals(listOf(loose to MoveStep.Move(loose.uri, "a (1).jpg")), capturedMoves())
+        coVerify { directoryRepository.moveDirectory(trip, dest, "trip (1)") }
+    }
+
+    @Test fun `a mixed move reports the failures of both kinds`() {
+        coEvery { fileRepository.moveFiles(any(), any()) } throws Exception("Failed to move 1 file(s): a.jpg")
+        coEvery { directoryRepository.moveDirectory(any(), any(), any()) } throws Exception("busy")
+        selectMixed()
+        viewModel.moveSelection(dest)
+        assertEquals("Failed to move 1 file(s): a.jpg\ntrip: busy", viewModel.errorMessage.value)
+    }
+
+    @Test fun `tagging a mixed selection tags the selected files and everything in the folders, once each`() {
+        coEvery { directoryRepository.getAllDirectories() } returns listOf(trip, nestedFolder)
+        coEvery { directoryRepository.getFilesInDirectory(trip.uri) } returns emptyList()
+        coEvery { directoryRepository.getFilesInDirectory(nestedFolder.uri) } returns listOf(insideTrip)
+        selectMixed()
+        viewModel.addTagToSelection(listOf("beach"))
+        coVerify(exactly = 1) { tagRepository.addTagToFile(loose.fileId, "beach") }
+        coVerify(exactly = 1) { tagRepository.addTagToFile(insideTrip.fileId, "beach") }
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals(1, viewModel.tagOperations)
     }
 
     // ====== rename ======

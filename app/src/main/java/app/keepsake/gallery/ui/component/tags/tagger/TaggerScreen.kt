@@ -100,7 +100,9 @@ fun TaggerScreen(
     val onlyUntaggedFilter by taggerViewModel.onlyUntagged.collectAsState()
     val filterTagNames by taggerViewModel.filterTagNames.collectAsState()
     val allTags by taggerViewModel.allTags.collectAsState()
-    val isGridView by taggerViewModel.isGridView.collectAsState()
+    // null until the stored choice is read; neither view is shown before that
+    val storedGridView by taggerViewModel.isGridView.collectAsState()
+    val isGridView = storedGridView
     val files by taggerViewModel.files.collectAsState()
     val selectedFiles by taggerViewModel.selectedFiles.collectAsState()
     val isSelectionModeActive = selectedFiles.isNotEmpty()
@@ -117,7 +119,7 @@ fun TaggerScreen(
         isSelectionModeActive = isSelectionModeActive,
         onClearSelection = { taggerViewModel.clearSelection() }
     )
-    BackHandler(enabled = openedFromGrid && !isGridView) {
+    BackHandler(enabled = openedFromGrid && isGridView == false) {
         openedFromGrid = false
         taggerViewModel.setGridView(true)
     }
@@ -154,21 +156,26 @@ fun TaggerScreen(
                         }
                         return@AppBarWithOptionalBackButton
                     }
-                    IconButton(onClick = {
-                        openedFromGrid = false
-                        taggerViewModel.setGridView(!isGridView)
-                    }) {
-                        Icon(
-                            imageVector = if (isGridView) Icons.Default.Image else Icons.Default.Apps,
-                            contentDescription = if (isGridView) {
-                                stringResource(R.string.tagger_single_view)
-                            } else {
-                                stringResource(R.string.switch_to_grid_view)
-                            }
-                        )
+                    IconButton(
+                        onClick = {
+                            openedFromGrid = false
+                            isGridView?.let { taggerViewModel.setGridView(!it) }
+                        },
+                        enabled = isGridView != null
+                    ) {
+                        if (isGridView != null) {
+                            Icon(
+                                imageVector = if (isGridView) Icons.Default.Image else Icons.Default.Apps,
+                                contentDescription = if (isGridView) {
+                                    stringResource(R.string.tagger_single_view)
+                                } else {
+                                    stringResource(R.string.switch_to_grid_view)
+                                }
+                            )
+                        }
                     }
                     // Add delete button to app bar (one-file view only; the grid deletes a selection)
-                    if (!isGridView) IconButton(
+                    if (isGridView == false) IconButton(
                         onClick = {
                             if (currentFile != null) {
                                 showDeleteConfirmation = true
@@ -194,7 +201,7 @@ fun TaggerScreen(
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             SelectionToolbar(
-                visible = isGridView && isSelectionModeActive,
+                visible = isGridView == true && isSelectionModeActive,
                 scrollBehavior = toolbarScrollBehavior,
                 playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), Icons.Default.PlayArrow) {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
@@ -217,6 +224,7 @@ fun TaggerScreen(
             )
         }
     ) { innerPadding ->
+        if (isGridView == null) return@Scaffold
         if (isGridView) {
             TaggerGrid(
                 files = files,

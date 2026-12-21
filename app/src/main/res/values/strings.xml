@@ -404,6 +404,10 @@
     <string name="error_remove_tag">Could not remove the tag: %1$s</string>
     <string name="error_delete_tag">Could not delete the tag: %1$s</string>
     <string name="error_add_tags">Could not add tags: %1$s</string>
+    <string name="error_delete_tags">Could not delete the tags</string>
+    <string name="error_rename_tag">Could not rename the tag</string>
+    <string name="error_merge_tags">Could not merge the tags. Nothing was changed.</string>
+    <string name="error_group_tags">Could not change the group</string>
     <string name="error_tag_folder">Could not tag the folder\'s files</string>
     <string name="error_delete">Delete failed</string>
     <string name="error_move">Move failed</string>

@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import app.keepsake.gallery.data.database.entity.FileTagLink
 import app.keepsake.gallery.data.database.entity.TagEntity
 import kotlinx.coroutines.flow.Flow
@@ -101,4 +102,29 @@ interface TagDao {
 
     @Query("UPDATE tags SET isCategory = 1 WHERE tagId = :tagId")
     suspend fun markAsCategory(tagId: Long)
+
+    // ====== Merge ======
+
+    // IGNORE skips files that already carry the target
+    @Query("""
+        INSERT OR IGNORE INTO file_tag_cross_ref (fileId, tagId)
+        SELECT fileId, :targetTagId FROM file_tag_cross_ref WHERE tagId = :sourceTagId
+    """)
+    suspend fun copyTagLinks(sourceTagId: Long, targetTagId: Long)
+
+    @Query("DELETE FROM tags WHERE tagId = :tagId")
+    suspend fun deleteTagById(tagId: Long)
+
+    /**
+     * Merges the source tags into the target, all or nothing. Deleting a source tag also deletes
+     * its links and its group memberships (both cascade); the target does not take over the groups.
+     */
+    @Transaction
+    suspend fun mergeTags(sourceTagIds: List<Long>, targetTagId: Long) {
+        requireNotNull(getTagById(targetTagId)) { "The tag to merge into no longer exists" }
+        sourceTagIds.filter { it != targetTagId }.forEach { sourceTagId ->
+            copyTagLinks(sourceTagId, targetTagId)
+            deleteTagById(sourceTagId)
+        }
+    }
 }

@@ -41,6 +41,8 @@ Note: despite older wording elsewhere, files are **not** read through MediaStore
 | `tag_group_cross_ref` | `(categoryTagId, memberTagId)` | both FKs to `tags`, CASCADE |
 | `file_hash_cache` | `cacheKey` = `"<absolutePath>-<lastModified>"` | hash string |
 
+Merging tags (`TagDao.mergeTags`, one `@Transaction` for the whole batch) copies the source tags' links to the target and deletes the source tags. Their group memberships go with them through the cascade; the target does not take them over.
+
 Migrations in `DatabaseMigrations`: `MIGRATION_2_3` (tags.isHidden), `MIGRATION_3_4` (index on `file_tag_cross_ref.tagId`), `MIGRATION_4_5` (tags.isCategory + tag_group_cross_ref), so installs on versions 2, 3 and 4 migrate to 5 with their tags. **There is no destructive fallback.** The one exception is `fallbackToDestructiveMigrationFrom(true, 1)`: version 1 came from early builds that were never distributed and has no recoverable schema. A future version bump without a migration fails loudly instead of wiping tags. `MigrationTest` checks the exported 5.json through `MigrationTestHelper` and opens hand-built databases of versions 1 to 4 through the real `DatabaseModule`. Any new schema change must still ship a real `Migration` and a test (see rules below).
 
 ## fileId: identity by content

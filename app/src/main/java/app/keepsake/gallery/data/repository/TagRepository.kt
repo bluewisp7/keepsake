@@ -188,25 +188,11 @@ class TagRepository @Inject constructor(
         }
 
     /**
-     * Merges sourceTag into targetTag:
-     * 1. For every file that has source but not target, inserts target cross-ref (IGNORE on conflict).
-     * 2. Deletes all cross-refs for source.
-     * 3. Deletes the source tag entity.
-     * Runs as a single database transaction.
+     * Merges every source tag into [targetTagId] in one transaction: files with a source tag get
+     * the target, then the source tags are deleted. Any failure leaves all tags as they were.
      */
-    suspend fun mergeTags(sourceTagId: Long, targetTagId: Long) = withContext(Dispatchers.IO) {
-        // Insert target cross-ref for every file that carries the source tag.
-        // FileTagCrossRefDao.insertFileTagCrossRef uses IGNORE, so duplicates are safe.
-        val sourceFileIds = fileTagCrossRefDao.getFileIdsByTagId(sourceTagId)
-        sourceFileIds.forEach { fileId ->
-            fileTagCrossRefDao.insertFileTagCrossRef(
-                FileTagCrossRef(fileId = fileId, tagId = targetTagId)
-            )
-        }
-        // Remove all cross-refs for the source tag, then delete the tag itself.
-        fileTagCrossRefDao.deleteCrossRefsByTagId(sourceTagId)
-        val sourceTag = tagDao.getTagById(sourceTagId)
-        if (sourceTag != null) tagDao.deleteTag(sourceTag)
+    suspend fun mergeTags(sourceTagIds: List<Long>, targetTagId: Long) = withContext(Dispatchers.IO) {
+        tagDao.mergeTags(sourceTagIds, targetTagId)
     }
 
     // ── Tag categories ───────────────────────────────────────────────────────

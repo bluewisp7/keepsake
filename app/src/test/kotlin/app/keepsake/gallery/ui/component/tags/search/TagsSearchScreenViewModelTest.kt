@@ -58,8 +58,7 @@ class TagsSearchScreenViewModelTest {
         val vm = viewModel()
         vm.selectAllFiles(listOf(file("a"), file("b")))
         vm.addTagToSelectedFiles(listOf("beach"))
-        coVerify { tagRepository.addTagToFile("a", "beach") }
-        coVerify { tagRepository.addTagToFile("b", "beach") }
+        coVerify { tagRepository.addTagsToFiles(listOf("a", "b"), listOf("beach")) }
         coVerify { tagRepository.searchFilesByTags(listOf("trip"), emptyList(), any()) }
         assertTrue(vm.selectedFiles.value.isEmpty())
         assertEquals("a", vm.scrollToFileId.value)
@@ -86,7 +85,7 @@ class TagsSearchScreenViewModelTest {
     }
 
     @Test fun `a failed tag add shows an error instead of crashing`() {
-        coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        coEvery { tagRepository.addTagsToFiles(any(), any()) } throws IllegalStateException("boom")
         val vm = viewModel()
         val files = listOf(file("a"))
         vm.selectAllFiles(files)

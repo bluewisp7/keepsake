@@ -125,10 +125,8 @@ class BaseFileSelectionViewModelTest {
         val files = listOf(file("a.jpg"), file("b.jpg"))
         viewModel.selectAllFiles(files)
         viewModel.addTagToSelectedFiles(listOf("trip", "beach"))
-        files.forEach { f ->
-            coVerify { tagRepository.addTagToFile(f.fileId, "trip") }
-            coVerify { tagRepository.addTagToFile(f.fileId, "beach") }
-        }
+        // one write for the whole selection, not one per file and tag
+        coVerify(exactly = 1) { tagRepository.addTagsToFiles(files.map { it.fileId }, listOf("trip", "beach")) }
         assertTrue(viewModel.selectedFiles.value.isEmpty())
         assertEquals(1, viewModel.tagOperations)
         assertNull(viewModel.errorMessage.value)
@@ -136,7 +134,7 @@ class BaseFileSelectionViewModelTest {
 
     @Test fun `a failed tag add keeps the selection and shows an error`() {
         val files = listOf(file("a.jpg"))
-        coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        coEvery { tagRepository.addTagsToFiles(any(), any()) } throws IllegalStateException("boom")
         viewModel.selectAllFiles(files)
         viewModel.addTagToSelectedFiles(listOf("trip"))
         assertEquals(files, viewModel.selectedFiles.value)
@@ -147,7 +145,7 @@ class BaseFileSelectionViewModelTest {
     }
 
     @Test fun `a failed tag add on one file shows an error instead of crashing`() {
-        coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        coEvery { tagRepository.addTagsToFiles(any(), any()) } throws IllegalStateException("boom")
         viewModel.addTagToSingleFile(file("a.jpg"), listOf("trip"))
         assertNotNull(viewModel.errorMessage.value)
         assertEquals(0, viewModel.tagOperations)
@@ -158,8 +156,21 @@ class BaseFileSelectionViewModelTest {
         val tag = TagEntity(tagId = 7, tagName = "trip")
         viewModel.selectAllFiles(files)
         viewModel.removeTagFromSelectedFiles(tag)
-        files.forEach { coVerify { tagRepository.removeTagFromFile(it.fileId, 7) } }
+        coVerify(exactly = 1) { tagRepository.removeTagFromFiles(files.map { it.fileId }, 7) }
         assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals(1, viewModel.tagOperations)
+    }
+
+    @Test fun `tagging a folder tags the files of its whole subtree in one write`() {
+        val sub = folder("sub", parent = "/r/src/top")
+        val top = folder("top")
+        coEvery { directoryRepository.getAllDirectories() } returns listOf(top, sub, folder("other"))
+        coEvery { directoryRepository.getFilesInDirectory(top.uri) } returns listOf(file("a.jpg", top.uri, "a"))
+        coEvery { directoryRepository.getFilesInDirectory(sub.uri) } returns listOf(file("b.jpg", sub.uri, "b"))
+        viewModel.toggleDirectorySelection(top, true)
+        viewModel.addTagToSelectedDirectories(listOf("trip"))
+        coVerify(exactly = 1) { tagRepository.addTagsToFiles(listOf("a", "b"), listOf("trip")) }
+        assertTrue(viewModel.selectedDirectories.value.isEmpty())
         assertEquals(1, viewModel.tagOperations)
     }
 

@@ -5,6 +5,8 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
+import app.keepsake.gallery.data.database.entity.FileTagCrossRef
 import app.keepsake.gallery.data.database.entity.FileTagLink
 import app.keepsake.gallery.data.database.entity.TagEntity
 import kotlinx.coroutines.flow.Flow
@@ -101,4 +103,37 @@ interface TagDao {
 
     @Query("UPDATE tags SET isCategory = 1 WHERE tagId = :tagId")
     suspend fun markAsCategory(tagId: Long)
+
+    // the primary key already present means the file carries the tag: nothing to do
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTagLinks(links: List<FileTagCrossRef>)
+
+    // callers pass at most a few hundred ids at a time: SQLite caps the number of bound variables
+    @Query("DELETE FROM file_tag_cross_ref WHERE tagId = :tagId AND fileId IN (:fileIds)")
+    suspend fun deleteTagLinks(tagId: Long, fileIds: List<String>)
+
+    /**
+     * Gives every file of [fileIds] every tag of [tags] in one transaction, so observers hear of one
+     * change and a failure leaves nothing half-tagged. A tag is matched by name; one that does not
+     * exist yet is created as passed in.
+     */
+    @Transaction
+    suspend fun addTagsToFiles(fileIds: List<String>, tags: List<TagEntity>) {
+        tags.forEach { tag ->
+            val tagId = getTagByName(tag.tagName)?.tagId ?: insertTag(tag)
+            // a list insert binds one row at a time, so chunks only bound the rows held in memory
+            fileIds.chunked(TAG_LINK_CHUNK_SIZE).forEach { chunk ->
+                insertTagLinks(chunk.map { fileId -> FileTagCrossRef(fileId = fileId, tagId = tagId) })
+            }
+        }
+    }
+
+    /** Takes the tag off every file of [fileIds] in one transaction. */
+    @Transaction
+    suspend fun removeTagFromFiles(fileIds: List<String>, tagId: Long) {
+        fileIds.chunked(TAG_LINK_CHUNK_SIZE).forEach { chunk -> deleteTagLinks(tagId, chunk) }
+    }
 }
+
+// stays below SQLite's limit on bound variables (999 before SQLite 3.32)
+private const val TAG_LINK_CHUNK_SIZE = 500

@@ -74,6 +74,49 @@ class TagRepositoryTest {
         assertEquals(setOf("b" to "trip"), links())
     }
 
+    @Test fun `adding tags to many files creates each tag once and keeps existing links`() = runBlocking {
+        repository.addTagToFile("a", "trip")
+        val trip = tagId("trip")
+        repository.addTagsToFiles(listOf("a", "b", "b"), listOf("trip", "beach", "beach"))
+        assertEquals(trip, tagId("trip"))
+        assertEquals(2, db.tagDao().getAllTags().first().size)
+        assertEquals(setOf("a" to "trip", "b" to "trip", "a" to "beach", "b" to "beach"), links())
+    }
+
+    @Test fun `a new tag from a bulk add is hidden by its name like a single one`() = runBlocking {
+        repository.addTagsToFiles(listOf("a"), listOf("hidden_private", "trip"))
+        assertTrue(db.tagDao().getTagByName("hidden_private")!!.isHidden)
+        assertFalse(db.tagDao().getTagByName("trip")!!.isHidden)
+    }
+
+    @Test fun `a bulk add to no files creates no tag`() = runBlocking {
+        repository.addTagsToFiles(emptyList(), listOf("trip"))
+        assertNull(db.tagDao().getTagByName("trip"))
+    }
+
+    @Test fun `bulk add and remove work past one chunk and one statement's variables`() = runBlocking {
+        val fileIds = (1..40_000).map { "file-$it" }
+        repository.addTagsToFiles(fileIds, listOf("trip", "beach"))
+        assertEquals(80_000, db.fileTagCrossRefDao().getCrossRefCount())
+        repository.removeTagFromFiles(fileIds.drop(1), tagId("trip"))
+        assertEquals(listOf("file-1"), db.fileTagCrossRefDao().getFileIdsByTagId(tagId("trip")))
+        assertEquals(40_000, db.fileTagCrossRefDao().getFileIdsByTagId(tagId("beach")).size)
+    }
+
+    @Test fun `a bulk add that fails half way changes nothing`() = runBlocking {
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_on_c BEFORE INSERT ON file_tag_cross_ref WHEN NEW.fileId = 'c' " +
+                "BEGIN SELECT RAISE(ABORT, 'boom'); END"
+        )
+        try {
+            repository.addTagsToFiles(listOf("a", "b", "c"), listOf("trip"))
+            fail("expected the insert to fail")
+        } catch (_: android.database.sqlite.SQLiteException) {
+        }
+        assertNull(db.tagDao().getTagByName("trip"))
+        assertEquals(emptySet<Pair<String, String>>(), links())
+    }
+
     @Test fun `deleting a tag removes it and all its links`() = runBlocking {
         repository.addTagToFile("a", "trip")
         repository.addTagToFile("a", "beach")

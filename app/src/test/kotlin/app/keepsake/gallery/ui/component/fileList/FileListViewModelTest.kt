@@ -101,8 +101,7 @@ class FileListViewModelTest {
         val vm = viewModel()
         vm.selectAllFiles(listOf(file("a"), file("b")))
         vm.addTagToSelectedFiles(listOf("trip"))
-        coVerify { tagRepository.addTagToFile("a", "trip") }
-        coVerify { tagRepository.addTagToFile("b", "trip") }
+        coVerify { tagRepository.addTagsToFiles(listOf("a", "b"), listOf("trip")) }
         assertTrue(vm.selectedFiles.value.isEmpty())
         assertEquals("a", vm.scrollToFileId.value)
         vm.clearScrollToFileId()
@@ -111,7 +110,7 @@ class FileListViewModelTest {
     }
 
     @Test fun `a failed tag add shows an error, keeps the selection and does not scroll`() {
-        io.mockk.coEvery { tagRepository.addTagToFile(any(), any()) } throws IllegalStateException("boom")
+        io.mockk.coEvery { tagRepository.addTagsToFiles(any(), any()) } throws IllegalStateException("boom")
         val vm = viewModel()
         val files = listOf(file("a"), file("b"))
         vm.selectAllFiles(files)

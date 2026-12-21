@@ -242,10 +242,9 @@ abstract class BaseFileSelectionViewModel(
             .sortedBy { it.tagName }
 
     open fun removeTagFromSelectedFiles(tag: TagEntity) {
+        val fileIds = selectedFiles.value.map { it.fileId }
         viewModelScope.launch {
-            runCatching {
-                selectedFiles.value.forEach { file -> tagRepository.removeTagFromFile(file.fileId, tag.tagId) }
-            }.onSuccess {
+            runCatching { tagRepository.removeTagFromFiles(fileIds, tag.tagId) }.onSuccess {
                 clearSelection()
                 onAfterTagOperation()
             }.onFailure { e -> emitError(appStrings.get(R.string.error_remove_tag, e.message.orEmpty())) }
@@ -261,23 +260,19 @@ abstract class BaseFileSelectionViewModel(
     }
 
     open fun addTagToSelectedFiles(tagNames: List<String>) {
+        val fileIds = selectedFiles.value.map { it.fileId }
         viewModelScope.launch {
-            val firstSelectedId = selectedFiles.value.firstOrNull()?.fileId
-            runCatching {
-                tagNames.forEach { tag ->
-                    selectedFiles.value.forEach { file -> tagRepository.addTagToFile(file.fileId, tag) }
-                }
-            }.onSuccess {
+            runCatching { tagRepository.addTagsToFiles(fileIds, tagNames) }.onSuccess {
                 clearSelection()
                 onAfterTagOperation()
-                firstSelectedId?.let(::onFilesTagged)
+                fileIds.firstOrNull()?.let(::onFilesTagged)
             }.onFailure { e -> emitError(appStrings.get(R.string.error_add_tags, e.message.orEmpty())) }
         }
     }
 
     open fun addTagToSingleFile(file: FileEntity, tagNames: List<String>) {
         viewModelScope.launch {
-            runCatching { tagNames.forEach { tagRepository.addTagToFile(file.fileId, it) } }
+            runCatching { tagRepository.addTagsToFiles(listOf(file.fileId), tagNames) }
                 .onSuccess {
                     onAfterTagOperation()
                     onFilesTagged(file.fileId)
@@ -300,7 +295,7 @@ abstract class BaseFileSelectionViewModel(
                     .flatMap { collectDirectorySubtreeUris(it.uri, allDirectories) }
                     .distinct()
                 val files = subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) }
-                files.forEach { file -> tagNames.forEach { tag -> tagRepository.addTagToFile(file.fileId, tag) } }
+                tagRepository.addTagsToFiles(files.map { it.fileId }, tagNames)
             },
             onSuccess = {
                 clearSelection()

@@ -188,6 +188,22 @@ class TagRepository @Inject constructor(
         }
 
     /**
+     * Adds every tag of [tagNames] to every file of [fileIds] in one transaction, creating the tags
+     * that do not exist yet (hidden when the name matches the hidden pattern, as in [addTagToFile]).
+     */
+    suspend fun addTagsToFiles(fileIds: Collection<String>, tagNames: Collection<String>) =
+        withContext(Dispatchers.IO) {
+            // without files a new tag would be created and left unused
+            if (fileIds.isEmpty() || tagNames.isEmpty()) return@withContext
+            val tags = tagNames.distinct().map { TagEntity(tagName = it, isHidden = it.matchesHiddenPattern()) }
+            tagDao.addTagsToFiles(fileIds.distinct(), tags)
+        }
+
+    /** Removes a tag from every file of [fileIds] in one transaction. */
+    suspend fun removeTagFromFiles(fileIds: Collection<String>, tagId: Long) =
+        withContext(Dispatchers.IO) { tagDao.removeTagFromFiles(fileIds.distinct(), tagId) }
+
+    /**
      * Merges sourceTag into targetTag:
      * 1. For every file that has source but not target, inserts target cross-ref (IGNORE on conflict).
      * 2. Deletes all cross-refs for source.

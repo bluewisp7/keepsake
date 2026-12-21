@@ -5,7 +5,7 @@ Point it at a folder on the phone or on removable storage. Keepsake scans that f
 <b>Local and locked</b>
 • No internet permission, no accounts, no ads, no analytics, no crash reporting
 • Android auto-backup is off, so the library database never leaves the device
-• App lock with fingerprint or PIN; an optional privacy screen hides the app from screenshots and the app switcher
+• App lock with fingerprint or PIN; the app switcher preview can be hidden
 
 <b>Library</b>
 • Tags instead of albums: search by tag, hide files behind a hidden tag, group, merge and bulk-edit tags in the tag manager

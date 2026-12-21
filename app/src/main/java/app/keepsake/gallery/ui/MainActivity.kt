@@ -10,7 +10,6 @@ package app.keepsake.gallery.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -33,16 +32,14 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var authRepository: AuthRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // screenshots allowed until the stored preference loads (privacy screen is now opt-in)
-        applySecureScreen(false)
         super.onCreate(savedInstanceState)
 
         // no runtime permission request here: files are read through the all-files permission,
         // which the first-run screen explains and asks for
 
         lifecycleScope.launch {
-            settingsViewModel.isSecureScreenEnabled.collect { isSecureScreenEnabled ->
-                applySecureScreen(isSecureScreenEnabled)
+            settingsViewModel.isHideInRecentsEnabled.collect { hide ->
+                applyHideInRecents(hide)
             }
         }
 
@@ -88,12 +85,9 @@ class MainActivity : AppCompatActivity() {
         super.startActivityForResult(intent, requestCode, options)
     }
 
-    private fun applySecureScreen(isSecureScreenEnabled: Boolean) {
-        if (isSecureScreenEnabled) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+    // only the recent apps preview is hidden. screenshots are never blocked
+    private fun applyHideInRecents(hide: Boolean) {
+        setRecentsScreenshotEnabled(!hide)
     }
 
     private fun applyTheme(themePreference: String) {

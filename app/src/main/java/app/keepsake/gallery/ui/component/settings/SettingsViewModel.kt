@@ -60,7 +60,7 @@ class SettingsViewModel @Inject constructor(
     // For theme
     private val themeKey = stringPreferencesKey(AppConstants.THEME_PREFERENCE)
 
-    private val secureScreenKey = booleanPreferencesKey(AppConstants.SECURE_SCREEN_PREFERENCE)
+    private val hideInRecentsKey = booleanPreferencesKey(AppConstants.SECURE_SCREEN_PREFERENCE)
 
     // For directory
     private val backupDirKey = stringPreferencesKey("backup_directory")
@@ -93,11 +93,11 @@ class SettingsViewModel @Inject constructor(
     val themePreference: Flow<String> = dataStore.data
         .map { preferences -> preferences[themeKey] ?: AppConstants.THEME_DARK }
 
-    // privacy screen is opt-in: defaults to off (screenshots allowed) when unset or unreadable
-    val isSecureScreenEnabled: Flow<Boolean> = dataStore.data
-        .map { preferences -> preferences[secureScreenKey] ?: false }
+    // hiding the recent apps preview is opt-in: off when unset or unreadable
+    val isHideInRecentsEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[hideInRecentsKey] ?: false }
         .catch { error ->
-            Log.e("SettingsViewModel", "Error reading secure screen preference: ${error.message}")
+            Log.e("SettingsViewModel", "Error reading hide in recents preference: ${error.message}")
             emit(false)
         }
         .distinctUntilChanged()
@@ -359,10 +359,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { _uiEvent.emit(UiEvent.ShowToast(message)) }
     }
 
-    fun setSecureScreenEnabled(enabled: Boolean) {
+    fun setHideInRecentsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             dataStore.edit { preferences ->
-                preferences[secureScreenKey] = enabled
+                preferences[hideInRecentsKey] = enabled
             }
         }
     }

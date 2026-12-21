@@ -630,7 +630,7 @@ private fun TagBackupIllustration() {
     }
 }
 
-/** The lock on a phone, the blank app-switcher card of the privacy screen, and no network. */
+/** The lock on a phone, the blank app-switcher card of a hidden preview, and no network. */
 @Composable
 private fun AppLockIllustration() {
     val colors = MaterialTheme.colorScheme

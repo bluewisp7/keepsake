@@ -44,8 +44,8 @@ fun SecuritySection(
     onToggleBiometric: () -> Unit,
     onTogglePin: () -> Unit,
     onChangePin: () -> Unit,
-    isSecureScreenEnabled: Boolean,
-    onSecureScreenChange: (Boolean) -> Unit,
+    isHideInRecentsEnabled: Boolean,
+    onHideInRecentsChange: (Boolean) -> Unit,
     lockTimeout: LockTimeout,
     onLockTimeoutChange: (LockTimeout) -> Unit,
 ) {
@@ -84,8 +84,8 @@ fun SecuritySection(
             title = stringResource(R.string.secure_screen),
             supportingText = stringResource(R.string.secure_screen_desc),
             icon = Icons.Default.VisibilityOff,
-            onClick = { onSecureScreenChange(!isSecureScreenEnabled) },
-            trailing = { GroupedSwitch(isSecureScreenEnabled, onSecureScreenChange) },
+            onClick = { onHideInRecentsChange(!isHideInRecentsEnabled) },
+            trailing = { GroupedSwitch(isHideInRecentsEnabled, onHideInRecentsChange) },
         )
     }
 }

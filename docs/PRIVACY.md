@@ -18,6 +18,6 @@ Please read these before trusting Keepsake with anything sensitive.
 - Hidden tags keep files out of the library, the tagger, tag search and the slideshow of everything, not out of the folder grid and folder tree. They tidy, they do not lock.
 - A tag backup without a PIN is plain text and shows your tag names and which files carry them.
 - A backup PIN protects the backup file only, not the library or the folder. A short PIN can be guessed by someone who has the file, so a longer one is much harder to break. A forgotten PIN means that backup can't be opened; there is no recovery.
-- The privacy screen covers Keepsake's own windows only. Opening or sharing a file in another app (the "open with" option for audio, the viewer's menu, or Share) hands that file to the other app, which has its own rules.
+- "Hide in recent apps" covers Keepsake's own windows only. Opening or sharing a file in another app (the "open with" option for audio, the viewer's menu, or Share) hands that file to the other app, which has its own rules.
 - Android 14 or newer only; English only.
 - Files are identified by a hash of their first and last megabyte. Two files that differ only in the middle can be mistaken for one, and byte-identical copies show once.

@@ -73,7 +73,7 @@ fun SettingsScreen(
     val scanFolderPath by viewModel.scanFolderPath.collectAsState(initial = null)
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
     val isPinEnabled by viewModel.isPinEnabled.collectAsState()
-    val isSecureScreenEnabled by viewModel.isSecureScreenEnabled.collectAsState(initial = false)
+    val isHideInRecentsEnabled by viewModel.isHideInRecentsEnabled.collectAsState(initial = false)
     val lockTimeout by viewModel.lockTimeout.collectAsState()
     val pinDialog by viewModel.pinDialog.collectAsState()
     // isRebuilding also needs to reflect a rebuild started via ScreenFileLoading's own instance
@@ -172,8 +172,8 @@ fun SettingsScreen(
                 onToggleBiometric = { viewModel.toggleBiometricAuth() },
                 onTogglePin = { viewModel.onTogglePin() },
                 onChangePin = { viewModel.onChangePin() },
-                isSecureScreenEnabled = isSecureScreenEnabled,
-                onSecureScreenChange = { viewModel.setSecureScreenEnabled(it) },
+                isHideInRecentsEnabled = isHideInRecentsEnabled,
+                onHideInRecentsChange = { viewModel.setHideInRecentsEnabled(it) },
                 lockTimeout = lockTimeout,
                 onLockTimeoutChange = { viewModel.setLockTimeout(it) }
             )

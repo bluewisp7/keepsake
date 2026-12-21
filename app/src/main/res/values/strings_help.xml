@@ -155,8 +155,8 @@
     <string name="help_privacy_caption">The lock, a blank app-switcher card, and no internet.</string>
     <string name="help_privacy_timeout_heading">Lock timeout</string>
     <string name="help_privacy_timeout">The lock timeout is how long Keepsake can stay in the background before it asks again: immediately, or after 1, 5, 15 or 30 minutes. A quick trip to a picker or the share sheet doesn\'t count.</string>
-    <string name="help_privacy_screen_heading">Privacy screen</string>
-    <string name="help_privacy_screen">The privacy screen hides Keepsake\'s content in the app switcher and blocks screenshots. It covers Keepsake\'s own windows only: a file you open or share in another app follows that app\'s rules.</string>
+    <string name="help_privacy_screen_heading">Hide in recent apps</string>
+    <string name="help_privacy_screen">This setting hides Keepsake\'s preview in the app switcher. Screenshots always work. It covers Keepsake\'s own windows only: a file you open or share in another app follows that app\'s rules.</string>
     <string name="help_privacy_network">Keepsake has no internet permission. Nothing you do in it leaves the phone: no analytics, no crash reports.</string>
     <string name="help_privacy_tip_title">Your files are not encrypted</string>
     <string name="help_privacy_tip">The lock protects the app, not the folder. Your photos stay ordinary files that any app with file access can read.</string>

@@ -135,7 +135,7 @@
     <string name="pin_no_recovery">There is no way to recover a forgotten PIN.</string>
     <string name="pin_disable_title">Enter PIN to turn it off</string>
     <string name="pin_switch_biometric_title">Enter PIN to switch to fingerprint</string>
-    <string name="secure_screen">Privacy screen</string>
+    <string name="secure_screen">Hide in recent apps</string>
     <string name="directories_grid">Folders</string>
     <string name="files">Files</string>
     <string name="no_files_in_directory">No files in this directory</string>
@@ -295,7 +295,7 @@
     <string name="scan_folder_path_failed">The scan folder\'s location could not be read. Choose it again in Settings.</string>
     <!-- section footers -->
     <string name="menu_maintenance_footer">Scan for changes picks up added, moved or removed files and changes nothing else. Rebuild library reads the whole folder again; use it when the library looks wrong.</string>
-    <string name="secure_screen_desc">Hides the app in recents, blocks screenshots</string>
+    <string name="secure_screen_desc">The app switcher shows no preview</string>
     <!-- empty states -->
     <string name="library_empty_title">No photos or videos yet</string>
     <string name="library_empty_body">Add photos or videos to your scan folder, then run Scan for changes in the Menu. Files with a hidden tag are not shown here.</string>

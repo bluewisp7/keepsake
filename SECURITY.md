@@ -1,6 +1,6 @@
 # Security
 
-Keepsake has no network access and no accounts, so the realistic problems are on the device: the app lock, the privacy screen, and what other apps can read.
+Keepsake has no network access and no accounts, so the realistic problems are on the device: the app lock, the recent apps preview, and what other apps can read.
 
 ## Reporting a problem
 
@@ -18,6 +18,6 @@ Compare the APK's checksum with the one in the release notes and check that its 
 
 ## What the app protects, and what it does not
 
-- It locks the app with biometrics or a PIN and, by default, hides the app from screenshots and the app switcher.
+- It locks the app with biometrics or a PIN and, optionally, hides its preview in the app switcher. It does not block screenshots, on purpose.
 - It does **not** encrypt your files. Anything that can read the storage can read them.
 - It does not hide the fact that the app is installed.

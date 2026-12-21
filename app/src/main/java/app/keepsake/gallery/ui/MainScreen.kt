@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
+import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.firstRun.FirstRunScreen
 import app.keepsake.gallery.ui.component.firstRun.FirstRunViewModel
 import app.keepsake.gallery.ui.component.settings.SettingsViewModel
@@ -75,10 +76,10 @@ fun MainScreen(isDarkTheme: Boolean) {
         }
         val navController = rememberNavController()
         val bottomNavItems = listOf(
-            BottomNavItem(Screen.FileList.route, Icons.Filled.Home),
-            BottomNavItem(Screen.Tags.baseRoute, Icons.AutoMirrored.Filled.Label),
-            BottomNavItem(Screen.Menu.route, Icons.Filled.Menu),
-            BottomNavItem(Screen.Settings.route, Icons.Filled.Settings)
+            BottomNavItem(Screen.FileList.route, R.string.newest, Icons.Filled.Home),
+            BottomNavItem(Screen.Tags.baseRoute, R.string.search_title, Icons.AutoMirrored.Filled.Label),
+            BottomNavItem(Screen.Menu.route, R.string.menu, Icons.Filled.Menu),
+            BottomNavItem(Screen.Settings.route, R.string.settings, Icons.Filled.Settings)
         )
 
         // the viewer overlay sits above the Scaffold (bottom nav included) so the screen behind it

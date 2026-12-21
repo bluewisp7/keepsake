@@ -37,8 +37,11 @@ class DirectoriesTreeViewModelTest {
     private val directoryRepository = mockk<DirectoryRepository>(relaxed = true)
     private val files = listOf("a", "b").map { FileEntity(it, "/r/$it.jpg", "$it.jpg", "image/jpeg", "/r", "$it.jpg", 1, 1, 1) }
 
+    // for all work of the view model: a real background thread could outlive the test and race resetMain
+    private val testDispatcher = UnconfinedTestDispatcher()
+
     @Before fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(testDispatcher)
         coEvery { directoryRepository.getAllDirectories() } returns listOf(DirectoryEntity("/r", "r", null, 1, 1, 0))
         coEvery { fileRepository.getFilesWithTagsByDirectoryUri("/r") } returns files.map { FileWithTags(it, emptyList()) }
     }
@@ -46,7 +49,8 @@ class DirectoriesTreeViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = DirectoriesTreeViewModel(
-        fileRepository, directoryRepository, mockk(relaxed = true), mockk(relaxed = true), ViewerController()
+        fileRepository, directoryRepository, mockk(relaxed = true), mockk(relaxed = true), ViewerController(),
+        ioDispatcher = testDispatcher, rowsDispatcher = testDispatcher
     )
 
     private fun DirectoriesTreeViewModel.awaitRows(count: Int): List<FolderEntry> = runBlocking {

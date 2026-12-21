@@ -16,6 +16,7 @@ import app.keepsake.gallery.ui.component.common.buildFolderTreeEntries
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,13 +30,27 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 @HiltViewModel
-class DirectoriesTreeViewModel @Inject constructor(
+class DirectoriesTreeViewModel internal constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
     appStrings: AppStrings,
-    viewerController: ViewerController
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
+    viewerController: ViewerController,
+    ioDispatcher: CoroutineDispatcher,
+    rowsDispatcher: CoroutineDispatcher
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
+
+    // the dispatchers are a seam for tests (its init loads at once); Hilt uses these
+    @Inject constructor(
+        fileRepository: FileRepository,
+        directoryRepository: DirectoryRepository,
+        tagRepository: TagRepository,
+        appStrings: AppStrings,
+        viewerController: ViewerController
+    ) : this(
+        fileRepository, directoryRepository, tagRepository, appStrings, viewerController,
+        Dispatchers.IO, Dispatchers.Default
+    )
 
     // Used by the Remove Tag dialog to show tags common to the current selection.
     private val _commonTags = MutableStateFlow<List<TagEntity>>(emptyList())
@@ -48,7 +63,7 @@ class DirectoriesTreeViewModel @Inject constructor(
     val entries: StateFlow<List<FolderEntry>?> = combine(observeOpenFolders(), foldedSections, ::Pair)
         .conflate()
         .map { (openFolders, folded) -> buildFolderTreeEntries(openFolders, folded) }
-        .flowOn(Dispatchers.Default)
+        .flowOn(rowsDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun toggleSectionFolded(section: MediaSection) {

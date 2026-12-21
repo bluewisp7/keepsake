@@ -17,7 +17,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import kotlinx.coroutines.flow.first
-import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.ThumbnailsUtility
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -112,16 +111,6 @@ class ThumbnailRepository @Inject constructor(
     }
 
     /**
-     * Gets the absolute path to the thumbnail file for the given fileId.
-     *
-     * @param fileId The unique identifier of the file.
-     * @return The absolute path to the thumbnail file.
-     */
-    fun getThumbnailPath(fileId: String): String {
-        return ThumbnailsUtility.getThumbnailPath(context, fileId)
-    }
-
-    /**
      * Deletes the thumbnail for the given fileId.
      *
      * @param fileId The unique identifier of the file.
@@ -129,58 +118,5 @@ class ThumbnailRepository @Inject constructor(
      */
     fun deleteThumbnail(fileId: String): Boolean {
         return ThumbnailsUtility.deleteThumbnail(context, fileId)
-    }
-
-    /**
-     * Clears all thumbnails from storage.
-     */
-    fun clearAllThumbnails() {
-        ThumbnailsUtility.clearAllThumbnails(context)
-        Log.d(logTag, "All thumbnails cleared from repository")
-    }
-
-    /**
-     * Gets thumbnail file size information for debugging.
-     *
-     * @param fileId The unique identifier of the file.
-     * @return Size information string.
-     */
-    fun getThumbnailSizeInfo(fileId: String): String {
-        return ThumbnailsUtility.getThumbnailSizeInfo(context, fileId)
-    }
-
-    /**
-     * Batch generate thumbnails for multiple files.
-     * Useful during database rebuild or bulk operations.
-     *
-     * @param files List of file paths and their corresponding fileIds.
-     */
-    fun batchGenerateThumbnails(files: List<Pair<File, String>>) {
-        Log.d(logTag, "Starting batch thumbnail generation for ${files.size} files")
-
-        files.forEach { (file, fileId) ->
-            try {
-                if (!thumbnailExists(fileId)) {
-                    val extension = file.extension.lowercase()
-                    when {
-                        AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension) -> {
-                            generateAndSaveImageThumbnail(file, fileId)
-                        }
-                        AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension) -> {
-                            generateAndSaveVideoThumbnail(file, fileId)
-                        }
-                        else -> {
-                            Log.d(logTag, "Unsupported file format for thumbnail")
-                        }
-                    }
-                } else {
-                    Log.d(logTag, "Thumbnail already exists")
-                }
-            } catch (e: Exception) {
-                Log.e(logTag, "Error generating thumbnail: ${e.message}")
-            }
-        }
-
-        Log.d(logTag, "Batch thumbnail generation completed")
     }
 }

@@ -11,13 +11,10 @@ import coil.ImageLoader
 import coil.decode.VideoFrameDecoder
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
-import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.utils.AppLog as Log
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /**
  * Project: Keepsake
@@ -161,28 +158,6 @@ object ThumbnailsUtility {
         return File(thumbnailDir, "$fileId-thumbnail.webp")
     }
 
-    // Added preloadThumbnails method using fileId
-    suspend fun preloadThumbnails(context: Context, files: List<FileEntity>, scope: CoroutineScope) {
-        try {
-            Log.d(logTag, "Preloading thumbnails for ${files.size} files")
-
-            files.forEach { file ->
-                scope.launch {
-                    val thumbnailFile = getThumbnailFile(context, file.fileId)
-
-                    if (thumbnailFile.exists()) {
-                        Log.d(logTag, "Thumbnail exists")
-                    } else {
-                        Log.d(logTag, "Thumbnail missing")
-                        // Could potentially generate thumbnail here if needed
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(logTag, "Error preloading thumbnails: ${e.message}")
-        }
-    }
-
     // Remove thumbnail for a specific fileId
     fun deleteThumbnail(context: Context, fileId: String): Boolean {
         return try {
@@ -251,16 +226,5 @@ object ThumbnailsUtility {
                 add(VideoFrameDecoder.Factory()) // Support video thumbnails
             }
             .build()
-    }
-
-    // Helper method to get file size reduction info (for logging/debugging)
-    fun getThumbnailSizeInfo(context: Context, fileId: String): String {
-        val thumbnailFile = getThumbnailFile(context, fileId)
-        return if (thumbnailFile.exists()) {
-            val sizeKB = thumbnailFile.length() / 1024
-            "WebP thumbnail size: ${sizeKB}KB"
-        } else {
-            "Thumbnail not found"
-        }
     }
 }

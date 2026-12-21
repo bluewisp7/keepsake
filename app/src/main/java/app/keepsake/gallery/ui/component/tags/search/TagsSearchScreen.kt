@@ -53,8 +53,6 @@ import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.data.repository.SavedSearches
 import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.utils.splitIncludeExcludeTerms
-import app.keepsake.gallery.utils.ThumbnailsUtility
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -176,16 +174,6 @@ fun TagsSearchScreen(
                 text = effectiveTag,
                 selection = TextRange(effectiveTag.length)
             )
-        }
-    }
-
-    // Preload thumbnails for search results
-    LaunchedEffect(searchResults) {
-        if (searchResults.isNotEmpty()) {
-            launch {
-                val filesToPreload = searchResults.take(20) // Limit to first 20 for performance
-                ThumbnailsUtility.preloadThumbnails(context, filesToPreload, this)
-            }
         }
     }
 

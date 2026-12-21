@@ -145,7 +145,7 @@ fun HelpIllustrationView(kind: HelpIllustration, modifier: Modifier = Modifier) 
 
 /** False when the user turned animations off (animator duration scale 0). */
 @Composable
-private fun rememberMotionEnabled(): Boolean {
+internal fun rememberMotionEnabled(): Boolean {
     val context = LocalContext.current
     return remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f

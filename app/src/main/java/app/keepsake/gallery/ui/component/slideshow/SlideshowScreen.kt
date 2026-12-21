@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
@@ -423,9 +422,10 @@ fun SlideshowScreen(
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-                .padding(16.dp)
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
+                // below the controls, which a tap shows at the very top
+                .padding(start = 16.dp, end = 16.dp, top = PHOTO_GUIDE_TOP_PADDING)
         ) {
             SlideshowPhotoGuide(onGotIt = { viewModel.dismissPhotoGuide(forGood = true) })
         }
@@ -448,6 +448,7 @@ fun SlideshowScreen(
 private const val OVERLAY_AUTO_HIDE_MS = 3000L
 // how long a photo stays before the slideshow moves on
 private const val PHOTO_SLIDE_SECONDS = 5
+private val PHOTO_GUIDE_TOP_PADDING = 100.dp
 private const val PHOTO_GUIDE_AUTO_HIDE_MS = 12_000L
 
 @Composable

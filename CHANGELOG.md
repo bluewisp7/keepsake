@@ -12,6 +12,7 @@ What changed in each Keepsake release, newest first. The same notes are in the a
 - The system bars match the theme instead of showing brown, grey text is easier to read, and screen readers name the bottom bar's tabs.
 - Screenshots are always allowed. The privacy setting is now "Hide in recent apps" and only blanks the preview there.
 - A changelog page in Help and tips.
+- Fixed: saving a tag search crashed the app, and again whenever the Menu or Search opened. Searches saved that way show up after the update.
 - Fixes: a rename can no longer move a file out of its folder, merging tags is all or nothing, an older tag search no longer replaces newer results, the selection toolbar no longer hides behind the bottom bar, and the Library, Search and Tag files no longer flash the wrong view when they open.
 
 ## 0.4.0 · 2026-12-19

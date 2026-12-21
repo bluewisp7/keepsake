@@ -7,8 +7,12 @@ import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.dataOrDefaults
 import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.matchesHiddenPattern
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,38 +55,58 @@ object SavedSearches {
 
     const val MAX_SAVED_SEARCHES = 20
 
-    private val gson = Gson()
+    // The JSON is read and written by hand, not through Gson reflection: R8 renames the fields of our
+    // own classes and drops classes only Gson creates, which made release builds crash on a saved search.
+    private const val KEY_ID = "id"
+    private const val KEY_NAME = "name"
+    private const val KEY_INCLUDE = "includeTerms"
+    private const val KEY_EXCLUDE = "excludeTerms"
+    private const val KEY_MATCH_ALL = "matchAll"
 
-    // nullable fields: Gson fills missing ones with null even for non-null Kotlin types
-    private data class StoredSearch(
-        val id: String?,
-        val name: String?,
-        val includeTerms: List<String?>?,
-        val excludeTerms: List<String?>?,
-        val matchAll: Boolean?,
-    )
-
-    private val storedListType = object : TypeToken<List<StoredSearch?>>() {}.type
+    /** The names R8 gave the fields in release 0.4.0; searches saved with it are still stored that way. */
+    private val shrunkKeys =
+        mapOf(KEY_ID to "a", KEY_NAME to "b", KEY_INCLUDE to "c", KEY_EXCLUDE to "d", KEY_MATCH_ALL to "e")
 
     /** Corrupt, old or foreign JSON gives an empty list (or skips the bad entries), never a crash. */
     fun decode(json: String?): List<SavedSearch> {
         if (json.isNullOrBlank()) return emptyList()
-        val stored: List<StoredSearch?> = try {
-            gson.fromJson<List<StoredSearch?>>(json, storedListType).orEmpty()
-        } catch (e: RuntimeException) {
-            // JsonSyntaxException, or IllegalStateException for JSON of another shape
-            return emptyList()
+        val stored = try {
+            JsonParser.parseString(json) as? JsonArray
+        } catch (_: JsonParseException) {
+            null
         }
-        return stored.mapNotNull { entry ->
-            val id = entry?.id?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val name = entry.name?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-            val include = cleanTerms(entry.includeTerms)
-            if (include.isEmpty()) return@mapNotNull null
-            SavedSearch(id, name, include, cleanTerms(entry.excludeTerms), entry.matchAll ?: false)
-        }.distinctBy { it.id }.take(MAX_SAVED_SEARCHES)
+        return (stored?.asList() ?: emptyList()).mapNotNull { (it as? JsonObject)?.let(::decodeSearch) }
+            .distinctBy { it.id }.take(MAX_SAVED_SEARCHES)
     }
 
-    fun encode(searches: List<SavedSearch>): String = gson.toJson(searches)
+    private fun decodeSearch(entry: JsonObject): SavedSearch? {
+        fun field(key: String): JsonElement? = entry.get(key) ?: entry.get(shrunkKeys.getValue(key))
+        val id = field(KEY_ID).stringOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val name = field(KEY_NAME).stringOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val include = decodeTerms(field(KEY_INCLUDE))
+        if (include.isEmpty()) return null
+        val matchAll = (field(KEY_MATCH_ALL) as? JsonPrimitive)?.takeIf { it.isBoolean }?.asBoolean ?: false
+        return SavedSearch(id, name, include, decodeTerms(field(KEY_EXCLUDE)), matchAll)
+    }
+
+    private fun decodeTerms(element: JsonElement?): List<String> = ((element as? JsonArray)?.asList() ?: emptyList())
+        .mapNotNull { it.stringOrNull()?.trim()?.takeIf(String::isNotEmpty) }.distinct()
+
+    private fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.asString
+
+    fun encode(searches: List<SavedSearch>): String = JsonArray().apply {
+        searches.forEach { search ->
+            add(JsonObject().apply {
+                addProperty(KEY_ID, search.id)
+                addProperty(KEY_NAME, search.name)
+                add(KEY_INCLUDE, encodeTerms(search.includeTerms))
+                add(KEY_EXCLUDE, encodeTerms(search.excludeTerms))
+                addProperty(KEY_MATCH_ALL, search.matchAll)
+            })
+        }
+    }.toString()
+
+    private fun encodeTerms(terms: List<String>) = JsonArray().apply { terms.forEach { add(it) } }
 
     /**
      * Adds [search] at the end, or replaces the query of the one with the same name (case ignored),
@@ -130,9 +154,6 @@ object SavedSearches {
             .joinToString(", ")
 
     fun newId(): String = UUID.randomUUID().toString()
-
-    private fun cleanTerms(terms: List<String?>?): List<String> =
-        terms.orEmpty().mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.distinct()
 }
 
 @Singleton

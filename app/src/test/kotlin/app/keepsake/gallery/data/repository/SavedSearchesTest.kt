@@ -17,6 +17,16 @@ class SavedSearchesTest {
         assertEquals(list, SavedSearches.decode(SavedSearches.encode(list)))
     }
 
+    @Test fun `searches saved by release 0_4_0 with shrunk field names are read and rewritten`() {
+        val shrunk = """[{"a":"1","b":"trip","c":["sunset"],"d":["blurry"],"e":true}]"""
+        val expected = listOf(SavedSearch("1", "trip", listOf("sunset"), listOf("blurry"), matchAll = true))
+        assertEquals(expected, SavedSearches.decode(shrunk))
+        assertEquals(
+            """[{"id":"1","name":"trip","includeTerms":["sunset"],"excludeTerms":["blurry"],"matchAll":true}]""",
+            SavedSearches.encode(SavedSearches.decode(shrunk))
+        )
+    }
+
     @Test fun `missing, corrupt or foreign json gives an empty list`() {
         assertTrue(SavedSearches.decode(null).isEmpty())
         assertTrue(SavedSearches.decode("").isEmpty())

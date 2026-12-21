@@ -5,4 +5,4 @@ Smoother folders and safer deletes.
 • The delete question says how many files and folders go
 • The system bars match the theme, and grey text is easier to read
 • Screenshots are always allowed; the privacy setting only hides the recent apps preview
-• Safer renames and tag merges, many fixes
+• Fixed: saving a search crashed the app

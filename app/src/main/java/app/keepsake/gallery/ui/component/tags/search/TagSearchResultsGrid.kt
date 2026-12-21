@@ -157,7 +157,7 @@ fun TagSearchResultsGrid(
                         },
                         onRangeSelectionEnd = onRangeSelectionEnd,
                         // the right half holds the tag chips, whose long press removes a tag
-                        startsOnLeftHalfOnly = true,
+                        startWidth = AppConstants.FILE_ROW_DRAG_START_WIDTH,
                     )
 
                     // Display items in a list
@@ -190,7 +190,7 @@ fun TagSearchResultsGrid(
                                 onCheckedChange = { isChecked ->
                                     onToggleFileSelection(file, isChecked)
                                 },
-                                tags = fileWithTags?.tags ?: emptyList(),
+                                tags = fileWithTags?.tags,
                                 onTagClick = onTagClick,
                                 onTagLongClick = {
                                     onTagLongClick(file, fileWithTags?.tags ?: emptyList())

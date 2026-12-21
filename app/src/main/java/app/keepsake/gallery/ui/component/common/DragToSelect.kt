@@ -74,8 +74,8 @@ fun rememberGridDragToSelectModifier(
 
 /**
  * [rememberGridDragToSelectModifier] for a LazyColumn: indices are the list's item indices. With
- * [startsOnLeftHalfOnly] a long press only starts a selection on the left half of a row (the
- * thumbnail), so long presses on the right half (tag chips) keep their own meaning.
+ * [startWidth] a long press only starts a selection that far from the left edge (on the
+ * thumbnail), so long presses on the tag chips keep their own meaning.
  */
 @Composable
 fun rememberListDragToSelectModifier(
@@ -83,11 +83,13 @@ fun rememberListDragToSelectModifier(
     onRangeSelectionStart: (anchorIndex: Int) -> Boolean,
     onRangeSelectionChange: (anchorIndex: Int, currentIndex: Int) -> Unit,
     onRangeSelectionEnd: () -> Unit,
-    startsOnLeftHalfOnly: Boolean = false,
+    startWidth: Dp = Dp.Infinity,
     bottomInset: Dp = AppConstants.BOTTOM_NAV_CONTENT_PADDING,
 ): Modifier = rememberDragToSelectModifier(
     key = state,
-    canStartAt = { position, width -> !startsOnLeftHalfOnly || position.x < width / 2f },
+    canStartAt = with(LocalDensity.current) { startWidth.toPx() }.let { startWidthPx ->
+        { position, _ -> position.x < startWidthPx }
+    },
     scrollBy = { state.scrollBy(it) },
     findItemIndexAt = { state.findItemIndexAt(it) },
     onRangeSelectionStart = onRangeSelectionStart,

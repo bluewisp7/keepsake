@@ -278,7 +278,8 @@ fun TaggerScreen(
 
                         // Add tag chip next to existing tags
                         AddTagChip(
-                            onClick = { showAddTagDialog = true }
+                            onClick = { showAddTagDialog = true },
+                            showLabel = fileWithTags.tags.isEmpty()
                         )
                     }
                 }

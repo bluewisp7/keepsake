@@ -114,7 +114,7 @@
     <string name="help_select_summary">Long press and drag to pick a whole run</string>
     <string name="help_select_intro">Long press a file to start selecting. Keep your finger down and drag across other files to select everything in between.</string>
     <string name="help_select_caption">Long press, then drag: every file you pass over is selected.</string>
-    <string name="help_select_list">In the list view, start the long press on the left half of a row; the right half is for its tag chips.</string>
+    <string name="help_select_list">In the list view, start the long press on the picture; long presses on the tags are for the tags.</string>
     <string name="help_select_toolbar_heading">What you can do with a selection</string>
     <string name="help_select_toolbar">The toolbar offers play, add tag, remove tag, move and delete. Share and Select all are in its ⋮ menu. Select all picks every file, not only the ones on screen.</string>
     <string name="help_select_remove_tag">Remove tag lists the tags of all the selected files, so one tap takes a tag off every file that has it.</string>

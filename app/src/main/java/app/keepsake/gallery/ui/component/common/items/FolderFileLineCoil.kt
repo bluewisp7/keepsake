@@ -129,7 +129,7 @@ fun FolderFileLineCoil(
             ) {
                 // tags are shown, not tapped here: plain labels rather than chips that look tappable
                 tags.forEach { tag -> TagLabel(tag.tagName) }
-                AddTagChip(onClick = onAddTag)
+                AddTagChip(onClick = onAddTag, showLabel = tags.isEmpty())
             }
         }
     }

@@ -209,7 +209,7 @@ fun FileListContent(
                 onRangeSelectionChange(fileList.filesBetween(anchorIndex, currentIndex, allFiles))
             },
             onRangeSelectionEnd = onRangeSelectionEnd,
-            startsOnLeftHalfOnly = true,
+            startWidth = AppConstants.FILE_ROW_DRAG_START_WIDTH,
         )
 
         // Display items in a list

@@ -90,6 +90,9 @@ object AppConstants {
     /** Horizontal padding inside the Tag Manager's "Members" button on group rows. */
     val TAG_MANAGER_MEMBERS_BUTTON_PADDING = 14.dp
 
+    /** Fade between screens. Navigation's own default is 700 ms, which makes every tab switch feel slow. */
+    const val SCREEN_FADE_MS = 200
+
     // Padding and layout
     /** Gap between the selection toolbar and the bottom navigation bar it sits above. */
     val TOOLBAR_GAP_ABOVE_NAV = 8.dp

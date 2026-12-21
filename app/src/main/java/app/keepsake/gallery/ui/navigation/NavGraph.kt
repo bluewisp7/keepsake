@@ -9,6 +9,9 @@ package app.keepsake.gallery.ui.navigation
  */
 
 import android.net.Uri
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
@@ -34,6 +37,7 @@ import app.keepsake.gallery.ui.component.slideshow.SlideshowScreen
 import app.keepsake.gallery.ui.component.tags.search.TagsSearchScreen
 import app.keepsake.gallery.ui.component.tags.manager.TagManagerScreen
 import app.keepsake.gallery.ui.component.tags.tagger.TaggerScreen
+import app.keepsake.gallery.utils.AppConstants
 
 /**
  * Sealed class representing different screens/routes in the app.
@@ -88,7 +92,10 @@ fun NavGraph(
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        modifier = modifier
+        modifier = modifier,
+        // going back uses the same pair
+        enterTransition = { fadeIn(tween(AppConstants.SCREEN_FADE_MS)) },
+        exitTransition = { fadeOut(tween(AppConstants.SCREEN_FADE_MS)) }
     ) {
         composable(Screen.FileList.route) {
             FileListScreen(navController = navController)

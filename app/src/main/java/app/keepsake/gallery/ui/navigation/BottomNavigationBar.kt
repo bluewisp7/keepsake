@@ -45,6 +45,7 @@ fun BottomNavigationBar(navController: NavController, items: List<BottomNavItem>
     }
 
     // Translucent background (no blur) with a hairline on top, no selection pill
+    // Icons only, no text labels: a deliberate design choice, not an omission
     Column {
         HorizontalDivider(thickness = HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant)
         NavigationBar(

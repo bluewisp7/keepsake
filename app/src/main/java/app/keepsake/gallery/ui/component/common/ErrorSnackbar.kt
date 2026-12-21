@@ -1,8 +1,5 @@
 package app.keepsake.gallery.ui.component.common
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -55,8 +52,6 @@ fun rememberErrorSnackbarState(
 @Composable
 fun BottomNavSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
     // the screen's Scaffold already lifts the snackbar by the system navigation inset
-    val systemInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val lift = (AppConstants.BOTTOM_NAV_BAR_HEIGHT + AppConstants.SNACKBAR_GAP_ABOVE_NAV - systemInset)
-        .coerceAtLeast(AppConstants.SNACKBAR_GAP_ABOVE_NAV)
+    val lift = AppConstants.BOTTOM_NAV_BAR_HEIGHT + AppConstants.SNACKBAR_GAP_ABOVE_NAV
     SnackbarHost(hostState, modifier.padding(bottom = lift))
 }

@@ -101,14 +101,21 @@ object AppConstants {
     /** Space a Material3 Scaffold leaves under its floating action button slot (not configurable). */
     val SCAFFOLD_FAB_SPACING = 16.dp
 
-    /** Height of the app's bottom navigation bar, system navigation inset included. */
-    val BOTTOM_NAV_BAR_HEIGHT = 80.dp
+    /** Height of the app's bottom navigation bar; the system navigation inset below it comes on top. */
+    val BOTTOM_NAV_BAR_HEIGHT = 48.dp
 
     /** Gap between a snackbar and the bottom navigation bar it sits above. */
     val SNACKBAR_GAP_ABOVE_NAV = 8.dp
 
-    /** Bottom content padding so the last list item clears the 80dp bottom navigation bar. */
-    val BOTTOM_NAV_CONTENT_PADDING = 96.dp
+    /** Bottom content padding so the last list item clears the bottom navigation bar and the tallest
+     *  system inset under it (48dp, three buttons). */
+    val BOTTOM_NAV_CONTENT_PADDING = 104.dp
+
+    /** Side of the thumbnail in a file list row. */
+    val FILE_ROW_THUMBNAIL_SIZE = 112.dp
+
+    /** From the left screen edge to the end of that thumbnail: where a long press starts drag-to-select. */
+    val FILE_ROW_DRAG_START_WIDTH = 132.dp
 
     /** Horizontal content padding of a compact dropdown row (Material3 default is 12dp). */
     val DROPDOWN_ITEM_HORIZONTAL_PADDING = 8.dp

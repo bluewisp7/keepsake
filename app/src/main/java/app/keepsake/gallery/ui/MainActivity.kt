@@ -10,6 +10,7 @@ package app.keepsake.gallery.ui
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -33,6 +34,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // said outright: when the night mode recreated the activity at start, the window went back to
+        // padding for the system bars, and the bottom bar came out taller in the dark theme
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // no runtime permission request here: files are read through the all-files permission,
         // which the first-run screen explains and asks for

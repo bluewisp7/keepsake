@@ -5,9 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -75,9 +72,7 @@ fun SelectionToolbar(
 ) {
     // MainScreen does not inset its content for the bottom nav bar, and the Scaffold lifts the
     // FAB slot only by the system navigation inset and its own spacing; lift it the rest of the way
-    val systemInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val lift = (AppConstants.BOTTOM_NAV_BAR_HEIGHT + AppConstants.TOOLBAR_GAP_ABOVE_NAV -
-        AppConstants.SCAFFOLD_FAB_SPACING - systemInset).coerceAtLeast(0.dp)
+    val lift = AppConstants.BOTTOM_NAV_BAR_HEIGHT + AppConstants.TOOLBAR_GAP_ABOVE_NAV - AppConstants.SCAFFOLD_FAB_SPACING
     // the scroll behavior keeps hiding state from scrolling done before the selection started,
     // which left the toolbar off-screen until the next scroll up; show it fully on every new selection
     LaunchedEffect(visible) {

@@ -65,6 +65,7 @@
     </plurals>
     <string name="select_directory">Select directory</string>
     <string name="add_tag">Add tag</string>
+    <string name="finish">Finish</string>
     <string name="remove_tag">Remove tag</string>
     <string name="search_title">Search</string>
     <string name="search_by_tags">Search by tags</string>
@@ -237,6 +238,7 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_security">Security</string>
     <string name="settings_section_library">Library</string>
+    <string name="settings_section_tag_backup">Tag backup</string>
     <string name="menu_section_browse">Browse</string>
     <string name="menu_section_tags">Tags</string>
     <string name="menu_section_maintenance">Library maintenance</string>

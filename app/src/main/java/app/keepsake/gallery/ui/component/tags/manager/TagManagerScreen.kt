@@ -386,7 +386,7 @@ fun TagManagerScreen(
                     it.tagId != target.tagId && (memberCountPerCategory[it.tagId] ?: 0) > 0
                 }
                 val warning = if (dissolvedGroups.isEmpty()) null else pluralStringResource(
-                    R.plurals.merge_group_warning, dissolvedGroups.size, dissolvedGroups.joinToString { it.tagName }
+                    R.plurals.merge_group_warning, dissolvedGroups.size, dissolvedGroups.joinToString { "\"${it.tagName}\"" }
                 )
                 Text(listOfNotNull(question, warning).joinToString("\n\n"))
             },

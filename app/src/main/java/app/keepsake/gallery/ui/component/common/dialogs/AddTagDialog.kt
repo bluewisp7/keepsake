@@ -194,19 +194,21 @@ fun AddTagDialog(
             }
         },
         confirmButton = {
+            // the button says what it does next: put the typed tag on the list, or finish with the list
+            val typedTagName = tagName.trim()
             OkAndCancelButtons(
                 onCancelClick = onDismiss,
+                confirmText = stringResource(if (typedTagName.isNotEmpty()) R.string.add_tag else R.string.finish),
+                confirmEnabled = typedTagName.isNotEmpty() || addedTags.isNotEmpty(),
                 onConfirmClick = {
-                    val trimmedTagName = tagName.trim()
-                    if (trimmedTagName.isNotEmpty() && !addedTags.any { it.equals(trimmedTagName, ignoreCase = true) }) {
-                        addedTags.add(trimmedTagName) // Add the current tag if not already added
+                    if (typedTagName.isNotEmpty()) {
+                        if (addedTags.none { it.equals(typedTagName, ignoreCase = true) }) addedTags.add(typedTagName)
                         tagName = ""
-                    } else if (addedTags.isNotEmpty() && trimmedTagName.isEmpty()) {
-                        // Trim all tags before confirming
-                        val trimmedTags = addedTags.map { it.trim() }.filter { it.isNotEmpty() }
+                    } else {
+                        val tagNames = addedTags.toList()
                         // recorded here so every call site feeds the recent list without duplicating it
-                        tagsViewModel.recordRecentTags(trimmedTags)
-                        onConfirm(trimmedTags) // Pass the list of trimmed tags
+                        tagsViewModel.recordRecentTags(tagNames)
+                        onConfirm(tagNames)
                     }
                 }
             )

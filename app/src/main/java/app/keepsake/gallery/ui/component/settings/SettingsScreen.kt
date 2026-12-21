@@ -178,13 +178,16 @@ fun SettingsScreen(
                 onLockTimeoutChange = { viewModel.setLockTimeout(it) }
             )
 
-            BackupSection(
-                backupDirectory = backupDirectory,
-                onSelectBackupDirectory = { directoryPickerLauncher.launch(null) },
-                isRebuilding = isRebuilding,
-                onRebuildDatabase = { navController.navigate(Screen.FileLoading.route) },
+            LibrarySection(
                 scanFolderPath = scanFolderPath,
                 onSelectScanFolder = { scanFolderPickerLauncher.launch(null) },
+                isRebuilding = isRebuilding,
+                onRebuildDatabase = { navController.navigate(Screen.FileLoading.route) }
+            )
+
+            TagBackupSection(
+                backupDirectory = backupDirectory,
+                onSelectBackupDirectory = { directoryPickerLauncher.launch(null) },
                 onInitiateBackup = { viewModel.initiateBackup() },
                 onInitiateRestore = { viewModel.initiateRestore() }
             )

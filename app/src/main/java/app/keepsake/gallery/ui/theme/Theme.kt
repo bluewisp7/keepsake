@@ -51,13 +51,13 @@ fun AppTheme(
     )
 }
 
-private fun ColorScheme.withLightNeutrals(): ColorScheme = copy(
+internal fun ColorScheme.withLightNeutrals(): ColorScheme = copy(
     background = Color(0xFFFFFFFF),
     onBackground = Color(0xFF000000),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF000000),
     surfaceVariant = Color(0xFFE5E5EA),
-    onSurfaceVariant = Color(0xFF8A8A8E),
+    onSurfaceVariant = Color(0xFF636366),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFF7F7F9),
     surfaceContainer = Color(0xFFF2F2F7),
@@ -67,13 +67,13 @@ private fun ColorScheme.withLightNeutrals(): ColorScheme = copy(
     outlineVariant = Color(0xFFD1D1D6),
 )
 
-private fun ColorScheme.withDarkNeutrals(): ColorScheme = copy(
+internal fun ColorScheme.withDarkNeutrals(): ColorScheme = copy(
     background = Color(0xFF000000),
     onBackground = Color(0xFFFFFFFF),
     surface = Color(0xFF000000),
     onSurface = Color(0xFFFFFFFF),
     surfaceVariant = Color(0xFF2C2C2E),
-    onSurfaceVariant = Color(0xFF8E8E93),
+    onSurfaceVariant = Color(0xFF98989D),
     surfaceContainerLowest = Color(0xFF000000),
     surfaceContainerLow = Color(0xFF0E0E10),
     surfaceContainer = Color(0xFF1C1C1E),

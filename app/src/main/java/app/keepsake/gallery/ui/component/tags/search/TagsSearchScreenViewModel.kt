@@ -22,6 +22,8 @@ import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.splitIncludeExcludeTerms
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -137,6 +139,8 @@ class TagsSearchScreenViewModel @Inject constructor(
 
     // ====== Search ======
 
+    private var searchJob: Job? = null
+
     fun toggleSearchMode() {
         _isExclusiveSearch.value = !_isExclusiveSearch.value
         searchFilesByTags(currentTagNames())
@@ -188,14 +192,17 @@ class TagsSearchScreenViewModel @Inject constructor(
      * [rawTerms] are the comma-separated search-bar tokens, each possibly prefixed
      * with "-" to exclude that tag/category instead of requiring it — see
      * splitIncludeExcludeTerms and TagRepository.searchFilesByTags.
+     *
+     * A new search replaces the running one, so an older, slower search cannot overwrite its results.
      */
     fun searchFilesByTags(rawTerms: List<String>) {
-        viewModelScope.launch {
-            val (includeTerms, excludeTerms) = splitIncludeExcludeTerms(rawTerms)
-            if (includeTerms.isEmpty()) {
-                _searchResults.value = emptyList()
-                return@launch
-            }
+        searchJob?.cancel()
+        val (includeTerms, excludeTerms) = splitIncludeExcludeTerms(rawTerms)
+        if (includeTerms.isEmpty()) {
+            _searchResults.value = emptyList()
+            return
+        }
+        searchJob = viewModelScope.launch {
             try {
                 val files = tagRepository.searchFilesByTags(
                     includeTerms = includeTerms,
@@ -205,6 +212,8 @@ class TagsSearchScreenViewModel @Inject constructor(
                 _searchResults.value = if (_isRandomOrder.value) files.shuffled()
                                        else files.sortedByDescending { it.modifiedTime }
                 Log.d(logTag, "Found ${files.size} files for +$includeTerms -$excludeTerms")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(logTag, "Error searching files: ${e.message}", e)
                 _searchResults.value = emptyList()

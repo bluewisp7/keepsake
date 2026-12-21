@@ -16,6 +16,7 @@ What changed in each Keepsake release, newest first. The same notes are in the a
 - File lists have tidier rows with room for long names, the folder, date and size, and an "Add tags" button on files without tags.
 - The add-tag dialog's button says what it does: Add tag, then Finish.
 - Pausing a slideshow keeps it on the current slide while the video plays on, for watching more than the auto-skip allows. The button is now labelled; the pause on the video itself stops only the video.
+- On a rotated video in the slideshow, taps near the top and bottom of the screen now work.
 - The slideshow is black in the light theme too, and its first-time hint shows the tap and the long press.
 - New icons everywhere, drawn for Keepsake.
 - The bottom bar is slimmer. It was also taller in the dark theme than in the light one.

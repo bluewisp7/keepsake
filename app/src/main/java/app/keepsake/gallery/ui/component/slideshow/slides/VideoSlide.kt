@@ -1,9 +1,10 @@
 package app.keepsake.gallery.ui.component.slideshow.slides
 
+import android.view.Gravity
+import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -239,15 +240,13 @@ fun VideoSlide(params: VideoSlideParams) {
     val isLandscape = videoSize?.let { it.width > it.height } == true
     val shouldRotate = rotateLandscapeMedia && isLandscape
 
-    // LocalWindowInfo.containerDpSize gives the window container size (excludes insets).
-    // For landscape video: requiredSize(containerH, containerW) makes the PlayerView think it's in
-    // landscape, so the video fills it without letterboxing. View.rotation = 90° maps the View's
-    // transformation matrix so touch events land at visually-correct positions (controls work).
+    // For landscape video the PlayerView is laid out as if the screen were turned (width and height
+    // swapped), so the video fills it without letterboxing, and View.rotation turns it back. It sits
+    // in a full-screen FrameLayout because Compose hit-tests the unrotated bounds of an AndroidView:
+    // without the frame, touches near the top and bottom of the screen never reached the player.
     // TextureView is required because it draws into the same GPU layer as the View hierarchy —
     // SurfaceView has a separate hardware overlay that ignores view transforms entirely.
-    val containerSize = LocalWindowInfo.current.containerDpSize
-    val containerW = containerSize.width
-    val containerH = containerSize.height
+    val containerSize = LocalWindowInfo.current.containerSize
 
     Box(
         modifier = Modifier
@@ -257,7 +256,7 @@ fun VideoSlide(params: VideoSlideParams) {
     ) {
         AndroidView(
             factory = { ctx ->
-                createPlayerViewWithTextureSurface(ctx).apply {
+                val playerView = createPlayerViewWithTextureSurface(ctx).apply {
                     player = exoPlayer
                     useController = true
                     // Disable PlayerView's own auto-hide/tap-toggle/auto-show — controlsVisible
@@ -268,18 +267,22 @@ fun VideoSlide(params: VideoSlideParams) {
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setOnClickListener { currentOnTap() }
                 }
+                FrameLayout(ctx).apply { addView(playerView) }
             },
             // View.rotation (not graphicsLayer) remaps touch events through the
             // rotation matrix, so controls remain tappable at their visual positions.
-            update = { playerView ->
+            update = { frame ->
+                val playerView = frame.getChildAt(0) as PlayerView
+                val width = if (shouldRotate) containerSize.height else FrameLayout.LayoutParams.MATCH_PARENT
+                val height = if (shouldRotate) containerSize.width else FrameLayout.LayoutParams.MATCH_PARENT
+                val current = playerView.layoutParams
+                if (current.width != width || current.height != height) {
+                    playerView.layoutParams = FrameLayout.LayoutParams(width, height, Gravity.CENTER)
+                }
                 playerView.rotation = if (shouldRotate) (if (rotateClockwise) 90f else -90f) else 0f
                 if (controlsVisible) playerView.showController() else playerView.hideController()
             },
-            modifier = if (shouldRotate) {
-                Modifier.requiredSize(width = containerH, height = containerW)
-            } else {
-                Modifier.fillMaxSize()
-            }
+            modifier = Modifier.fillMaxSize()
         )
     }
 }

@@ -3,8 +3,6 @@ package app.keepsake.gallery.utils
 import android.content.Context
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
-import app.keepsake.gallery.data.database.entity.DirectoryEntity
-import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.utils.AppLog as Log
 import java.io.File
@@ -47,46 +45,6 @@ object FilePathUtils {
         if (root.isEmpty()) return absolutePath
         val prefix = "$root/"
         return if (absolutePath.startsWith(prefix)) absolutePath.removePrefix(prefix) else absolutePath
-    }
-
-    /**
-     * Builds a directory tree using both directories and files.
-     * Finds the root dynamically as the directory whose parentUri is not
-     * any other directory's uri, so any scanned folder path is supported.
-     */
-    fun buildDirectoryTree(files: List<FileEntity>, directories: List<DirectoryEntity>): DirectoryEntity? {
-        if (directories.isEmpty()) return null
-
-        // Root is the directory whose parentUri is not in the set of known directory URIs
-        val directoryUris = directories.map { it.uri }.toSet()
-        val root = directories.find { it.parentUri == null || !directoryUris.contains(it.parentUri) }
-            ?: return null
-
-        // Create a map of all directories for easy lookup
-        val directoriesMap = directories.associateBy { it.uri }.toMutableMap()
-        directoriesMap[root.uri] = root
-
-        // Clear subDirectories and files lists before populating them to avoid duplication
-        directoriesMap.forEach { (_, directory) ->
-            directory.subDirectories.clear()
-            directory.files.clear()
-        }
-
-        // Build subdirectory relationships
-        directories.forEach { directory ->
-            if (directory.parentUri != null) {
-                val parentDir = directoriesMap[directory.parentUri]
-                parentDir?.subDirectories?.add(directory)
-            }
-        }
-
-        // Assign files to their parent directories
-        files.forEach { file ->
-            val parentDir = directoriesMap[file.parentUri]
-            parentDir?.files?.add(file)
-        }
-
-        return root
     }
 
     /**

@@ -1,20 +1,15 @@
 package app.keepsake.gallery.ui.component.directoriesTree
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +17,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -34,9 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,21 +47,19 @@ import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
-import app.keepsake.gallery.data.database.entity.FileWithTags
-import app.keepsake.gallery.ui.component.common.DragSelectTargets
-import app.keepsake.gallery.ui.component.common.dragSelectTarget
+import app.keepsake.gallery.ui.component.common.FolderEntry
+import app.keepsake.gallery.ui.component.common.MediaSection
 import app.keepsake.gallery.ui.component.common.items.DirectoryTreeItemCoil
-import app.keepsake.gallery.utils.AppConstants.SUPPORTED_IMAGE_FORMATS
-import app.keepsake.gallery.utils.AppConstants.SUPPORTED_VIDEO_FORMATS
-import java.io.File
+import app.keepsake.gallery.utils.AppConstants
 
 /**
  * Project: Keepsake
  *
- * One folder of the folder tree and, while it is open, its subfolders and its photos and videos.
- * A folder row shows a chevron, a folder icon, the name and what it holds; tapping it opens or
- * closes the folder, a long press (or the circle in selection mode) selects it. Each media
- * section has a header with its count, folds on tap and can select all its files at once.
+ * The folder tree as one lazy list (see FolderEntry): folders and, under an open one, its
+ * subfolders and its photos and videos. A folder row shows a chevron, a folder icon, the name and
+ * what it holds; tapping it opens or closes the folder, a long press (or the circle in selection
+ * mode) selects it. Each media section has a header with its count, folds on tap and can select
+ * all its files at once.
  *
  * License:
  * This code is licensed under MIT License. You may not use this file except
@@ -73,107 +67,79 @@ import java.io.File
  */
 @Composable
 fun DirectoryTreeView(
-    node: DirectoryEntity,
-    directoriesTreeViewModel: DirectoriesTreeViewModel,
-    selectedItems: List<FileEntity>,
+    entries: List<FolderEntry>,
+    listState: LazyListState,
+    selectedFiles: Set<FileEntity>,
     selectedDirectories: List<DirectoryEntity>,
-    onFileClick: (FileEntity) -> Unit,
-    // the screen's drag-to-select registry: a long press on a file starts a range selection there
-    dragSelectTargets: DragSelectTargets,
-    onDirectoryLongClick: (DirectoryEntity) -> Unit,
-    onSelectChange: (FileEntity, Boolean) -> Unit,
-    level: Int = 0,
     isSelectionModeActive: Boolean,
-    onAddTagToFile: (FileEntity) -> Unit
+    onFolderClick: (DirectoryEntity) -> Unit,
+    onFolderSelectedChange: (DirectoryEntity, Boolean) -> Unit,
+    onSectionClick: (MediaSection) -> Unit,
+    onFileClick: (FileEntity) -> Unit,
+    onFilesSelectedChange: (List<FileEntity>, Boolean) -> Unit,
+    onAddTagToFile: (FileEntity) -> Unit,
+    // a long press on a file is detected here (drag-to-select), not by the rows
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val isExpanded = directoriesTreeViewModel.isDirectoryExpanded(node.uri)
-    val isFolderSelected = selectedDirectories.contains(node)
-    // files of a selected folder are not selectable one by one, so they are no drag targets either
-    val fileTargets = dragSelectTargets.takeUnless { isFolderSelected }
-    var isPhotosExpanded by remember { mutableStateOf(true) }
-    var isVideosExpanded by remember { mutableStateOf(true) }
+    // files of a selected folder are covered by the folder's own selection
+    val selectedDirectoryUris = remember(selectedDirectories) { selectedDirectories.mapTo(HashSet()) { it.uri } }
 
-    // read from the ViewModel's snapshot map, so every refresh of an open folder shows up right away
-    val filesWithTags = directoriesTreeViewModel.getFilesWithTagsForDirectory(node.uri)
-    val photos = filesWithTags.filter { File(it.file.uri).extension.lowercase() in SUPPORTED_IMAGE_FORMATS }
-    val videos = filesWithTags.filter { File(it.file.uri).extension.lowercase() in SUPPORTED_VIDEO_FORMATS }
-
-    val childIndent = folderIndent(level + 1)
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        FolderRow(
-            name = node.name,
-            summary = folderSummary(
-                folders = node.subDirectories.size,
-                // file counts are known only once the folder is open (files load per open folder)
-                photos = if (isExpanded) photos.size else 0,
-                videos = if (isExpanded) videos.size else 0,
-            ),
-            indent = folderIndent(level),
-            isExpanded = isExpanded,
-            isSelected = isFolderSelected,
-            isSelectionModeActive = isSelectionModeActive,
-            onClick = { directoriesTreeViewModel.toggleDirectoryExpanded(node.uri) },
-            onLongClick = { onDirectoryLongClick(node) },
-            onSelectedChange = { directoriesTreeViewModel.toggleDirectorySelection(node, it) },
-        )
-
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                node.subDirectories.forEach { subDir ->
-                    DirectoryTreeView(
-                        node = subDir,
-                        directoriesTreeViewModel = directoriesTreeViewModel,
-                        selectedItems = selectedItems,
-                        selectedDirectories = selectedDirectories,
-                        onFileClick = onFileClick,
-                        dragSelectTargets = dragSelectTargets,
-                        onDirectoryLongClick = onDirectoryLongClick,
-                        onSelectChange = onSelectChange,
-                        level = level + 1,
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
+    ) {
+        items(entries, key = { it.key }, contentType = { it::class }) { entry ->
+            when (entry) {
+                is FolderEntry.Folder -> {
+                    val isSelected = entry.directory in selectedDirectories
+                    FolderRow(
+                        name = entry.directory.name,
+                        summary = folderSummary(entry.subfolderCount, entry.photoCount, entry.videoCount),
+                        indent = folderIndent(entry.level),
+                        isExpanded = entry.isExpanded,
+                        isSelected = isSelected,
                         isSelectionModeActive = isSelectionModeActive,
-                        onAddTagToFile = onAddTagToFile
+                        onClick = { onFolderClick(entry.directory) },
+                        onLongClick = { onFolderSelectedChange(entry.directory, !isSelected) },
+                        onSelectedChange = { onFolderSelectedChange(entry.directory, it) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
-
-                MediaSection(
-                    label = stringResource(R.string.photos),
-                    files = photos,
-                    isVideo = false,
-                    isSectionExpanded = isPhotosExpanded,
-                    onToggleSection = { isPhotosExpanded = !isPhotosExpanded },
-                    indent = childIndent,
-                    selectedItems = selectedItems,
-                    // files of a selected folder are covered by the folder's own selection
-                    canSelectFiles = !isFolderSelected,
-                    isSelectionModeActive = isSelectionModeActive,
-                    fileTargets = fileTargets,
-                    onFileClick = onFileClick,
-                    onSelectChange = onSelectChange,
-                    onAddTagToFile = onAddTagToFile,
-                    context = context,
+                is FolderEntry.SectionHeader -> SectionHeaderRow(
+                    header = entry,
+                    selectedFiles = selectedFiles,
+                    canSelectFiles = entry.section.directoryUri !in selectedDirectoryUris,
+                    onClick = { onSectionClick(entry.section) },
+                    onFilesSelectedChange = onFilesSelectedChange,
+                    modifier = Modifier.animateItem(),
                 )
-                MediaSection(
-                    label = stringResource(R.string.videos),
-                    files = videos,
-                    isVideo = true,
-                    isSectionExpanded = isVideosExpanded,
-                    onToggleSection = { isVideosExpanded = !isVideosExpanded },
-                    indent = childIndent,
-                    selectedItems = selectedItems,
-                    canSelectFiles = !isFolderSelected,
-                    isSelectionModeActive = isSelectionModeActive,
-                    fileTargets = fileTargets,
-                    onFileClick = onFileClick,
-                    onSelectChange = onSelectChange,
-                    onAddTagToFile = onAddTagToFile,
-                    context = context,
-                )
+                is FolderEntry.FileLine -> {
+                    val file = entry.fileWithTags.file
+                    val isSelected = file in selectedFiles
+                    val canSelect = isSelectionModeActive && entry.section.directoryUri !in selectedDirectoryUris
+                    DirectoryTreeItemCoil(
+                        fileName = file.name,
+                        fileId = file.fileId,
+                        context = context,
+                        isSelected = isSelected,
+                        isSelectionModeActive = canSelect,
+                        onClick = {
+                            if (canSelect) onFilesSelectedChange(listOf(file), !isSelected) else onFileClick(file)
+                        },
+                        // long press is handled by the screen's drag-to-select modifier
+                        onLongClick = null,
+                        onCheckedChange = { isChecked -> onFilesSelectedChange(listOf(file), isChecked) },
+                        tags = entry.fileWithTags.tags,
+                        onAddTag = { onAddTagToFile(file) },
+                        isVideo = entry.section.isVideo,
+                        startPadding = folderIndent(entry.level),
+                        modifier = Modifier.animateItem().padding(top = if (entry.isFirst) 0.dp else 2.dp)
+                    )
+                }
+                // rows of the folder grid screen only
+                is FolderEntry.FilesHeader, is FolderEntry.FileRow, is FolderEntry.NoFiles -> Unit
             }
         }
     }
@@ -205,11 +171,12 @@ private fun FolderRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onSelectedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val chevronRotation by animateFloatAsState(if (isExpanded) 90f else 0f, label = "chevron")
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -255,43 +222,35 @@ private fun FolderRow(
     }
 }
 
-/** A folder's photos or videos: a header with the count, a select-all button, and the file rows. */
+/** Title of a folder's photos or videos: the count, a fold chevron and a select-all button. */
 @Composable
-private fun MediaSection(
-    label: String,
-    files: List<FileWithTags>,
-    isVideo: Boolean,
-    isSectionExpanded: Boolean,
-    onToggleSection: () -> Unit,
-    indent: Dp,
-    selectedItems: List<FileEntity>,
+private fun SectionHeaderRow(
+    header: FolderEntry.SectionHeader,
+    selectedFiles: Set<FileEntity>,
     canSelectFiles: Boolean,
-    isSelectionModeActive: Boolean,
-    fileTargets: DragSelectTargets?,
-    onFileClick: (FileEntity) -> Unit,
-    onSelectChange: (FileEntity, Boolean) -> Unit,
-    onAddTagToFile: (FileEntity) -> Unit,
-    context: android.content.Context,
+    onClick: () -> Unit,
+    onFilesSelectedChange: (List<FileEntity>, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (files.isEmpty()) return
-    val allSelected = files.all { selectedItems.contains(it.file) }
-    val chevronRotation by animateFloatAsState(if (isSectionExpanded) 90f else 0f, label = "sectionChevron")
+    val files = header.sectionFiles
+    val allSelected = remember(files, selectedFiles) { files.all { it in selectedFiles } }
+    val chevronRotation by animateFloatAsState(if (header.isExpanded) 90f else 0f, label = "sectionChevron")
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onToggleSection)
-            .padding(start = indent, end = TREE_EDGE_PADDING)
+            .clickable(onClick = onClick)
+            .padding(start = folderIndent(header.level), end = TREE_EDGE_PADDING)
             .heightIn(min = 40.dp)
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = stringResource(
                 when {
-                    isVideo && isSectionExpanded -> R.string.collapse_videos
-                    isVideo -> R.string.expand_videos
-                    isSectionExpanded -> R.string.collapse_photos
+                    header.section.isVideo && header.isExpanded -> R.string.collapse_videos
+                    header.section.isVideo -> R.string.expand_videos
+                    header.isExpanded -> R.string.collapse_photos
                     else -> R.string.expand_photos
                 }
             ),
@@ -300,7 +259,7 @@ private fun MediaSection(
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = label,
+            text = stringResource(if (header.section.isVideo) R.string.videos else R.string.photos),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -312,45 +271,10 @@ private fun MediaSection(
         )
         Spacer(Modifier.weight(1f))
         if (canSelectFiles) {
-            TextButton(onClick = { files.forEach { onSelectChange(it.file, !allSelected) } }) {
+            TextButton(onClick = { onFilesSelectedChange(files, !allSelected) }) {
                 Text(
                     text = stringResource(if (allSelected) R.string.tree_deselect_all else R.string.select_all),
                     style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
-    }
-
-    AnimatedVisibility(
-        visible = isSectionExpanded,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            files.forEach { fileWithTags ->
-                val file = fileWithTags.file
-                val isSelected = selectedItems.contains(file)
-                DirectoryTreeItemCoil(
-                    fileName = file.name,
-                    fileId = file.fileId,
-                    context = context,
-                    isSelected = isSelected,
-                    isSelectionModeActive = isSelectionModeActive && canSelectFiles,
-                    onClick = {
-                        if (isSelectionModeActive && canSelectFiles) onSelectChange(file, !isSelected)
-                        else onFileClick(file)
-                    },
-                    // long press is handled by the screen's drag-to-select modifier
-                    onLongClick = null,
-                    onCheckedChange = { isChecked -> onSelectChange(file, isChecked) },
-                    tags = fileWithTags.tags,
-                    onAddTag = { onAddTagToFile(file) },
-                    isVideo = isVideo,
-                    startPadding = indent,
-                    modifier = Modifier.dragSelectTarget(fileTargets, file)
                 )
             }
         }

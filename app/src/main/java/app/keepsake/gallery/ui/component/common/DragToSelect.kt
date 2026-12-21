@@ -2,12 +2,10 @@ package app.keepsake.gallery.ui.component.common
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -18,11 +16,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -30,7 +23,9 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.utils.AppConstants
 import kotlin.math.roundToInt
@@ -41,8 +36,8 @@ import kotlinx.coroutines.flow.collectLatest
  * File: DragToSelect
  *
  * Long-press-then-drag range selection for a LazyVerticalGrid ([rememberGridDragToSelectModifier]),
- * a LazyColumn ([rememberListDragToSelectModifier]) or a plain scrolling column of file cells such
- * as the folder screens ([rememberScrollDragToSelectModifier] with [DragSelectTargets]). Apply the
+ * a LazyColumn ([rememberListDragToSelectModifier]) or the folder screens' LazyColumn of folders and
+ * file rows ([rememberFolderDragToSelectModifier]). Apply the
  * returned modifier to the scrolling container itself (not to its items), after any fast-scroll
  * modifier, and give the items no long-click handler of their own, since the long press is
  * detected here.
@@ -102,102 +97,68 @@ fun rememberListDragToSelectModifier(
 )
 
 /**
- * Drag-to-select for a non-lazy column scrolled by [scrollState] whose file cells carry
- * [Modifier.dragSelectTarget] with the same [targets]. The range runs in reading order (top to
- * bottom, then left to right) over the cells on screen when the gesture starts, so it can span
- * several open folders. Apply it to the scrolling column, before verticalScroll.
+ * Drag-to-select for a folder screen: a LazyColumn whose rows are [entries], with
+ * [filesPerRow] equal cells in a row of files. The range runs in reading order over every listed
+ * file, on screen or not, so it can span several open folders and keeps the files that auto-scroll
+ * has already moved out of view. Files of [selectedDirectoryUris] take no part.
  */
 @Composable
-fun rememberScrollDragToSelectModifier(
-    scrollState: ScrollState,
-    targets: DragSelectTargets,
+fun rememberFolderDragToSelectModifier(
+    state: LazyListState,
+    entries: List<FolderEntry>,
+    filesPerRow: Int,
     onRangeSelectionStart: (anchor: FileEntity) -> Unit,
     onRangeSelectionChange: (rangeFiles: List<FileEntity>) -> Unit,
     onRangeSelectionEnd: () -> Unit,
+    selectedDirectoryUris: Set<String> = emptySet(),
     bottomInset: Dp = AppConstants.BOTTOM_NAV_CONTENT_PADDING,
-): Modifier = rememberDragToSelectModifier(
-    key = targets,
-    scrollBy = { scrollState.scrollBy(it) },
-    findItemIndexAt = { targets.indexAt(it) },
-    onRangeSelectionStart = { anchorIndex ->
-        val anchor = targets.fileAt(anchorIndex)
-        if (anchor != null) {
-            targets.isGestureRunning = true
-            onRangeSelectionStart(anchor)
-        }
-        anchor != null
-    },
-    onRangeSelectionChange = { anchorIndex, currentIndex ->
-        onRangeSelectionChange(targets.filesBetween(anchorIndex, currentIndex))
-    },
-    onRangeSelectionEnd = {
-        targets.isGestureRunning = false
-        onRangeSelectionEnd()
-    },
-    bottomInset = bottomInset,
-).then(Modifier.onGloballyPositioned { targets.containerCoordinates = it })
+): Modifier {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val drag = remember(state) { FolderSelectionDrag() }
 
-/**
- * Where the file cells of a non-lazy scrolling column are on screen, for
- * [rememberScrollDragToSelectModifier]. Cells report themselves with [Modifier.dragSelectTarget].
- */
-class DragSelectTargets {
-    private class Target(val file: FileEntity, var visibleBounds: Rect, var position: Offset)
-
-    private val targets = LinkedHashMap<String, Target>()
-    // reading-order snapshot taken when a gesture starts; indices of the gesture refer to it
-    private var ordered: List<Target> = emptyList()
-    internal var containerCoordinates: LayoutCoordinates? = null
-    // while true the snapshot stays fixed, so the gesture's indices keep meaning the same cells
-    internal var isGestureRunning = false
-
-    internal fun update(file: FileEntity, coordinates: LayoutCoordinates) {
-        val visibleBounds = coordinates.boundsInRoot()
-        val position = coordinates.positionInRoot()
-        val target = targets[file.fileId]
-        if (target == null || target.file != file) {
-            targets[file.fileId] = Target(file, visibleBounds, position)
-        } else {
-            target.visibleBounds = visibleBounds
-            target.position = position
-        }
+    fun fileUnder(position: Offset): FileEntity? {
+        val files = state.findItemIndexAt(position)?.let(entries::getOrNull)?.files.orEmpty()
+        val width = state.layoutInfo.viewportSize.width
+        if (files.isEmpty() || width <= 0) return null
+        val fraction = (position.x / width).coerceIn(0f, 1f)
+        val column = ((if (isRtl) 1f - fraction else fraction) * filesPerRow).toInt().coerceAtMost(filesPerRow - 1)
+        return files.getOrNull(column)
     }
 
-    internal fun remove(file: FileEntity) {
-        if (targets[file.fileId]?.file == file) targets.remove(file.fileId)
-    }
-
-    private fun snapshotOrder() {
-        ordered = targets.values.sortedWith(compareBy({ it.position.y }, { it.position.x }))
-    }
-
-    /** Index in the snapshot of the cell under [localPosition] (in the container's coordinates). */
-    internal fun indexAt(localPosition: Offset): Int? {
-        val container = containerCoordinates?.takeIf { it.isAttached } ?: return null
-        val rootPosition = container.localToRoot(localPosition)
-        // the long press that may start a gesture looks in a fresh snapshot of the cells
-        if (!isGestureRunning) snapshotOrder()
-        return ordered.indexOfFirst { it.visibleBounds.contains(rootPosition) }.takeIf { it >= 0 }
-    }
-
-    internal fun fileAt(index: Int): FileEntity? = ordered.getOrNull(index)?.file
-
-    internal fun filesBetween(fromIndex: Int, toIndex: Int): List<FileEntity> {
-        if (ordered.isEmpty()) return emptyList()
-        val first = minOf(fromIndex, toIndex).coerceAtLeast(0)
-        val last = maxOf(fromIndex, toIndex).coerceAtMost(ordered.lastIndex)
-        return if (first > last) emptyList() else ordered.subList(first, last + 1).map { it.file }
-    }
+    return rememberDragToSelectModifier(
+        key = state,
+        scrollBy = { state.scrollBy(it) },
+        findItemIndexAt = { position ->
+            fileUnder(position)?.let { file ->
+                // the long press that may start a gesture takes a fresh order; it then stays fixed, so
+                // the gesture's indices keep meaning the same files if a folder reloads meanwhile
+                if (!drag.isRunning) drag.order = FolderSelectionOrder(entries, selectedDirectoryUris)
+                drag.order?.indexOf(file)
+            }
+        },
+        onRangeSelectionStart = { anchorIndex ->
+            val anchor = drag.order?.fileAt(anchorIndex)
+            if (anchor != null) {
+                drag.isRunning = true
+                onRangeSelectionStart(anchor)
+            }
+            anchor != null
+        },
+        onRangeSelectionChange = { anchorIndex, currentIndex ->
+            drag.order?.let { onRangeSelectionChange(it.filesBetween(anchorIndex, currentIndex)) }
+        },
+        onRangeSelectionEnd = {
+            drag.isRunning = false
+            drag.order = null
+            onRangeSelectionEnd()
+        },
+        bottomInset = bottomInset,
+    )
 }
 
-/** Marks a file cell as a drag-to-select target of [targets] (see [rememberScrollDragToSelectModifier]). */
-@Composable
-fun Modifier.dragSelectTarget(targets: DragSelectTargets?, file: FileEntity): Modifier {
-    if (targets == null) return this
-    DisposableEffect(targets, file) {
-        onDispose { targets.remove(file) }
-    }
-    return this.onGloballyPositioned { targets.update(file, it) }
+private class FolderSelectionDrag {
+    var order: FolderSelectionOrder? = null
+    var isRunning = false
 }
 
 /**

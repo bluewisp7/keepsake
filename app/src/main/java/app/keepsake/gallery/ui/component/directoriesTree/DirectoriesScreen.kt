@@ -1,8 +1,7 @@
 package app.keepsake.gallery.ui.component.directoriesTree
 
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
-import app.keepsake.gallery.ui.component.common.DragSelectTargets
-import app.keepsake.gallery.ui.component.common.rememberScrollDragToSelectModifier
+import app.keepsake.gallery.ui.component.common.rememberFolderDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.EmptyState
 import androidx.compose.material.icons.outlined.FolderOff
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
@@ -10,11 +9,9 @@ import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.photosThenVideos
 import app.keepsake.gallery.utils.AppConstants
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -76,6 +73,7 @@ fun DirectoriesScreen(
 ) {
     val openInViewer = rememberViewerLauncher()
     val directoryList by directoriesTreeViewModel.directoryList.collectAsState()
+    val entries by directoriesTreeViewModel.entries.collectAsState()
     val selectedFiles by directoriesTreeViewModel.selectedFiles.collectAsState()
     val selectedDirectories by directoriesTreeViewModel.selectedDirectories.collectAsState()
     val isLoading by directoriesTreeViewModel.isLoading.collectAsState()
@@ -163,72 +161,56 @@ fun DirectoriesScreen(
                 .padding(innerPadding)
                 .nestedScroll(toolbarScrollBehavior)
         ) {
-            val scrollState = rememberScrollState()
-            val dragSelectTargets = remember { DragSelectTargets() }
-            val dragToSelectModifier = rememberScrollDragToSelectModifier(
-                scrollState = scrollState,
-                targets = dragSelectTargets,
-                onRangeSelectionStart = directoriesTreeViewModel::startRangeSelection,
-                onRangeSelectionChange = directoriesTreeViewModel::updateRangeSelection,
-                onRangeSelectionEnd = directoriesTreeViewModel::endRangeSelection,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(dragToSelectModifier)
-                    .verticalScroll(scrollState)
-                    .padding(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
-            ) {
-                // Build directory tree - now handles nullable return
-                // files are loaded per open folder by the ViewModel, so the tree is built from directories only
-                val directoryTree = remember(directoryList) {
-                    FilePathUtils.buildDirectoryTree(emptyList(), directoryList)
-                }
-
-                 // Only show directory tree if valid, otherwise show error message
-                if (directoryTree != null) {
-                    DirectoryTreeView(
-                        node = directoryTree,
-                        directoriesTreeViewModel = directoriesTreeViewModel,
-                        selectedItems = selectedFiles,
-                        selectedDirectories = selectedDirectories,
-                        onFileClick = { file ->
-                            val mimeType = FilePathUtils.getMimeType(File(file.uri))
-                            if (isViewableInViewer(mimeType)) {
-                                val folderFiles = directoriesTreeViewModel
-                                    .getFilesWithTagsForDirectory(file.parentUri)
-                                    .map { it.file }
-                                openInViewer(photosThenVideos(folderFiles), file)
-                            } else {
-                                FileOpenUtils.openExternally(context, file.uri, mimeType)
-                            }
-                        },
-                        dragSelectTargets = dragSelectTargets,
-                        onDirectoryLongClick = { directory ->
-                            directoriesTreeViewModel.toggleDirectorySelection(
-                                directory,
-                                !selectedDirectories.contains(directory)
-                            )
-                        },
-                        onSelectChange = { file, isSelected ->
-                            directoriesTreeViewModel.toggleFileSelection(file, isSelected)
-                        },
-                        isSelectionModeActive = isSelectionModeActive,
-                        onAddTagToFile = { file ->
-                            fileForSingleTagAdd = file
-                            showAddTagDialogForSingleFile = true
+            val rows = entries.orEmpty()
+            if (entries?.isEmpty() == true) {
+                // no folder rows yet (nothing scanned, or an empty scan folder)
+                EmptyState(
+                    icon = Icons.Outlined.FolderOff,
+                    title = stringResource(R.string.folders_empty_title),
+                    body = stringResource(R.string.folders_empty_body),
+                    bottomPadding = AppConstants.BOTTOM_NAV_CONTENT_PADDING,
+                )
+            } else {
+                val listState = rememberLazyListState()
+                val selectedFileSet = remember(selectedFiles) { selectedFiles.toHashSet() }
+                val dragToSelectModifier = rememberFolderDragToSelectModifier(
+                    state = listState,
+                    entries = rows,
+                    filesPerRow = 1,
+                    selectedDirectoryUris = remember(selectedDirectories) {
+                        selectedDirectories.mapTo(HashSet()) { it.uri }
+                    },
+                    onRangeSelectionStart = directoriesTreeViewModel::startRangeSelection,
+                    onRangeSelectionChange = directoriesTreeViewModel::updateRangeSelection,
+                    onRangeSelectionEnd = directoriesTreeViewModel::endRangeSelection,
+                )
+                DirectoryTreeView(
+                    entries = rows,
+                    listState = listState,
+                    selectedFiles = selectedFileSet,
+                    selectedDirectories = selectedDirectories,
+                    isSelectionModeActive = isSelectionModeActive,
+                    onFolderClick = { directoriesTreeViewModel.toggleDirectoryExpanded(it.uri) },
+                    onFolderSelectedChange = directoriesTreeViewModel::toggleDirectorySelection,
+                    onSectionClick = directoriesTreeViewModel::toggleSectionFolded,
+                    onFileClick = { file ->
+                        val mimeType = FilePathUtils.getMimeType(File(file.uri))
+                        if (isViewableInViewer(mimeType)) {
+                            val folderFiles = directoriesTreeViewModel
+                                .getFilesWithTagsForDirectory(file.parentUri)
+                                .map { it.file }
+                            openInViewer(photosThenVideos(folderFiles), file)
+                        } else {
+                            FileOpenUtils.openExternally(context, file.uri, mimeType)
                         }
-                    )
-                } else {
-                    // no folder rows yet (nothing scanned, or an empty scan folder)
-                    EmptyState(
-                        icon = Icons.Outlined.FolderOff,
-                        title = stringResource(R.string.folders_empty_title),
-                        body = stringResource(R.string.folders_empty_body),
-                        // inside a vertical scroll, so fillMaxSize cannot centre it; push it down instead
-                        modifier = Modifier.padding(top = 120.dp)
-                    )
-                }
+                    },
+                    onFilesSelectedChange = directoriesTreeViewModel::setFilesSelected,
+                    onAddTagToFile = { file ->
+                        fileForSingleTagAdd = file
+                        showAddTagDialogForSingleFile = true
+                    },
+                    modifier = Modifier.fillMaxSize().then(dragToSelectModifier)
+                )
             }
 
             // Display the loading screen when isLoading is true

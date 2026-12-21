@@ -1,19 +1,20 @@
 package app.keepsake.gallery.ui.component.directoriesGrid
 
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
-import app.keepsake.gallery.ui.component.common.DragSelectTargets
-import app.keepsake.gallery.ui.component.common.rememberScrollDragToSelectModifier
+import app.keepsake.gallery.ui.component.common.FOLDER_GRID_COLUMNS
+import app.keepsake.gallery.ui.component.common.FolderEntry
+import app.keepsake.gallery.ui.component.common.rememberFolderDragToSelectModifier
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.photosThenVideos
 import app.keepsake.gallery.utils.AppConstants
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -53,7 +54,6 @@ import java.io.File
  * A screen that shows directories in a tree structure with files displayed in a grid layout
  * when a directory is expanded.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DirectoriesGridScreen(
     directoriesGridViewModel: DirectoriesGridViewModel = hiltViewModel(),
@@ -63,6 +63,7 @@ fun DirectoriesGridScreen(
     val context = LocalContext.current
 
     val directoryList by directoriesGridViewModel.directoryList.collectAsState()
+    val entries by directoriesGridViewModel.entries.collectAsState()
     val selectedFiles by directoriesGridViewModel.selectedFiles.collectAsState()
     val selectedDirectories by directoriesGridViewModel.selectedDirectories.collectAsState()
     val isLoading by directoriesGridViewModel.isLoading.collectAsState()
@@ -143,71 +144,76 @@ fun DirectoriesGridScreen(
             .padding(innerPadding)
             .nestedScroll(toolbarScrollBehavior)
         ) {
-            // Directory tree with grid view for expanded directories
-            val scrollState = rememberScrollState()
-            val dragSelectTargets = remember { DragSelectTargets() }
-            val dragToSelectModifier = rememberScrollDragToSelectModifier(
-                scrollState = scrollState,
-                targets = dragSelectTargets,
+            // one lazy list for the whole tree: only the rows on screen are composed
+            val listState = rememberLazyListState()
+            val selectedFileSet = remember(selectedFiles) { selectedFiles.toHashSet() }
+            val rows = entries.orEmpty()
+            val dragToSelectModifier = rememberFolderDragToSelectModifier(
+                state = listState,
+                entries = rows,
+                filesPerRow = FOLDER_GRID_COLUMNS,
                 onRangeSelectionStart = directoriesGridViewModel::startRangeSelection,
                 onRangeSelectionChange = directoriesGridViewModel::updateRangeSelection,
                 onRangeSelectionEnd = directoriesGridViewModel::endRangeSelection,
             )
-            Column(
+            fun handleFileClick(file: FileEntity) {
+                if (isSelectionModeActive) {
+                    directoriesGridViewModel.toggleFileSelection(file, !selectedFiles.contains(file))
+                    return
+                }
+                val mimeType = FilePathUtils.getMimeType(File(file.uri))
+                if (isViewableInViewer(mimeType)) {
+                    val folderFiles = directoriesGridViewModel
+                        .getFilesWithTagsForDirectory(file.parentUri)
+                        .map { it.file }
+                    openInViewer(photosThenVideos(folderFiles), file)
+                } else {
+                    FileOpenUtils.openExternally(context, file.uri, mimeType)
+                }
+            }
+            LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(dragToSelectModifier)
-                    .verticalScroll(scrollState)
-                    .padding(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
+                    .then(dragToSelectModifier),
+                contentPadding = PaddingValues(bottom = AppConstants.BOTTOM_NAV_CONTENT_PADDING)
             ) {
-                // Find root dynamically: the directory whose parentUri is not any other directory's uri
-                val directoryUris = directoryList.map { it.uri }.toSet()
-                val rootDirectory = directoryList.find { it.parentUri == null || !directoryUris.contains(it.parentUri) }
-
-                if (rootDirectory != null) {
-                    DirectoryTreeItemWithGridContent(
-                        directory = rootDirectory,
-                        directoryList = directoryList,
-                        expandedState = directoriesGridViewModel.expandedStateMap,
-                        selectedDirectories = selectedDirectories,
-                        selectedFiles = selectedFiles,
-                        isSelectionModeActive = isSelectionModeActive,
-                        onDirectoryClick = { dir, _ ->
-                            directoriesGridViewModel.toggleDirectoryExpanded(dir.uri)
-                        },
-                        onDirectoryLongClick = { dir ->
-                            directoriesGridViewModel.toggleDirectorySelection(dir, !selectedDirectories.contains(dir))
-                        },
-                        onFileClick = { file ->
-                            if (isSelectionModeActive) {
-                                directoriesGridViewModel.toggleFileSelection(file, !selectedFiles.contains(file))
-                            } else {
-                                val mimeType = FilePathUtils.getMimeType(File(file.uri))
-                                if (isViewableInViewer(mimeType)) {
-                                    val folderFiles = directoriesGridViewModel
-                                        .getFilesWithTagsForDirectory(file.parentUri)
-                                        .map { it.file }
-                                    openInViewer(photosThenVideos(folderFiles), file)
-                                } else {
-                                    FileOpenUtils.openExternally(context, file.uri, mimeType)
-                                }
-                            }
-                        },
-                        dragSelectTargets = dragSelectTargets,
-                        onFileCheckChange = { file, isChecked ->
-                            directoriesGridViewModel.toggleFileSelection(file, isChecked)
-                        },
-                        onDirectoryCheckChange = { dir, isChecked ->
-                            directoriesGridViewModel.toggleDirectorySelection(dir, isChecked)
-                        },
-                        level = 0,
-                        viewModel = directoriesGridViewModel
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.no_directories_found),
-                        modifier = Modifier.padding(16.dp)
-                    )
+                items(rows, key = { it.key }, contentType = { it::class }) { entry ->
+                    when (entry) {
+                        is FolderEntry.Folder -> FolderGridHeader(
+                            directory = entry.directory,
+                            level = entry.level,
+                            isExpanded = entry.isExpanded,
+                            isSelected = entry.directory in selectedDirectories,
+                            isSelectionModeActive = isSelectionModeActive,
+                            onClick = { directoriesGridViewModel.toggleDirectoryExpanded(entry.directory.uri) },
+                            onLongClick = {
+                                directoriesGridViewModel.toggleDirectorySelection(
+                                    entry.directory, entry.directory !in selectedDirectories
+                                )
+                            },
+                            onCheckedChange = { directoriesGridViewModel.toggleDirectorySelection(entry.directory, it) },
+                        )
+                        is FolderEntry.FilesHeader -> FolderGridFilesTitle()
+                        is FolderEntry.FileRow -> FolderGridFileRow(
+                            row = entry,
+                            selectedFiles = selectedFileSet,
+                            isSelectionModeActive = isSelectionModeActive,
+                            onFileClick = ::handleFileClick,
+                            onFileCheckChange = directoriesGridViewModel::toggleFileSelection,
+                        )
+                        is FolderEntry.NoFiles -> FolderGridNoFiles()
+                        // rows of the folder tree screen only
+                        is FolderEntry.SectionHeader, is FolderEntry.FileLine -> Unit
+                    }
+                }
+                if (entries?.isEmpty() == true) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.no_directories_found),
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
                 }
             }
 

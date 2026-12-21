@@ -330,7 +330,7 @@
     <string name="got_it">Got it</string>
     <!-- moved out of code -->
     <string name="collapse">Collapse</string>
-    <string name="database_rebuild_description">Rescan the folder and rebuild the library. Tags are kept.</string>
+    <string name="database_rebuild_description">Rescans everything from scratch. Your tags are always kept.</string>
     <string name="biometric_unlock">Biometric unlock</string>
     <string name="biometric_unlock_desc">Use your fingerprint to open Keepsake</string>
     <string name="biometric_unlock_on">Biometric unlock is on</string>

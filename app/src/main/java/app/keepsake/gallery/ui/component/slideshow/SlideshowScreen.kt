@@ -51,6 +51,7 @@ import app.keepsake.gallery.ui.component.slideshow.slides.ImageSlide
 import app.keepsake.gallery.ui.component.slideshow.slides.SlideshowImagePrefetch
 import app.keepsake.gallery.ui.component.slideshow.slides.VideoSlide
 import app.keepsake.gallery.ui.component.slideshow.slides.VideoSlideParams
+import app.keepsake.gallery.ui.component.viewer.ViewerDarkSystemBarsEffect
 import app.keepsake.gallery.utils.AppConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,6 +114,9 @@ fun SlideshowScreen(
     // Settings Dialog (only show if not yet configured)
     val isStoredSettingsLoaded by viewModel.isStoredSettingsLoaded.collectAsState()
     if (!isSettingsConfigured && isStoredSettingsLoaded) {
+        // black from the start, so the light theme does not flash white before the first slide
+        ViewerDarkSystemBarsEffect()
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black))
         SlideshowSettingsDialog(
             onDismiss = {
                 navController.popBackStack()
@@ -161,6 +165,9 @@ fun SlideshowScreen(
         )
         return
     }
+
+    // black around the slides and behind the system bars in both themes, like the viewer
+    ViewerDarkSystemBarsEffect()
 
     // immersive while slides are on screen: system bars hidden, a swipe from the edge shows them
     // for a moment; restored when the slideshow leaves composition
@@ -252,7 +259,7 @@ fun SlideshowScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         // Status Indicator
         val currentUri = if (filteredMediaUris.isNotEmpty()) {
             filteredMediaUris[pagerState.currentPage]

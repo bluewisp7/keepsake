@@ -30,9 +30,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +55,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.data.repository.ScanFolderStatus
 import app.keepsake.gallery.ui.component.common.ScanProgress
 import app.keepsake.gallery.ui.component.databaseReBuilding.FileLoadingScreenViewModel
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Replaces the app until a scan folder is chosen and reachable, the all-files permission is granted
@@ -225,7 +223,7 @@ private fun HiddenFolderTip() {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.VisibilityOff,
+                imageVector = KeepsakeIcons.DotFolder,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryContainer
             )
@@ -332,7 +330,7 @@ private fun StepBadge(number: Int, done: Boolean, current: Boolean) {
     ) {
         if (done) {
             Icon(
-                imageVector = Icons.Filled.Check,
+                imageVector = KeepsakeIcons.Check,
                 contentDescription = stringResource(R.string.first_run_step_done),
                 tint = content,
                 modifier = Modifier.size(18.dp)

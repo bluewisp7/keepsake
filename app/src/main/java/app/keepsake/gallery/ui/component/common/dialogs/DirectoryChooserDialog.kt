@@ -22,9 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.getValue
@@ -45,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 @Composable
 fun DirectoryChooserDialog(
@@ -73,7 +71,7 @@ fun DirectoryChooserDialog(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_search))
+                            Icon(KeepsakeIcons.Close, contentDescription = stringResource(R.string.clear_search))
                         }
                     }
                 },
@@ -103,7 +101,7 @@ fun DirectoryChooserDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Folder,
+                                imageVector = KeepsakeIcons.Folder,
                                 contentDescription = null,
                                 modifier = Modifier.size(32.dp),
                                 tint = MaterialTheme.colorScheme.primary

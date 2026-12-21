@@ -1,17 +1,5 @@
 package app.keepsake.gallery.ui.component.help
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.FolderOff
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.automirrored.outlined.ManageSearch
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.VisibilityOff
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.help.HelpBlock.Heading
 import app.keepsake.gallery.ui.component.help.HelpBlock.Illustration
@@ -19,6 +7,7 @@ import app.keepsake.gallery.ui.component.help.HelpBlock.Paragraph
 import app.keepsake.gallery.ui.component.help.HelpBlock.Release
 import app.keepsake.gallery.ui.component.help.HelpBlock.Steps
 import app.keepsake.gallery.ui.component.help.HelpBlock.Tip
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -41,7 +30,7 @@ object HelpTopics {
             id = "hidden-tags",
             titleRes = R.string.help_hidden_title,
             summaryRes = R.string.help_hidden_summary,
-            icon = Icons.Outlined.VisibilityOff,
+            icon = KeepsakeIcons.Hidden,
             category = HelpCategory.TAGS,
             blocks = listOf(
                 Paragraph(R.string.help_hidden_intro),
@@ -60,7 +49,7 @@ object HelpTopics {
             id = "tag-groups",
             titleRes = R.string.help_groups_title,
             summaryRes = R.string.help_groups_summary,
-            icon = Icons.Outlined.Category,
+            icon = KeepsakeIcons.TagGroup,
             category = HelpCategory.TAGS,
             blocks = listOf(
                 Paragraph(R.string.help_groups_intro),
@@ -76,7 +65,7 @@ object HelpTopics {
             id = "tag-search",
             titleRes = R.string.help_search_title,
             summaryRes = R.string.help_search_summary,
-            icon = Icons.AutoMirrored.Outlined.ManageSearch,
+            icon = KeepsakeIcons.Search,
             category = HelpCategory.TAGS,
             blocks = listOf(
                 Paragraph(R.string.help_search_intro),
@@ -95,7 +84,7 @@ object HelpTopics {
             id = "gestures",
             titleRes = R.string.help_gestures_title,
             summaryRes = R.string.help_gestures_summary,
-            icon = Icons.Outlined.TouchApp,
+            icon = KeepsakeIcons.Touch,
             category = HelpCategory.VIEWING,
             blocks = listOf(
                 Heading(R.string.help_gestures_viewer_heading),
@@ -120,7 +109,7 @@ object HelpTopics {
             id = "selecting",
             titleRes = R.string.help_select_title,
             summaryRes = R.string.help_select_summary,
-            icon = Icons.Outlined.Checklist,
+            icon = KeepsakeIcons.Selecting,
             category = HelpCategory.VIEWING,
             blocks = listOf(
                 Paragraph(R.string.help_select_intro),
@@ -138,7 +127,7 @@ object HelpTopics {
             id = "content-fingerprint",
             titleRes = R.string.help_hash_title,
             summaryRes = R.string.help_hash_summary,
-            icon = Icons.Outlined.Fingerprint,
+            icon = KeepsakeIcons.Fingerprint,
             category = HelpCategory.LIBRARY,
             blocks = listOf(
                 Paragraph(R.string.help_hash_intro),
@@ -162,7 +151,7 @@ object HelpTopics {
             id = "moving-files",
             titleRes = R.string.help_move_title,
             summaryRes = R.string.help_move_summary,
-            icon = Icons.AutoMirrored.Outlined.DriveFileMove,
+            icon = KeepsakeIcons.FolderMove,
             category = HelpCategory.LIBRARY,
             blocks = listOf(
                 Paragraph(R.string.help_move_intro),
@@ -178,7 +167,7 @@ object HelpTopics {
             id = "hidden-folders",
             titleRes = R.string.help_dot_title,
             summaryRes = R.string.help_dot_summary,
-            icon = Icons.Outlined.FolderOff,
+            icon = KeepsakeIcons.DotFolder,
             category = HelpCategory.LIBRARY,
             blocks = listOf(
                 Paragraph(R.string.help_dot_intro),
@@ -193,7 +182,7 @@ object HelpTopics {
             id = "tag-backups",
             titleRes = R.string.help_backup_title,
             summaryRes = R.string.help_backup_summary,
-            icon = Icons.Outlined.Save,
+            icon = KeepsakeIcons.Backup,
             category = HelpCategory.PRIVACY,
             blocks = listOf(
                 Paragraph(R.string.help_backup_intro),
@@ -212,7 +201,7 @@ object HelpTopics {
             id = "privacy-lock",
             titleRes = R.string.help_privacy_title,
             summaryRes = R.string.help_privacy_summary,
-            icon = Icons.Outlined.Lock,
+            icon = KeepsakeIcons.Lock,
             category = HelpCategory.PRIVACY,
             blocks = listOf(
                 Paragraph(R.string.help_privacy_intro),
@@ -233,7 +222,7 @@ object HelpTopics {
             id = "changelog",
             titleRes = R.string.help_changelog_title,
             summaryRes = R.string.help_changelog_summary,
-            icon = Icons.Outlined.History,
+            icon = KeepsakeIcons.WhatsNew,
             category = HelpCategory.ABOUT,
             blocks = listOf(
                 Release("0.4.1", R.string.help_changelog_401, R.string.whats_new_401),

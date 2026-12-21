@@ -1,9 +1,8 @@
 package app.keepsake.gallery.ui.component.tags.search
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.padding
 import app.keepsake.gallery.ui.component.common.EmptyState
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
@@ -204,7 +203,7 @@ fun TagSearchResultsGrid(
         } else {
             // instructions before anything is searched
             EmptyState(
-                icon = Icons.Filled.Search,
+                icon = KeepsakeIcons.Search,
                 title = stringResource(R.string.search_by_tags),
                 body = stringResource(R.string.tag_search_empty_body),
                 bottomPadding = AppConstants.BOTTOM_NAV_CONTENT_PADDING,

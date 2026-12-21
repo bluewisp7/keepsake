@@ -6,7 +6,7 @@ Better
 • Delete, move and add tag work on files and folders together
 • Large folders scroll smoothly
 • Slideshows are always black
-• A slimmer bottom bar and tidier file lists
+• New icons, a slimmer bottom bar, tidier file lists
 • Screenshots are always allowed
 Fixed
 • Saving a search crashed the app

@@ -1,6 +1,5 @@
 package app.keepsake.gallery.ui.component.tags.manager
 
-import androidx.compose.material.icons.outlined.Sell
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.EmptyState
 import androidx.activity.compose.BackHandler
@@ -22,16 +21,6 @@ import app.keepsake.gallery.ui.base.applyRangeSelection
 import app.keepsake.gallery.ui.component.common.rememberListDragToSelectModifier
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.CallMerge
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
@@ -120,21 +110,21 @@ fun TagManagerScreen(
                 actions = {
                     if (selectionActive) {
                         IconButton(onClick = { selectedTagIds = filteredTags.map { it.tagId }.toSet() + selectedTagIds }) {
-                            Icon(Icons.Filled.SelectAll, contentDescription = stringResource(R.string.bulk_select_all))
+                            Icon(KeepsakeIcons.SelectAll, contentDescription = stringResource(R.string.bulk_select_all))
                         }
                         IconButton(onClick = { mergeSources = selectedTags }) {
-                            Icon(Icons.Filled.CallMerge, contentDescription = stringResource(R.string.merge_into))
+                            Icon(KeepsakeIcons.Merge, contentDescription = stringResource(R.string.merge_into))
                         }
                         IconButton(onClick = { tagsToGroup = selectedTags }) {
-                            Icon(Icons.Filled.Folder, contentDescription = stringResource(R.string.group_into_category))
+                            Icon(KeepsakeIcons.TagGroup, contentDescription = stringResource(R.string.group_into_category))
                         }
                         IconButton(onClick = { tagsToDeleteInBulk = selectedTags }) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete))
+                            Icon(KeepsakeIcons.Delete, contentDescription = stringResource(R.string.delete))
                         }
                     } else Box {
                         IconButton(onClick = { sortMenuExpanded = true }) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Sort,
+                                imageVector = KeepsakeIcons.Sort,
                                 contentDescription = stringResource(R.string.sort_tags)
                             )
                         }
@@ -154,7 +144,7 @@ fun TagManagerScreen(
                                     trailingIcon = {
                                         if (sortOrder == order) {
                                             Icon(
-                                                imageVector = Icons.Filled.Check,
+                                                imageVector = KeepsakeIcons.Check,
                                                 contentDescription = null
                                             )
                                         }
@@ -214,7 +204,7 @@ fun TagManagerScreen(
             if (allTags.isEmpty()) {
                 // no tag exists at all: say where tags come from
                 EmptyState(
-                    icon = Icons.Outlined.Sell,
+                    icon = KeepsakeIcons.Tags,
                     title = stringResource(R.string.tag_manager_empty_title),
                     body = stringResource(R.string.tag_manager_empty_body),
                     bottomPadding = AppConstants.BOTTOM_NAV_CONTENT_PADDING,
@@ -525,7 +515,7 @@ private fun MergePickerDialog(
                                 Text("${tag.tagName} (${pluralStringResource(R.plurals.tag_manager_file_count, fileCount, fileCount)})")
                             },
                             trailingIcon = if (tag.isHidden) {
-                                { Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                                { Icon(KeepsakeIcons.Hidden, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                             } else null,
                             onClick = {
                                 target = tag
@@ -601,7 +591,7 @@ private fun GroupIntoCategoryDialog(
                                 text = category.tagName,
                                 onClick = {},
                                 onLongClick = {},
-                                icon = Icons.Filled.Folder
+                                icon = KeepsakeIcons.TagGroup
                             )
                         }
                     }
@@ -655,7 +645,7 @@ private fun GroupIntoCategoryDialog(
                                 text = category.tagName,
                                 onClick = { categoryName = category.tagName },
                                 onLongClick = {},
-                                icon = Icons.Filled.Folder
+                                icon = KeepsakeIcons.TagGroup
                             )
                         }
                     }
@@ -717,14 +707,14 @@ private fun CategoryMembersDialog(
                                     text = member.tagName,
                                     onClick = {},
                                     onLongClick = {},
-                                    icon = if (member.isCategory) Icons.Filled.Folder else null
+                                    icon = if (member.isCategory) KeepsakeIcons.TagGroup else null
                                 )
                                 IconButton(
                                     onClick = { onRemoveMember(member) },
                                     modifier = Modifier.size(24.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Close,
+                                        imageVector = KeepsakeIcons.Close,
                                         contentDescription = stringResource(R.string.remove_member_description),
                                         modifier = Modifier.size(16.dp)
                                     )

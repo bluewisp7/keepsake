@@ -2,12 +2,6 @@ package app.keepsake.gallery.ui.component.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +19,7 @@ import app.keepsake.gallery.ui.component.common.GroupedRow
 import app.keepsake.gallery.ui.component.common.GroupedSection
 import app.keepsake.gallery.ui.component.common.GroupedSwitch
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -54,7 +49,7 @@ fun SecuritySection(
         GroupedRow(
             title = stringResource(R.string.biometric_unlock),
             supportingText = stringResource(R.string.biometric_unlock_desc),
-            icon = Icons.Default.Fingerprint,
+            icon = KeepsakeIcons.Fingerprint,
             onClick = onToggleBiometric,
             trailing = { GroupedSwitch(isBiometricEnabled) { onToggleBiometric() } },
         )
@@ -62,7 +57,7 @@ fun SecuritySection(
         GroupedRow(
             title = stringResource(R.string.pin_code),
             supportingText = stringResource(R.string.pin_code_desc),
-            icon = Icons.Default.Lock,
+            icon = KeepsakeIcons.Pin,
             onClick = onTogglePin,
             trailing = { GroupedSwitch(isPinEnabled) { onTogglePin() } },
         )
@@ -70,7 +65,7 @@ fun SecuritySection(
             GroupedDivider()
             GroupedRow(
                 title = stringResource(R.string.pin_change_title),
-                icon = Icons.Default.Key,
+                icon = KeepsakeIcons.Key,
                 onClick = onChangePin,
                 trailing = { GroupedChevron() },
             )
@@ -83,7 +78,7 @@ fun SecuritySection(
         GroupedRow(
             title = stringResource(R.string.secure_screen),
             supportingText = stringResource(R.string.secure_screen_desc),
-            icon = Icons.Default.VisibilityOff,
+            icon = KeepsakeIcons.Hidden,
             onClick = { onHideInRecentsChange(!isHideInRecentsEnabled) },
             trailing = { GroupedSwitch(isHideInRecentsEnabled, onHideInRecentsChange) },
         )
@@ -100,7 +95,7 @@ private fun LockTimeoutRow(
         GroupedRow(
             title = stringResource(R.string.lock_timeout),
             supportingText = stringResource(R.string.lock_timeout_desc),
-            icon = Icons.Default.Timer,
+            icon = KeepsakeIcons.LockTimeout,
             onClick = { expanded = true },
             trailing = {
                 Text(

@@ -14,13 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +41,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.GroupedSectionHeader
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -152,7 +148,7 @@ fun TagManagerRow(
         // single-tag actions; hidden while selecting, with the slot kept so rows do not shift
         if (selectionActive) Spacer(modifier = Modifier.size(48.dp)) else Box {
             IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+                Icon(KeepsakeIcons.More, contentDescription = stringResource(R.string.more_options))
             }
             DropdownMenu(
                 expanded = menuExpanded,
@@ -229,9 +225,9 @@ private fun TagBadge(tag: TagEntity, isSelected: Boolean) {
         contentAlignment = Alignment.Center
     ) {
         when {
-            isSelected -> Icon(Icons.Filled.Check, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-            tag.isHidden -> Icon(Icons.Filled.VisibilityOff, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
-            tag.isCategory -> Icon(Icons.Filled.Folder, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            isSelected -> Icon(KeepsakeIcons.Check, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+            tag.isHidden -> Icon(KeepsakeIcons.Hidden, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            tag.isCategory -> Icon(KeepsakeIcons.TagGroup, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
             else -> Text(
                 text = tag.tagName.trim().take(1).uppercase().ifEmpty { "#" },
                 style = MaterialTheme.typography.titleMedium,

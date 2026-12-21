@@ -6,13 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Sell
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Scaffold
@@ -50,6 +43,7 @@ import app.keepsake.gallery.ui.component.common.GroupedDivider
 import app.keepsake.gallery.ui.component.common.GroupedRow
 import app.keepsake.gallery.ui.component.common.GroupedSection
 import app.keepsake.gallery.ui.component.common.GroupedSectionHeader
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.ui.navigation.navigateToSavedSearch
 import app.keepsake.gallery.utils.AppConstants
@@ -148,24 +142,24 @@ fun MenuScreen(
             MenuHeroCard(
                 label = stringResource(R.string.slideshow_all),
                 supportingText = stringResource(R.string.menu_slideshow_all_desc),
-                icon = Icons.Filled.PlayArrow,
+                icon = KeepsakeIcons.Slideshow,
                 onClick = { navigate(Screen.SlideshowAll.route) },
             )
 
             GroupedSectionHeader(stringResource(R.string.menu_section_browse))
             MenuDestinationCard(
-                stringResource(R.string.folders), Icons.Filled.FolderOpen,
+                stringResource(R.string.folders), KeepsakeIcons.Folder,
                 { navigate(Screen.Folders.route) }, Modifier.fillMaxWidth(),
             )
 
             GroupedSectionHeader(stringResource(R.string.menu_section_tags))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MenuDestinationCard(
-                    stringResource(R.string.file_tagger), Icons.AutoMirrored.Filled.Label,
+                    stringResource(R.string.file_tagger), KeepsakeIcons.Tag,
                     { navigate(Screen.Tagger.route) }, Modifier.weight(1f),
                 )
                 MenuDestinationCard(
-                    stringResource(R.string.tag_manager), Icons.Filled.Sell,
+                    stringResource(R.string.tag_manager), KeepsakeIcons.Tags,
                     { navigate(Screen.TagManager.route) }, Modifier.weight(1f),
                 )
             }
@@ -182,7 +176,7 @@ fun MenuScreen(
                         } else {
                             stringResource(R.string.menu_sync_desc)
                         },
-                    icon = Icons.Filled.Sync,
+                    icon = KeepsakeIcons.Sync,
                     onClick = { showSyncDialog = true },
                     enabled = !isSyncing && !isRebuilding,
                     progress = if (!isSyncing) null else if (syncTotal > 0) syncProgress / 100f else -1f,
@@ -201,7 +195,7 @@ fun MenuScreen(
                 GroupedRow(
                     title = stringResource(R.string.rebuild_database),
                     supportingText = stringResource(R.string.menu_rebuild_desc),
-                    icon = Icons.Filled.Build,
+                    icon = KeepsakeIcons.Rebuild,
                     onClick = { navController.navigate(Screen.FileLoadingFromMenu.route) },
                     // stays enabled during a rebuild, so its screen (and progress) can be reopened
                     enabled = !isSyncing,

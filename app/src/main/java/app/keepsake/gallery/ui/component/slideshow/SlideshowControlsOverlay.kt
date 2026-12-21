@@ -6,12 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NewLabel
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -64,14 +59,14 @@ fun SlideshowControlsOverlay(
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OverlayIconButton(Icons.Filled.SkipPrevious, stringResource(R.string.previous), onPrevious)
+            OverlayIconButton(KeepsakeIcons.Previous, stringResource(R.string.previous), onPrevious)
             OverlayIconButton(
-                icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                icon = if (isPaused) KeepsakeIcons.Play else KeepsakeIcons.Pause,
                 label = stringResource(if (isPaused) R.string.slideshow_resume else R.string.slideshow_pause),
                 onClick = onTogglePause
             )
-            OverlayIconButton(Icons.Filled.SkipNext, stringResource(R.string.next), onNext)
-            OverlayIconButton(Icons.Filled.NewLabel, stringResource(R.string.add_tag), onAddTag)
+            OverlayIconButton(KeepsakeIcons.Next, stringResource(R.string.next), onNext)
+            OverlayIconButton(KeepsakeIcons.TagAdd, stringResource(R.string.add_tag), onAddTag)
         }
     }
 }

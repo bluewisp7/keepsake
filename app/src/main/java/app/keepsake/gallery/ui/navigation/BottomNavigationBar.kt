@@ -90,7 +90,7 @@ fun BottomNavigationBar(navController: NavController, items: List<BottomNavItem>
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = item.icon,
+                        imageVector = if (selected) item.selectedIcon else item.icon,
                         contentDescription = stringResource(item.nameRes),
                         tint = if (selected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -106,5 +106,6 @@ fun BottomNavigationBar(navController: NavController, items: List<BottomNavItem>
 data class BottomNavItem(
     val route: String,
     @param:StringRes val nameRes: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val selectedIcon: ImageVector
 )

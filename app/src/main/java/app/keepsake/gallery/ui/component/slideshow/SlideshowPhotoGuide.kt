@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -78,7 +77,7 @@ fun SlideshowPhotoGuide(onGotIt: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun TapAndHoldAnimation() {
     val color = MaterialTheme.colorScheme.primary
-    val finger = rememberVectorPainter(Icons.Outlined.TouchApp)
+    val finger = rememberVectorPainter(KeepsakeIcons.Touch)
     val time: State<Float> = if (rememberMotionEnabled()) {
         rememberInfiniteTransition(label = "tapAndHold").animateFloat(
             initialValue = 0f,
@@ -118,8 +117,8 @@ private fun TapAndHoldAnimation() {
 
         val iconSize = 30.dp.toPx()
         scale(1f - 0.16f * pressAt(now), pivot = tip) {
-            // TouchApp's fingertip sits at 48% / 31% of its box
-            translate(tip.x - iconSize * 0.48f, tip.y - iconSize * 0.31f) {
+            // the Touch icon's fingertip sits at 46% / 23% of its box
+            translate(tip.x - iconSize * 0.46f, tip.y - iconSize * 0.23f) {
                 with(finger) { draw(Size(iconSize, iconSize), colorFilter = ColorFilter.tint(color)) }
             }
         }

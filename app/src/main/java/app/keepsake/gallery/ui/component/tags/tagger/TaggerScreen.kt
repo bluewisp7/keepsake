@@ -2,6 +2,7 @@ package app.keepsake.gallery.ui.component.tags.tagger
 
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.ViewerThumbnailScale
 import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
@@ -15,10 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -57,13 +54,6 @@ import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FabPosition
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import app.keepsake.gallery.ui.component.common.SelectionToolbar
@@ -76,7 +66,6 @@ import app.keepsake.gallery.ui.navigation.toMediaUris
 import app.keepsake.gallery.data.database.entity.TagEntity
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material.icons.automirrored.filled.LabelOff
 
 /**
  * Project: Keepsake
@@ -151,7 +140,7 @@ fun TaggerScreen(
                     if (isSelectionModeActive) {
                         IconButton(onClick = { taggerViewModel.clearSelection() }) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = KeepsakeIcons.Close,
                                 contentDescription = stringResource(R.string.deselect_all)
                             )
                         }
@@ -166,7 +155,7 @@ fun TaggerScreen(
                     ) {
                         if (isGridView != null) {
                             Icon(
-                                imageVector = if (isGridView) Icons.Default.Image else Icons.Default.Apps,
+                                imageVector = if (isGridView) KeepsakeIcons.Photo else KeepsakeIcons.Grid,
                                 contentDescription = if (isGridView) {
                                     stringResource(R.string.tagger_single_view)
                                 } else {
@@ -185,14 +174,14 @@ fun TaggerScreen(
                         enabled = currentFile != null
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
+                            imageVector = KeepsakeIcons.Delete,
                             contentDescription = stringResource(R.string.delete_file)
                         )
                     }
 
                     IconButton(onClick = { showFilterDialog = true }) {
                         Icon(
-                            imageVector = Icons.Filled.Menu,
+                            imageVector = KeepsakeIcons.Filter,
                             contentDescription = stringResource(R.string.filter)
                         )
                     }
@@ -204,21 +193,21 @@ fun TaggerScreen(
             SelectionToolbar(
                 visible = isGridView == true && isSelectionModeActive,
                 scrollBehavior = toolbarScrollBehavior,
-                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), Icons.Default.PlayArrow) {
+                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play) {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
                 },
                 actions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.add_tag), Icons.AutoMirrored.Filled.Label) { showBulkAddTagDialog = true },
-                    SelectionToolbarAction(stringResource(R.string.remove_tag), Icons.AutoMirrored.Filled.LabelOff) {
+                    SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd) { showBulkAddTagDialog = true },
+                    SelectionToolbarAction(stringResource(R.string.remove_tag), KeepsakeIcons.TagRemove) {
                         coroutineScope.launch { bulkRemovableTags = taggerViewModel.tagsOfSelectedFiles() }
                     },
-                    SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showBulkDeleteConfirmation = true },
+                    SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete) { showBulkDeleteConfirmation = true },
                 ),
                 overflowActions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                    SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                     },
-                    SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
+                    SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         taggerViewModel.selectAllFiles(files)
                     },
                 ),
@@ -377,7 +366,7 @@ fun TaggerScreen(
                             modifier = Modifier.align(Alignment.CenterEnd)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Add,
+                                imageVector = KeepsakeIcons.Add,
                                 contentDescription = stringResource(R.string.add_tag)
                             )
                         }

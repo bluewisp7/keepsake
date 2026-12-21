@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -46,6 +44,7 @@ import app.keepsake.gallery.ui.component.settings.dialogs.RestorePinDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.SetPinDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.VerifyPinDialog
 import app.keepsake.gallery.ui.component.settings.dialogs.ThemeSelectionDialog
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.FileOpenUtils
@@ -196,7 +195,7 @@ fun SettingsScreen(
                 GroupedRow(
                     title = stringResource(R.string.help_settings_row),
                     supportingText = stringResource(R.string.help_settings_row_desc),
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    icon = KeepsakeIcons.Help,
                     onClick = { navController.navigate(Screen.Help.route) { launchSingleTop = true } },
                     trailing = { GroupedChevron() },
                 )

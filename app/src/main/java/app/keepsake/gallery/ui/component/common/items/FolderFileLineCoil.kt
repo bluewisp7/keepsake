@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.MediaKind
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -82,7 +79,7 @@ fun FolderFileLineCoil(
             if (kind == MediaKind.Audio) {
                 // audio has no picture; its name stands right next to it
                 Icon(
-                    imageVector = Icons.Outlined.MusicNote,
+                    imageVector = KeepsakeIcons.Audio,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center).size(24.dp)
@@ -94,7 +91,7 @@ fun FolderFileLineCoil(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Icon(
-                        imageVector = if (kind == MediaKind.Video) Icons.Outlined.Movie else Icons.Outlined.Image,
+                        imageVector = if (kind == MediaKind.Video) KeepsakeIcons.Video else KeepsakeIcons.Photo,
                         contentDescription = stringResource(R.string.no_thumbnail_available),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).size(24.dp)

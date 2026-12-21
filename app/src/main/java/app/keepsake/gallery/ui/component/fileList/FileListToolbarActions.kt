@@ -1,10 +1,5 @@
 package app.keepsake.gallery.ui.component.fileList
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -16,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.enums.SortOrder
 import app.keepsake.gallery.ui.component.common.dropdown_menus.SortOrderDropdownMenu
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -43,7 +39,7 @@ fun FileListToolbarActions(
     // Sort order button
     IconButton(onClick = { showSortMenu = true }) {
         Icon(
-            imageVector = Icons.Default.SwapVert,
+            imageVector = KeepsakeIcons.Sort,
             contentDescription = stringResource(R.string.sort_order)
         )
     }
@@ -58,7 +54,7 @@ fun FileListToolbarActions(
     IconButton(onClick = onToggleGridView, enabled = isGridView != null) {
         if (isGridView != null) {
             Icon(
-                imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.Apps,
+                imageVector = if (isGridView) KeepsakeIcons.List else KeepsakeIcons.Grid,
                 contentDescription = if (isGridView)
                     stringResource(R.string.switch_to_list_view)
                 else
@@ -71,7 +67,7 @@ fun FileListToolbarActions(
         // Deselect all action
         IconButton(onClick = onClearSelection) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = KeepsakeIcons.Close,
                 contentDescription = stringResource(R.string.deselect_all)
             )
         }

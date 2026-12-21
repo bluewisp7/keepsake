@@ -14,15 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.DateUtils
 import java.util.Date
@@ -90,7 +82,7 @@ fun ViewerTopBar(
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = KeepsakeIcons.Back,
                 contentDescription = stringResource(R.string.back),
                 tint = Color.White
             )
@@ -107,7 +99,7 @@ fun ViewerTopBar(
         Box {
             IconButton(onClick = { isMenuExpanded = true }) {
                 Icon(
-                    imageVector = Icons.Filled.MoreVert,
+                    imageVector = KeepsakeIcons.More,
                     contentDescription = stringResource(R.string.viewer_more_options),
                     tint = Color.White
                 )
@@ -115,7 +107,7 @@ fun ViewerTopBar(
             DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
                 CompactDropdownMenuItem(
                     text = { Text(stringResource(R.string.share)) },
-                    leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                    leadingIcon = { Icon(KeepsakeIcons.Share, contentDescription = null) },
                     onClick = {
                         isMenuExpanded = false
                         onShare()
@@ -123,7 +115,7 @@ fun ViewerTopBar(
                 )
                 CompactDropdownMenuItem(
                     text = { Text(stringResource(R.string.open_with_external_app)) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                    leadingIcon = { Icon(KeepsakeIcons.OpenExternal, contentDescription = null) },
                     onClick = {
                         isMenuExpanded = false
                         onOpenExternally()
@@ -131,7 +123,7 @@ fun ViewerTopBar(
                 )
                 CompactDropdownMenuItem(
                     text = { Text(stringResource(R.string.delete)) },
-                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    leadingIcon = { Icon(KeepsakeIcons.Delete, contentDescription = null) },
                     onClick = {
                         isMenuExpanded = false
                         onDelete()
@@ -144,9 +136,9 @@ fun ViewerTopBar(
                             text = { Text(stringResource(R.string.viewer_speed_option, speed.formatSpeed())) },
                             leadingIcon = {
                                 if (speed == chosenSpeed) {
-                                    Icon(Icons.Filled.Check, contentDescription = null)
+                                    Icon(KeepsakeIcons.Check, contentDescription = null)
                                 } else {
-                                    Icon(Icons.Filled.Speed, contentDescription = null, tint = Color.Transparent)
+                                    Icon(KeepsakeIcons.Check, contentDescription = null, tint = Color.Transparent)
                                 }
                             },
                             onClick = {
@@ -198,7 +190,7 @@ fun ViewerBottomBar(
             }
             IconButton(onClick = onAddTag) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Label,
+                    imageVector = KeepsakeIcons.TagAdd,
                     contentDescription = stringResource(R.string.add_tag),
                     tint = Color.White
                 )

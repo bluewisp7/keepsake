@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -37,6 +34,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.EmptyState
 import app.keepsake.gallery.ui.component.whatsNew.ReleaseNotesView
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -66,7 +64,7 @@ fun HelpTopicScreen(topicId: String, onBack: () -> Unit) {
         if (topic == null) {
             // a stale route (a topic removed in an update) after process death
             EmptyState(
-                icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                icon = KeepsakeIcons.Help,
                 title = stringResource(R.string.help_topic_missing),
                 body = null,
                 actionLabel = stringResource(R.string.back),
@@ -222,7 +220,7 @@ private fun TipCard(tip: HelpBlock.Tip) {
     ) {
         Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(
-                Icons.Outlined.Lightbulb,
+                KeepsakeIcons.Tip,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
             )

@@ -1,6 +1,7 @@
 package app.keepsake.gallery.ui.component.common.items
 
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,7 +48,7 @@ fun AddTagChip(
             modifier = Modifier.heightIn(min = 32.dp).padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = KeepsakeIcons.Add,
                 contentDescription = if (showLabel) null else stringResource(R.string.add_tag),
                 modifier = Modifier.size(16.dp)
             )

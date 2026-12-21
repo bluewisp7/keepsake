@@ -16,6 +16,7 @@ What changed in each Keepsake release, newest first. The same notes are in the a
 - File lists have tidier rows with room for long names, the folder, date and size, and an "Add tags" button on files without tags.
 - The add-tag dialog's button says what it does: Add tag, then Finish.
 - The slideshow is black in the light theme too, and its first-time hint shows the tap and the long press.
+- New icons everywhere, drawn for Keepsake.
 - The bottom bar is slimmer. It was also taller in the dark theme than in the light one.
 - Tag backup has its own section in Settings.
 - A changelog page in Help and tips, one card per version.

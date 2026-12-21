@@ -40,7 +40,7 @@
     <string name="help_hidden_steps_heading">Hide or show a tag</string>
     <string name="help_hidden_step_1">Open Manage tags from the Menu.</string>
     <string name="help_hidden_step_2">Tap ⋮ next to the tag and choose Rename.</string>
-    <string name="help_hidden_step_3">Give it a hidden name to hide its files, or any other name to bring them back. Hidden tags carry an eye-off badge in the list, and the Hidden filter shows only them.</string>
+    <string name="help_hidden_step_3">Give it a hidden name to hide its files, or any other name to bring them back. Hidden tags carry a closed-eye badge in the list, and the Hidden filter shows only them.</string>
     <string name="help_hidden_find_heading">Finding the files again</string>
     <string name="help_hidden_find">Search for the hidden tag by name in the Tags tab: its files show up for that search only. Hidden tags are not suggested while you type, so type the whole name.</string>
     <string name="help_hidden_tagged">A file whose only tag is hidden still counts as tagged, so Untagged only in Tag files does not bring it back. Folders still lists every file in a folder.</string>

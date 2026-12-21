@@ -6,17 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileMove
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.platform.LocalContext
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.FileOpenUtils
-import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -55,7 +48,6 @@ import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 import app.keepsake.gallery.data.database.entity.TagEntity
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material.icons.automirrored.filled.LabelOff
 
 /**
  * Composable function to display the list of files with tag chips.
@@ -199,29 +191,29 @@ fun FileListScreen(
                 visible = isSelectionModeActive,
                 scrollBehavior = toolbarScrollBehavior,
                 // selects everything and plays it; back returns with all still selected
-                playAll = SelectionToolbarAction(stringResource(R.string.play_all), Icons.Default.Slideshow) {
+                playAll = SelectionToolbarAction(stringResource(R.string.play_all), KeepsakeIcons.Slideshow) {
                     fileListViewModel.selectAllFiles(allFiles)
                     // the list is every non-hidden file, which is exactly what the arg-less
                     // all-media slideshow plays, so no uri list goes through the route
                     navController.navigate(Screen.SlideshowAll.route)
                 },
-                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), Icons.Default.PlayArrow) {
+                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play) {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
                 },
                 actions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.add_tag), Icons.AutoMirrored.Filled.Label) { showAddTagDialog = true },
-                    SelectionToolbarAction(stringResource(R.string.remove_tag), Icons.AutoMirrored.Filled.LabelOff) {
+                    SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd) { showAddTagDialog = true },
+                    SelectionToolbarAction(stringResource(R.string.remove_tag), KeepsakeIcons.TagRemove) {
                         coroutineScope.launch { bulkRemovableTags = fileListViewModel.tagsOfSelectedFiles() }
                     },
-                    SelectionToolbarAction(stringResource(R.string.move), Icons.Default.DriveFileMove) { showDirectoryChooser = true },
-                    SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showDeleteConfirmation = true },
+                    SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove) { showDirectoryChooser = true },
+                    SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete) { showDeleteConfirmation = true },
                 ),
                 overflowActions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                    SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                     },
                     // every file, not just the paged window
-                    SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
+                    SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         fileListViewModel.selectAllFiles(allFiles)
                     },
                 ),

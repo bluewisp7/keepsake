@@ -1,15 +1,5 @@
 package app.keepsake.gallery.ui.component.folders
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileMove
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +11,7 @@ import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.ui.component.common.SelectionToolbar
 import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.FileOpenUtils
 
 /**
@@ -48,7 +39,7 @@ fun FolderSelectionActions(
     IconButton(onClick = onToggleGridView, enabled = isGridView != null) {
         if (isGridView != null) {
             Icon(
-                imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.Apps,
+                imageVector = if (isGridView) KeepsakeIcons.List else KeepsakeIcons.Grid,
                 contentDescription = stringResource(
                     if (isGridView) R.string.switch_to_list_view else R.string.switch_to_grid_view
                 )
@@ -57,7 +48,7 @@ fun FolderSelectionActions(
     }
     if (isSelectionModeActive) IconButton(onClick = onClearSelection) {
         Icon(
-            imageVector = Icons.Default.Close,
+            imageVector = KeepsakeIcons.Close,
             contentDescription = stringResource(R.string.deselect_all)
         )
     }
@@ -85,22 +76,22 @@ fun FolderSelectionToolbar(
         visible = isSelectionModeActive,
         scrollBehavior = scrollBehavior,
         playSelected = if (canPlay) {
-            SelectionToolbarAction(stringResource(R.string.play_selected), Icons.Default.PlayArrow, onSlideshowClick)
+            SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play, onSlideshowClick)
         } else null,
         actions = listOf(
-            SelectionToolbarAction(stringResource(R.string.add_tag), Icons.AutoMirrored.Filled.Label, onAddTagClick),
-            SelectionToolbarAction(stringResource(R.string.move), Icons.Default.DriveFileMove, onMoveClick),
-            SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete, onDeleteClick),
+            SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd, onAddTagClick),
+            SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove, onMoveClick),
+            SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete, onDeleteClick),
         ),
         overflowActions = listOfNotNull(
             // a folder cannot be shared, so share is offered for files only, like play
             if (canPlay) {
-                SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                     FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                 }
             } else null,
             if (canRename) {
-                SelectionToolbarAction(stringResource(R.string.rename), Icons.Default.Edit, onRenameClick)
+                SelectionToolbarAction(stringResource(R.string.rename), KeepsakeIcons.Rename, onRenameClick)
             } else null,
         ),
     )

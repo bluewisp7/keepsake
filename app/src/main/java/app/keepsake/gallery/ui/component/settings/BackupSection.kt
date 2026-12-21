@@ -2,11 +2,6 @@ package app.keepsake.gallery.ui.component.settings
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -16,6 +11,7 @@ import app.keepsake.gallery.ui.component.common.GroupedChevron
 import app.keepsake.gallery.ui.component.common.GroupedDivider
 import app.keepsake.gallery.ui.component.common.GroupedRow
 import app.keepsake.gallery.ui.component.common.GroupedSection
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -44,7 +40,7 @@ fun LibrarySection(
             title = stringResource(R.string.scan_folder),
             supportingText = scanFolderPath?.let { formatBackupDirectoryUri(context, it) }
                 ?: stringResource(R.string.not_set),
-            icon = Icons.Default.Folder,
+            icon = KeepsakeIcons.Folder,
             onClick = onSelectScanFolder,
             trailing = { GroupedChevron() },
         )
@@ -55,7 +51,7 @@ fun LibrarySection(
             title = stringResource(R.string.rebuild_database),
             supportingText = if (isRebuilding) stringResource(R.string.rebuilding_library)
                 else stringResource(R.string.database_rebuild_description),
-            icon = Icons.Default.Build,
+            icon = KeepsakeIcons.Rebuild,
             onClick = onRebuildDatabase,
             trailing = { GroupedChevron() },
         )
@@ -77,7 +73,7 @@ fun TagBackupSection(
         GroupedRow(
             title = stringResource(R.string.backup_folder),
             supportingText = backupDirectory?.let { formatBackupDirectoryUri(context, it) } ?: stringResource(R.string.not_set),
-            icon = Icons.Default.Folder,
+            icon = KeepsakeIcons.Folder,
             onClick = onSelectBackupDirectory,
             trailing = { GroupedChevron() },
         )
@@ -87,7 +83,7 @@ fun TagBackupSection(
         GroupedRow(
             title = stringResource(R.string.backup_tags),
             supportingText = stringResource(R.string.backup_tags_desc),
-            icon = Icons.Default.Save,
+            icon = KeepsakeIcons.Backup,
             onClick = onInitiateBackup,
             trailing = { GroupedChevron() },
         )
@@ -97,7 +93,7 @@ fun TagBackupSection(
         GroupedRow(
             title = stringResource(R.string.restore_tags),
             supportingText = stringResource(R.string.restore_tags_desc),
-            icon = Icons.Default.Restore,
+            icon = KeepsakeIcons.Restore,
             onClick = onInitiateRestore,
             trailing = { GroupedChevron() },
         )

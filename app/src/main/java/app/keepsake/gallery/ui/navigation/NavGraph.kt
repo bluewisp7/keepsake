@@ -23,8 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.keepsake.gallery.ui.component.databaseReBuilding.ScreenFileLoading
-import app.keepsake.gallery.ui.component.directoriesGrid.DirectoriesGridScreen
-import app.keepsake.gallery.ui.component.directoriesTree.DirectoriesScreen
+import app.keepsake.gallery.ui.component.folders.FoldersScreen
 import app.keepsake.gallery.ui.component.fileList.FileListScreen
 import app.keepsake.gallery.ui.component.help.HelpScreen
 import app.keepsake.gallery.ui.component.help.HelpTopicScreen
@@ -61,7 +60,7 @@ sealed class Screen(val route: String) {
     object FileLoading : Screen("file_loading")
     // the Menu's rebuild: the same screen, which closes back to the Menu once the rebuild ends
     object FileLoadingFromMenu : Screen("file_loading_from_menu")
-    object Directories : Screen("directories")
+    object Folders : Screen("folders")
     object Menu : Screen("menu")
     object Settings : Screen("settings")
     // the media list comes from SlideshowMediaHolder (see navigateToSlideshow), not from the route
@@ -69,7 +68,6 @@ sealed class Screen(val route: String) {
         fun createRoute(showBottomNav: Boolean): String = "slideshow?showBottomNav=$showBottomNav"
     }
     object SlideshowAll : Screen("slideshow_all")
-    object DirectoriesGrid : Screen("directories_grid")
     object Tagger : Screen("tagger")
     object TagManager : Screen("screen_tag_manager")
     object Help : Screen("help")
@@ -128,8 +126,8 @@ fun NavGraph(
                 navController.popBackStack()
             })
         }
-        composable(Screen.Directories.route) {
-            DirectoriesScreen(navController = navController)
+        composable(Screen.Folders.route) {
+            FoldersScreen(navController = navController)
         }
         composable(
             route = Screen.Slideshow.route,
@@ -173,9 +171,6 @@ fun NavGraph(
         }
         composable(Screen.Settings.route) {
             SettingsScreen(navController = navController, onThemeChanged = onThemeChanged)
-        }
-        composable(Screen.DirectoriesGrid.route) {
-            DirectoriesGridScreen(navController = navController)
         }
         composable(Screen.TagManager.route) {
             TagManagerScreen(navController = navController)

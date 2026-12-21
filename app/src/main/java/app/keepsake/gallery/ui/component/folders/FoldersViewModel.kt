@@ -1,7 +1,7 @@
-package app.keepsake.gallery.ui.component.directoriesTree
+package app.keepsake.gallery.ui.component.folders
 
+import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.AppStrings
-import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
@@ -10,9 +10,14 @@ import app.keepsake.gallery.ui.component.viewer.ViewerController
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.ui.base.applyRangeSelection
 import app.keepsake.gallery.ui.base.observeOpenFolders
-import app.keepsake.gallery.ui.component.common.FolderEntry
+import app.keepsake.gallery.ui.component.common.FolderRows
 import app.keepsake.gallery.ui.component.common.MediaSection
-import app.keepsake.gallery.ui.component.common.buildFolderTreeEntries
+import app.keepsake.gallery.ui.component.common.buildFolderRows
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import app.keepsake.gallery.utils.dataOrDefaults
+import app.keepsake.gallery.utils.editOrLog
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -21,21 +26,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @HiltViewModel
-class DirectoriesTreeViewModel internal constructor(
+class FoldersViewModel internal constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
     appStrings: AppStrings,
     viewerController: ViewerController,
+    private val dataStore: DataStore<Preferences>,
     ioDispatcher: CoroutineDispatcher,
     rowsDispatcher: CoroutineDispatcher
 ) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
@@ -46,23 +53,31 @@ class DirectoriesTreeViewModel internal constructor(
         directoryRepository: DirectoryRepository,
         tagRepository: TagRepository,
         appStrings: AppStrings,
-        viewerController: ViewerController
+        viewerController: ViewerController,
+        dataStore: DataStore<Preferences>
     ) : this(
-        fileRepository, directoryRepository, tagRepository, appStrings, viewerController,
+        fileRepository, directoryRepository, tagRepository, appStrings, viewerController, dataStore,
         Dispatchers.IO, Dispatchers.Default
     )
 
-    // Used by the Remove Tag dialog to show tags common to the current selection.
-    private val _commonTags = MutableStateFlow<List<TagEntity>>(emptyList())
-    val commonTags: StateFlow<List<TagEntity>> = _commonTags.asStateFlow()
+    private val gridViewKey = booleanPreferencesKey(AppConstants.FOLDERS_GRID_VIEW)
 
-    // photo and video sections the user folded; kept here because rows scrolled away lose their state
+    /** Grid or list; null until the stored choice is read, so neither is drawn only to be swapped. */
+    val isGridView: StateFlow<Boolean?> = dataStore.dataOrDefaults(logTag).map { it[gridViewKey] ?: true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setGridView(enabled: Boolean) {
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[gridViewKey] = enabled } }
+    }
+
+    // sections the user folded; kept here because rows scrolled away lose their state
     private val foldedSections = MutableStateFlow<Set<MediaSection>>(emptySet())
 
     /** The screen's rows, built off the main thread; null until the first list is ready. */
-    val entries: StateFlow<List<FolderEntry>?> = combine(observeOpenFolders(), foldedSections, ::Pair)
+    val rows: StateFlow<FolderRows?> =
+        combine(observeOpenFolders(), foldedSections, isGridView.filterNotNull(), ::Triple)
         .conflate()
-        .map { (openFolders, folded) -> buildFolderTreeEntries(openFolders, folded) }
+        .map { (openFolders, folded, isGrid) -> buildFolderRows(openFolders, folded, isGrid) }
         .flowOn(rowsDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -84,3 +99,5 @@ class DirectoriesTreeViewModel internal constructor(
     override fun onAfterDirOperation() = refreshDirectoryViews()
     override fun onAfterTagOperation() = refreshDirectoryViews()
 }
+
+private const val logTag = "FoldersViewModel"

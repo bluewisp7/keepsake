@@ -37,7 +37,7 @@ private const val logTag = "BaseFileSelectionVM"
 
 /**
  * Base ViewModel consolidating file/directory selection, tag operations, rename,
- * delete, and move logic shared by DirectoriesGridViewModel, DirectoriesTreeViewModel,
+ * delete, and move logic shared by FoldersViewModel,
  * TagsSearchScreenViewModel, and FileListViewModel.
  *
  * Subclasses hook into post-operation refresh via:

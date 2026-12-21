@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,13 +34,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
-import java.io.File
+import app.keepsake.gallery.ui.component.common.MediaKind
 
 /**
  * Project: Keepsake
- * File: DirectoryTreeItemCoil
+ * File: FolderFileLineCoil
  *
- * One file of the folder tree: a compact row with a rounded thumbnail (selection circle and video
+ * One file in the list view of the Folders screen: a compact row with a rounded thumbnail (selection circle and video
  * badge on it) and the file name with its tags and an add-tag chip beside it. [startPadding] lines
  * the row up with its folder's depth.
  *
@@ -49,7 +50,7 @@ import java.io.File
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun DirectoryTreeItemCoil(
+fun FolderFileLineCoil(
     fileName: String,
     fileId: String,
     isSelected: Boolean,
@@ -60,7 +61,7 @@ fun DirectoryTreeItemCoil(
     onCheckedChange: (Boolean) -> Unit,
     tags: List<TagEntity>,
     onAddTag: () -> Unit,
-    isVideo: Boolean = false,
+    kind: MediaKind,
     startPadding: Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
@@ -78,21 +79,31 @@ fun DirectoryTreeItemCoil(
                 .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            ThumbnailImage(
-                fileId = fileId,
-                contentDescription = stringResource(R.string.thumbnail_of, fileName),
-                modifier = Modifier.fillMaxSize()
-            ) {
+            if (kind == MediaKind.Audio) {
+                // audio has no picture; its name stands right next to it
                 Icon(
-                    imageVector = if (isVideo) Icons.Outlined.Movie else Icons.Outlined.Image,
-                    contentDescription = stringResource(R.string.no_thumbnail_available),
+                    imageVector = Icons.Outlined.MusicNote,
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center).size(24.dp)
                 )
+            } else {
+                ThumbnailImage(
+                    fileId = fileId,
+                    contentDescription = stringResource(R.string.thumbnail_of, fileName),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        imageVector = if (kind == MediaKind.Video) Icons.Outlined.Movie else Icons.Outlined.Image,
+                        contentDescription = stringResource(R.string.no_thumbnail_available),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center).size(24.dp)
+                    )
+                }
             }
 
             // Video indicator — bottom-right, only for videos
-            if (isVideo) {
+            if (kind == MediaKind.Video) {
                 VideoIndicatorBadge()
             }
             if (isSelectionModeActive) {

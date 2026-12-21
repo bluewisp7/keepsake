@@ -43,7 +43,7 @@
     <string name="help_hidden_step_3">Give it a hidden name to hide its files, or any other name to bring them back. Hidden tags carry an eye-off badge in the list, and the Hidden filter shows only them.</string>
     <string name="help_hidden_find_heading">Finding the files again</string>
     <string name="help_hidden_find">Search for the hidden tag by name in the Tags tab: its files show up for that search only. Hidden tags are not suggested while you type, so type the whole name.</string>
-    <string name="help_hidden_tagged">A file whose only tag is hidden still counts as tagged, so Untagged only in Tag files does not bring it back. Folders and Folder tree still list every file in a folder.</string>
+    <string name="help_hidden_tagged">A file whose only tag is hidden still counts as tagged, so Untagged only in Tag files does not bring it back. Folders still lists every file in a folder.</string>
     <string name="help_hidden_tip_title">Tidiness, not secrecy</string>
     <string name="help_hidden_tip">Hiding does not encrypt or move anything. Other apps with access to your files still see them, and so do Keepsake\'s folder views.</string>
 
@@ -117,7 +117,7 @@
     <string name="help_select_toolbar_heading">What you can do with a selection</string>
     <string name="help_select_toolbar">The toolbar offers play, add tag, remove tag, move and delete. Share and Select all are in its ⋮ menu. Select all picks every file, not only the ones on screen.</string>
     <string name="help_select_remove_tag">Remove tag lists the tags of all the selected files, so one tap takes a tag off every file that has it.</string>
-    <string name="help_select_tip">Share sends up to 100 files at a time. In the folder screens you can select folders too, also together with files: add tag, move and delete then work on everything selected. Play and share are there for files only, rename for files or a single folder.</string>
+    <string name="help_select_tip">Share sends up to 100 files at a time. In Folders you can select folders too, also together with files: add tag, move and delete then work on everything selected. Play and share are there for files only, rename for files or a single folder.</string>
 
     <!-- moving files -->
     <string name="help_move_title">Moving files and name clashes</string>

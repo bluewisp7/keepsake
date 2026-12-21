@@ -4,12 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Sync
@@ -153,16 +153,10 @@ fun MenuScreen(
             )
 
             GroupedSectionHeader(stringResource(R.string.menu_section_browse))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MenuDestinationCard(
-                    stringResource(R.string.directories_grid), Icons.Filled.GridView,
-                    { navigate(Screen.DirectoriesGrid.route) }, Modifier.weight(1f),
-                )
-                MenuDestinationCard(
-                    stringResource(R.string.directories_tree), Icons.Filled.FolderOpen,
-                    { navigate(Screen.Directories.route) }, Modifier.weight(1f),
-                )
-            }
+            MenuDestinationCard(
+                stringResource(R.string.folders), Icons.Filled.FolderOpen,
+                { navigate(Screen.Folders.route) }, Modifier.fillMaxWidth(),
+            )
 
             GroupedSectionHeader(stringResource(R.string.menu_section_tags))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

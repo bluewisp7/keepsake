@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 object AppConstants {
     const val THEME_PREFERENCE = "theme_preference"
     const val FILE_LIST_GRID_VIEW = "file_list_grid_view"
+    const val FOLDERS_GRID_VIEW = "folders_grid_view"
     const val TAGGER_GRID_VIEW = "tagger_grid_view"
     const val THEME_LIGHT = "light"
     const val THEME_DARK = "dark"

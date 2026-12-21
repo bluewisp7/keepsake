@@ -34,75 +34,92 @@ class FolderEntriesTest {
     private fun List<FolderEntry>.describe() = map { entry ->
         when (entry) {
             is FolderEntry.Folder -> "${"-".repeat(entry.level)}${entry.directory.name}${if (entry.isExpanded) "*" else ""}"
-            is FolderEntry.FilesHeader -> "files"
             is FolderEntry.FileRow -> entry.files.joinToString(" ") { it.name }
             is FolderEntry.NoFiles -> "none"
-            is FolderEntry.SectionHeader -> (if (entry.section.isVideo) "videos " else "photos ") + entry.sectionFiles.size
+            is FolderEntry.SectionHeader -> "${entry.section.kind} ${entry.sectionFiles.size}"
             is FolderEntry.FileLine -> entry.fileWithTags.file.name
         }
     }
 
-    // ====== grid ======
+    private fun rows(openFolders: OpenFolders, isGrid: Boolean, folded: Set<MediaSection> = emptySet()) =
+        buildFolderRows(openFolders, folded, isGrid).entries
+
+    // ====== rows ======
 
     @Test fun `no folders give no rows and a closed root gives one`() {
-        assertTrue(buildFolderGridEntries(OpenFolders(emptyList(), emptySet(), emptyMap())).isEmpty())
-        assertEquals(listOf("r"), buildFolderGridEntries(open()).describe())
+        assertTrue(rows(OpenFolders(emptyList(), emptySet(), emptyMap()), isGrid = true).isEmpty())
+        assertEquals(listOf("r"), rows(open(), isGrid = true).describe())
     }
 
-    @Test fun `grid shows subfolders by name, then photos, videos and audio in lines`() {
-        val files = listOf("s.mp3", "v.MP4", "1.jpg", "2.png", "3.heic", "4.jpg").map { file("/r/$it") }
+    @Test fun `both views show subfolders by name, then photos, videos and audio`() {
+        val openFolders = open("/r" to listOf("s.mp3", "v.MP4", "1.jpg", "2.png", "3.heic", "4.jpg").map { file("/r/$it") })
         assertEquals(
-            listOf("r*", "-A", "-b", "files", "1.jpg 2.png 3.heic", "4.jpg v.MP4 s.mp3"),
-            buildFolderGridEntries(open("/r" to files)).describe()
+            listOf("r*", "-A", "-b", "Photo 4", "1.jpg 2.png 3.heic", "4.jpg", "Video 1", "v.MP4", "Audio 1", "s.mp3"),
+            rows(openFolders, isGrid = true).describe()
         )
+        assertEquals(
+            listOf("r*", "-A", "-b", "Photo 4", "1.jpg", "2.png", "3.heic", "4.jpg", "Video 1", "v.MP4", "Audio 1", "s.mp3"),
+            rows(openFolders, isGrid = false).describe()
+        )
+        val root = rows(openFolders, isGrid = true).first() as FolderEntry.Folder
+        assertEquals(listOf(2, 4, 1, 1), listOf(root.subfolderCount, root.photoCount, root.videoCount, root.audioCount))
     }
 
     @Test fun `grid lines know the first and the last`() {
-        val lines = buildFolderGridEntries(open("/r" to (1..7).map { file("/r/$it.jpg") }))
-            .filterIsInstance<FolderEntry.FileRow>()
+        val lines = rows(open("/r" to (1..7).map { file("/r/$it.jpg") }), isGrid = true).filterIsInstance<FolderEntry.FileRow>()
         assertEquals(listOf(true, false, false), lines.map { it.isFirst })
         assertEquals(listOf(false, false, true), lines.map { it.isLast })
     }
 
-    @Test fun `a folder still loading says nothing, an empty one says so`() {
-        assertEquals(listOf("r*", "-A", "-b"), buildFolderGridEntries(open(loading = setOf("/r"))).describe())
-        assertEquals(listOf("r*", "-A", "-b", "none"), buildFolderGridEntries(open("/r" to emptyList())).describe())
+    @Test fun `only a loaded folder without files and subfolders is called empty`() {
+        assertEquals(listOf("r*", "-A", "-b"), rows(open("/r" to emptyList()), isGrid = true).describe())
+        assertEquals(listOf("r*", "-A", "-b*"), rows(open("/r" to emptyList(), loading = setOf("/r/b")), isGrid = true).describe())
+        assertEquals(listOf("r*", "-A", "-b*", "none"), rows(open("/r" to emptyList(), "/r/b" to emptyList()), isGrid = true).describe())
     }
 
     @Test fun `an open folder inside a closed one stays hidden`() {
-        assertEquals(listOf("r"), buildFolderGridEntries(open("/r/A" to listOf(file("/r/A/1.jpg")))).describe())
+        assertEquals(listOf("r"), rows(open("/r/A" to listOf(file("/r/A/1.jpg"))), isGrid = true).describe())
     }
 
-    // ====== tree ======
-
-    @Test fun `tree nests folders and shows photo and video sections without audio`() {
-        val entries = buildFolderTreeEntries(
-            open("/r" to listOf(file("/r/v.mp4"), file("/r/1.jpg"), file("/r/s.mp3")), "/r/A" to listOf(file("/r/A/2.jpg"))),
-            foldedSections = emptySet()
-        )
-        assertEquals(
-            listOf("r*", "-b", "-A*", "--x", "photos 1", "2.jpg", "photos 1", "1.jpg", "videos 1", "v.mp4"),
-            entries.describe()
-        )
-        val root = entries.first() as FolderEntry.Folder
-        assertEquals(listOf(2, 1, 1), listOf(root.subfolderCount, root.photoCount, root.videoCount))
+    @Test fun `a folded section keeps its header, count and files to select in both views`() {
+        val openFolders = open("/r" to listOf(file("/r/1.jpg"), file("/r/2.jpg"), file("/r/v.mp4")))
+        for (isGrid in listOf(true, false)) {
+            assertEquals(
+                listOf("r*", "-A", "-b", "Photo 2", "Video 1", "v.mp4"),
+                rows(openFolders, isGrid, folded = setOf(MediaSection("/r", MediaKind.Photo))).describe()
+            )
+        }
     }
-
-    @Test fun `a folded section keeps its header, count and files to select`() {
-        val entries = buildFolderTreeEntries(
-            open("/r" to listOf(file("/r/1.jpg"), file("/r/2.jpg"), file("/r/v.mp4"))),
-            foldedSections = setOf(MediaSection("/r", isVideo = false))
-        )
-        assertEquals(listOf("r*", "-b", "-A", "photos 2", "videos 1", "v.mp4"), entries.describe())
-    }
-
-    // ====== keys ======
 
     @Test fun `keys stay unique when a moved file is listed in both folders`() {
         val openFolders = open("/r" to listOf(file("/r/1.jpg", id = "same")), "/r/A" to listOf(file("/r/A/1.jpg", id = "same")))
-        for (entries in listOf(buildFolderGridEntries(openFolders), buildFolderTreeEntries(openFolders, emptySet()))) {
+        for (isGrid in listOf(true, false)) {
+            val entries = rows(openFolders, isGrid)
             assertEquals(entries.size, entries.map { it.key }.toSet().size)
         }
+    }
+
+    // ====== switching the view ======
+
+    @Test fun `the first file of a grid line is found in the list, and any file in its grid line`() {
+        val openFolders = open("/r" to (1..7).map { file("/r/$it.jpg") }, "/r/A" to listOf(file("/r/A/1.jpg")))
+        val grid = rows(openFolders, isGrid = true)
+        val list = rows(openFolders, isGrid = false)
+
+        val secondLine = grid.first { it.files.firstOrNull()?.uri == "/r/4.jpg" }
+        assertEquals("4.jpg", listOf(list[FolderAnchor(secondLine).indexIn(list)!!]).describe().single())
+        val sixth = list.first { it.files.firstOrNull()?.uri == "/r/6.jpg" }
+        assertEquals(grid.indexOf(secondLine), FolderAnchor(sixth).indexIn(grid))
+    }
+
+    @Test fun `folders and section headers are found in the other view, a file in a folded section is not`() {
+        val openFolders = open("/r" to (1..4).map { file("/r/$it.jpg") })
+        val grid = rows(openFolders, isGrid = true)
+        val list = rows(openFolders, isGrid = false)
+        grid.filter { it.files.isEmpty() }.forEach { row -> assertEquals(row.key, list[FolderAnchor(row).indexIn(list)!!].key) }
+
+        val folded = rows(openFolders, isGrid = false, folded = setOf(MediaSection("/r", MediaKind.Photo)))
+        assertNull(FolderAnchor(grid.last()).indexIn(folded))
     }
 
     // ====== drag-to-select ======
@@ -110,7 +127,7 @@ class FolderEntriesTest {
     @Test fun `a range covers every listed file between two folders, in either direction`() {
         val inA = (1..7).map { file("/r/A/$it.jpg") }
         val inRoot = (1..4).map { file("/r/$it.jpg") }
-        val order = FolderSelectionOrder(buildFolderGridEntries(open("/r" to inRoot, "/r/A" to inA)))
+        val order = FolderSelectionOrder(rows(open("/r" to inRoot, "/r/A" to inA), isGrid = true))
         val from = order.indexOf(inA[5].file)!!
         val to = order.indexOf(inRoot[1].file)!!
         val expected = listOf(inA[5], inA[6], inRoot[0], inRoot[1]).map { it.file }
@@ -122,9 +139,10 @@ class FolderEntriesTest {
         val inA = file("/r/A/1.jpg")
         val photo = file("/r/1.jpg")
         val video = file("/r/v.mp4")
-        val entries = buildFolderTreeEntries(
+        val entries = rows(
             open("/r" to listOf(photo, video), "/r/A" to listOf(inA)),
-            foldedSections = setOf(MediaSection("/r", isVideo = true))
+            isGrid = false,
+            folded = setOf(MediaSection("/r", MediaKind.Video))
         )
         val order = FolderSelectionOrder(entries, selectedDirectoryUris = setOf("/r/A"))
         assertNull(order.indexOf(inA.file))

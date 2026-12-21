@@ -10,16 +10,17 @@ import java.io.File
  * Project: Keepsake
  * File: FolderEntries
  *
- * The open folders of the two folder screens flattened into the rows of one lazy list, so only the
- * rows on screen are composed however many files an open folder holds. Pure: the ViewModels run it
- * off the main thread (see observeOpenFolders) and the screens only draw the result.
+ * The open folders of the Folders screen flattened into the rows of one lazy list, so only the
+ * rows on screen are composed however many files an open folder holds. Pure: the ViewModel runs it
+ * off the main thread (see observeOpenFolders) and the screen only draws the result. Grid and list
+ * differ only in the rows of files, so folders and section headers keep their place in a switch.
  *
  * License:
  * This code is licensed under MIT License. You may not use this file except
  * in compliance with the License.
  */
 
-/** What the folder screens know about the library: every folder, which are open, and their loaded files. */
+/** What the Folders screen knows about the library: every folder, which are open, and their loaded files. */
 data class OpenFolders(
     val directories: List<DirectoryEntity>,
     val expandedUris: Set<String>,
@@ -28,7 +29,7 @@ data class OpenFolders(
 )
 
 /**
- * One row of a folder screen. [key] is unique within a list: it names the folder as well as the
+ * One row of the Folders screen. [key] is unique within a list: it names the folder as well as the
  * file, since a file that has just moved can be listed in both folders until each has reloaded.
  *
  * Not data classes on purpose: comparing two lists of thousands of rows by content, as state
@@ -46,32 +47,30 @@ sealed class FolderEntry(val key: String) {
         // counts are 0 until the folder is open: its files load only then
         val photoCount: Int,
         val videoCount: Int,
+        val audioCount: Int,
     ) : FolderEntry("folder:${directory.uri}")
 
-    /** The "Files" title above an open folder's grid. */
-    class FilesHeader(directoryUri: String) : FolderEntry("files:$directoryUri")
-
-    /** One line of an open folder's grid. */
+    /** One line of file cells in the grid view. */
     class FileRow(
-        directoryUri: String,
+        val section: MediaSection,
         rowIndex: Int,
         override val files: List<FileEntity>,
         val isFirst: Boolean,
         val isLast: Boolean,
-    ) : FolderEntry("row:$rowIndex:$directoryUri")
+    ) : FolderEntry("row:$rowIndex:${section.kind}:${section.directoryUri}")
 
-    /** Says that an open folder holds no files. */
-    class NoFiles(directoryUri: String) : FolderEntry("empty:$directoryUri")
+    /** Says that an open folder holds nothing. */
+    class NoFiles(directoryUri: String, val level: Int) : FolderEntry("empty:$directoryUri")
 
-    /** Title of an open folder's photos or videos in the tree; [level] is the depth of its files. */
+    /** Title of an open folder's photos, videos or audio; [level] is the depth of its files. */
     class SectionHeader(
         val section: MediaSection,
         val level: Int,
         val isExpanded: Boolean,
         val sectionFiles: List<FileEntity>,
-    ) : FolderEntry("section:${section.isVideo}:${section.directoryUri}")
+    ) : FolderEntry("section:${section.kind}:${section.directoryUri}")
 
-    /** One file line of the tree. */
+    /** One file in the list view. */
     class FileLine(
         val section: MediaSection,
         val level: Int,
@@ -82,57 +81,57 @@ sealed class FolderEntry(val key: String) {
     }
 }
 
-/** The photos or the videos of one folder in the folder tree. */
-data class MediaSection(val directoryUri: String, val isVideo: Boolean)
+enum class MediaKind { Photo, Video, Audio }
 
-/** Files per line in the folder grid. */
+/** The photos, the videos or the audio files of one folder. */
+data class MediaSection(val directoryUri: String, val kind: MediaKind)
+
+/** The rows together with the view they were built for, so a switch reaches the screen in one step. */
+class FolderRows(val entries: List<FolderEntry>, val isGrid: Boolean)
+
+/** Files per line in the grid view. */
 const val FOLDER_GRID_COLUMNS = 3
 
 /**
- * Rows of the folder grid screen: each open folder shows its subfolders by name, then its files in
- * lines of [columns], photos first, then videos, then audio.
+ * Each open folder shows its subfolders by name, then a section of photos, of videos and of audio:
+ * a header and, unless it is in [foldedSections], its files, in lines of [FOLDER_GRID_COLUMNS] for
+ * the grid or one per row for the list.
  */
-fun buildFolderGridEntries(openFolders: OpenFolders, columns: Int = FOLDER_GRID_COLUMNS): List<FolderEntry> =
-    flattenOpenFolders(
-        openFolders,
-        orderSubfolders = { subfolders -> subfolders.sortedBy { it.name.lowercase() } },
-    ) { directory, _, media ->
-        when {
-            // still loading: "no files" would only flash
-            media == null -> Unit
-            media.isEmpty -> add(FolderEntry.NoFiles(directory.uri))
-            else -> {
-                add(FolderEntry.FilesHeader(directory.uri))
-                val lines = (media.photos + media.videos + media.audios).map { it.file }.chunked(columns)
-                lines.forEachIndexed { index, files ->
-                    add(FolderEntry.FileRow(directory.uri, index, files, index == 0, index == lines.lastIndex))
+fun buildFolderRows(openFolders: OpenFolders, foldedSections: Set<MediaSection>, isGrid: Boolean): FolderRows =
+    FolderRows(
+        flattenOpenFolders(openFolders) { directory, level, hasSubfolders, media ->
+            // no media: still loading, "empty" would only flash
+            if (media != null && media.isEmpty && !hasSubfolders) add(FolderEntry.NoFiles(directory.uri, level + 1))
+            media?.byKind?.forEach { (kind, files) ->
+                val section = MediaSection(directory.uri, kind)
+                val isExpanded = section !in foldedSections
+                add(FolderEntry.SectionHeader(section, level + 1, isExpanded, files.map { it.file }))
+                when {
+                    !isExpanded -> Unit
+                    isGrid -> {
+                        val lines = files.map { it.file }.chunked(FOLDER_GRID_COLUMNS)
+                        lines.forEachIndexed { index, line ->
+                            add(FolderEntry.FileRow(section, index, line, index == 0, index == lines.lastIndex))
+                        }
+                    }
+                    else -> files.forEachIndexed { index, file ->
+                        add(FolderEntry.FileLine(section, level + 1, file, index == 0))
+                    }
                 }
             }
-        }
-    }
+        },
+        isGrid
+    )
 
-/**
- * Rows of the folder tree screen: each open folder shows its subfolders, then a photo and a video
- * section, each with a header and, unless it is in [foldedSections], one line per file.
- */
-fun buildFolderTreeEntries(openFolders: OpenFolders, foldedSections: Set<MediaSection>): List<FolderEntry> =
-    flattenOpenFolders(openFolders, orderSubfolders = { it }) { directory, level, media ->
-        fun addSection(files: List<FileWithTags>, isVideo: Boolean) {
-            if (files.isEmpty()) return
-            val section = MediaSection(directory.uri, isVideo)
-            val isExpanded = section !in foldedSections
-            add(FolderEntry.SectionHeader(section, level + 1, isExpanded, files.map { it.file }))
-            if (isExpanded) {
-                files.forEachIndexed { index, file -> add(FolderEntry.FileLine(section, level + 1, file, index == 0)) }
-            }
-        }
-        if (media != null) {
-            addSection(media.photos, isVideo = false)
-            addSection(media.videos, isVideo = true)
-        }
-    }
+/** A place in the rows that both views have: a file, or a row without files (folder, section header). */
+data class FolderAnchor(val rowKey: String, val fileUri: String?) {
+    constructor(row: FolderEntry) : this(row.key, row.files.firstOrNull()?.uri)
 
-private enum class MediaKind { Photo, Video, Audio }
+    /** Index of the row that shows this place in [entries], or null when it is not listed. */
+    fun indexIn(entries: List<FolderEntry>): Int? = entries.indexOfFirst { row ->
+        if (fileUri == null) row.key == rowKey else row.files.any { it.uri == fileUri }
+    }.takeIf { it >= 0 }
+}
 
 private fun mediaKindOf(file: FileEntity): MediaKind? = when (File(file.uri).extension.lowercase()) {
     in AppConstants.SUPPORTED_IMAGE_FORMATS -> MediaKind.Photo
@@ -143,17 +142,18 @@ private fun mediaKindOf(file: FileEntity): MediaKind? = when (File(file.uri).ext
 
 private class FolderMedia(files: List<FileWithTags>) {
     val isEmpty = files.isEmpty()
-    private val byKind = files.groupBy { mediaKindOf(it.file) }
-    val photos = byKind[MediaKind.Photo].orEmpty()
-    val videos = byKind[MediaKind.Video].orEmpty()
-    val audios = byKind[MediaKind.Audio].orEmpty()
+    private val grouped = files.groupBy { mediaKindOf(it.file) }
+    // in the order the sections are shown; kinds without files are left out
+    val byKind = MediaKind.entries.mapNotNull { kind -> grouped[kind]?.let { kind to it } }
+    fun count(kind: MediaKind) = grouped[kind]?.size ?: 0
 }
 
 /** Walks the folders from the root, depth first; [addFiles] appends the rows under an open folder's subfolders. */
 private fun flattenOpenFolders(
     openFolders: OpenFolders,
-    orderSubfolders: (List<DirectoryEntity>) -> List<DirectoryEntity>,
-    addFiles: MutableList<FolderEntry>.(directory: DirectoryEntity, level: Int, media: FolderMedia?) -> Unit,
+    addFiles: MutableList<FolderEntry>.(
+        directory: DirectoryEntity, level: Int, hasSubfolders: Boolean, media: FolderMedia?
+    ) -> Unit,
 ): List<FolderEntry> {
     val directoryUris = openFolders.directories.mapTo(HashSet()) { it.uri }
     // the root is the folder whose parent is not a known folder itself
@@ -169,13 +169,14 @@ private fun flattenOpenFolders(
             add(
                 FolderEntry.Folder(
                     directory, level, isExpanded, subfolders.size,
-                    photoCount = media?.photos?.size ?: 0,
-                    videoCount = media?.videos?.size ?: 0,
+                    photoCount = media?.count(MediaKind.Photo) ?: 0,
+                    videoCount = media?.count(MediaKind.Video) ?: 0,
+                    audioCount = media?.count(MediaKind.Audio) ?: 0,
                 )
             )
             if (!isExpanded) return
-            orderSubfolders(subfolders).forEach { addFolder(it, level + 1) }
-            addFiles(directory, level, media)
+            subfolders.sortedBy { it.name.lowercase() }.forEach { addFolder(it, level + 1) }
+            addFiles(directory, level, subfolders.isNotEmpty(), media)
         }
         addFolder(root, 0)
     }

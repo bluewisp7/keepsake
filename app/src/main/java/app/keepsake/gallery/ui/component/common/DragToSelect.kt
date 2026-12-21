@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.collectLatest
  * File: DragToSelect
  *
  * Long-press-then-drag range selection for a LazyVerticalGrid ([rememberGridDragToSelectModifier]),
- * a LazyColumn ([rememberListDragToSelectModifier]) or the folder screens' LazyColumn of folders and
+ * a LazyColumn ([rememberListDragToSelectModifier]) or the Folders screen's LazyColumn of folders and
  * file rows ([rememberFolderDragToSelectModifier]). Apply the
  * returned modifier to the scrolling container itself (not to its items), after any fast-scroll
  * modifier, and give the items no long-click handler of their own, since the long press is
@@ -97,7 +97,7 @@ fun rememberListDragToSelectModifier(
 )
 
 /**
- * Drag-to-select for a folder screen: a LazyColumn whose rows are [entries], with
+ * Drag-to-select for the Folders screen: a LazyColumn whose rows are [entries], with
  * [filesPerRow] equal cells in a row of files. The range runs in reading order over every listed
  * file, on screen or not, so it can span several open folders and keeps the files that auto-scroll
  * has already moved out of view. Files of [selectedDirectoryUris] take no part.

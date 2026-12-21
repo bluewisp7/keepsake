@@ -22,7 +22,6 @@
     <string name="sync_failed">Sync failed: %1$s</string>
     <string name="library_rebuilt">Library rebuilt</string>
     <string name="menu">Menu</string>
-    <string name="directories_tree">Folder tree</string>
     <string name="newest">Library</string>
     <string name="sort_order">Sort</string>
     <string name="created_time_newest">Created (newest)</string>
@@ -38,7 +37,6 @@
     <string name="rename">Rename</string>
     <string name="more_options">More options</string>
     <string name="multiple_files">Multiple files</string>
-    <string name="directories">Folder tree</string>
     <string name="play_all">Play all</string>
     <string name="play_selected">Play selected</string>
     <string name="slideshow_all">Slideshow all</string>
@@ -86,6 +84,7 @@
     <string name="auto_skip">Auto-skip</string>
     <string name="videos">Videos</string>
     <string name="photos">Photos</string>
+    <string name="audio">Audio</string>
     <string name="video_indicator">Video</string>
     <string name="audio_indicator">Audio</string>
     <string name="confirm">Confirm</string>
@@ -157,10 +156,8 @@
     <string name="pin_disable_title">Enter PIN to turn it off</string>
     <string name="pin_switch_biometric_title">Enter PIN to switch to fingerprint</string>
     <string name="secure_screen">Hide in recent apps</string>
-    <string name="directories_grid">Folders</string>
-    <string name="files">Files</string>
-    <string name="no_files_in_directory">No files in this directory</string>
-    <string name="no_directories_found">No directories found</string>
+    <string name="folders">Folders</string>
+    <string name="folder_is_empty">This folder is empty</string>
     <string name="and_search">AND</string>
     <string name="or_search">OR</string>
     <string name="ordered">Ordered</string>
@@ -394,6 +391,10 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
+    <plurals name="tree_audio_count">
+        <item quantity="one">%d audio file</item>
+        <item quantity="other">%d audio files</item>
+    </plurals>
     <plurals name="tree_video_count">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
@@ -402,6 +403,8 @@
     <string name="expand_photos">Expand photos</string>
     <string name="collapse_videos">Collapse videos</string>
     <string name="expand_videos">Expand videos</string>
+    <string name="collapse_audio">Collapse audio</string>
+    <string name="expand_audio">Expand audio</string>
     <string name="available_tags">Available tags</string>
     <string name="show_available_tags">Show available tags</string>
     <string name="hide_tags">Hide tags</string>
@@ -487,6 +490,6 @@
          fastlane/metadata/android/en-US/changelogs/<versionCode>.txt; a version without one shows nothing -->
     <string name="whats_new_title">What\'s new in Keepsake %1$s</string>
     <string name="whats_new_300">• First public release\n• Folder-based library with tags, folder grid and folder tree\n• In-app viewer and slideshow with video\n• App lock, privacy screen, no internet permission</string>
-    <string name="whats_new_401">• Large folders open and scroll smoothly in Folders and Folder tree\n• Deleting one of two identical files keeps the tags on the other\n• Delete, move and add tag work on files and folders selected together\n• The delete question says how many files and folders go\n• The system bars match the theme, and grey text is easier to read\n• Screenshots are always allowed; the privacy setting only hides the recent apps preview\n• Safer renames and tag merges, many fixes</string>
+    <string name="whats_new_401">• One Folders screen with a grid/list switch and smooth scrolling\n• Deleting one of two identical files keeps the tags on the other\n• Delete, move and add tag work on files and folders selected together\n• The delete question says how many files and folders go\n• The system bars match the theme, and grey text is easier to read\n• Screenshots are always allowed; the privacy setting only hides the recent apps preview\n• Safer renames and tag merges, many fixes</string>
     <string name="whats_new_400">• Share photos and videos to other apps\n• Saved searches: one tap from the Menu\n• Tag backups keep tag groups, can be PIN-protected and never overwrite older ones\n• Moving onto a taken name asks: keep both, replace or skip\n• A redesigned Manage tags screen and Help and tips in Settings\n• The Menu shows when new files are waiting to be scanned\n• Smoother slideshows and fast scrolling, plus many fixes</string>
 </resources>

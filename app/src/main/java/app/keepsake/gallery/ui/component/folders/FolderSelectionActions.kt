@@ -1,7 +1,9 @@
-package app.keepsake.gallery.ui.component.directoriesGrid
+package app.keepsake.gallery.ui.component.folders
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
@@ -23,10 +25,10 @@ import app.keepsake.gallery.utils.FileOpenUtils
 
 /**
  * Project: Keepsake
- * File: DirectorySelectionActions
+ * File: FolderSelectionActions
  *
- * Selection UI shared by the directories grid and tree: [DirectorySelectionActions] is the
- * top-bar deselect-all, [DirectorySelectionToolbar] the floating toolbar with the actions.
+ * Top bar and selection UI of the Folders screen: [FolderSelectionActions] is the
+ * grid/list switch and the deselect-all, [FolderSelectionToolbar] the floating toolbar with the actions.
  * Add tag, move and delete act on everything selected. Only files selected: also play selected
  * (slideshow) in the FAB slot and share in the overflow. Rename (overflow) is for files, or for
  * one folder on its own.
@@ -36,8 +38,24 @@ import app.keepsake.gallery.utils.FileOpenUtils
  * in compliance with the License.
  */
 @Composable
-fun DirectorySelectionActions(onClearSelection: () -> Unit) {
-    IconButton(onClick = onClearSelection) {
+fun FolderSelectionActions(
+    // null until the stored choice is read: the button keeps its place without an icon
+    isGridView: Boolean?,
+    onToggleGridView: () -> Unit,
+    isSelectionModeActive: Boolean,
+    onClearSelection: () -> Unit,
+) {
+    IconButton(onClick = onToggleGridView, enabled = isGridView != null) {
+        if (isGridView != null) {
+            Icon(
+                imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.Apps,
+                contentDescription = stringResource(
+                    if (isGridView) R.string.switch_to_list_view else R.string.switch_to_grid_view
+                )
+            )
+        }
+    }
+    if (isSelectionModeActive) IconButton(onClick = onClearSelection) {
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = stringResource(R.string.deselect_all)
@@ -46,7 +64,7 @@ fun DirectorySelectionActions(onClearSelection: () -> Unit) {
 }
 
 @Composable
-fun DirectorySelectionToolbar(
+fun FolderSelectionToolbar(
     isSelectionModeActive: Boolean,
     scrollBehavior: FloatingToolbarScrollBehavior,
     selectedDirectories: List<DirectoryEntity>,

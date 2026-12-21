@@ -1,8 +1,9 @@
-package app.keepsake.gallery.ui.component.directoriesTree
+package app.keepsake.gallery.ui.component.folders
 
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.rememberFolderDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.EmptyState
+import app.keepsake.gallery.ui.component.common.FOLDER_GRID_COLUMNS
 import androidx.compose.material.icons.outlined.FolderOff
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
@@ -13,10 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
@@ -27,12 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -47,8 +42,6 @@ import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import app.keepsake.gallery.ui.component.common.dialogs.LoadingDialog
 import app.keepsake.gallery.ui.component.common.dialogs.RenameFileDialog
 import app.keepsake.gallery.ui.component.common.rememberSelectionToolbarScrollBehavior
-import app.keepsake.gallery.ui.component.directoriesGrid.DirectorySelectionActions
-import app.keepsake.gallery.ui.component.directoriesGrid.DirectorySelectionToolbar
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
@@ -59,24 +52,27 @@ import java.io.File
 
 /**
  * Project: Keepsake
+ * File: FoldersScreen
+ *
+ * The folders of the library, each opening in place to its subfolders and files. The top bar switches
+ * the files between grid and list; open folders, selection and place stay (KeepPlaceOnViewSwitch).
  *
  * License:
  * This code is licensed under MIT License. You may not use this file except
  * in compliance with the License.
  */
-private const val logTag = "DirectoriesScreen"
-
 @Composable
-fun DirectoriesScreen(
-    directoriesTreeViewModel: DirectoriesTreeViewModel = hiltViewModel(),
+fun FoldersScreen(
+    foldersViewModel: FoldersViewModel = hiltViewModel(),
     navController: NavController,
 ) {
     val openInViewer = rememberViewerLauncher()
-    val directoryList by directoriesTreeViewModel.directoryList.collectAsState()
-    val entries by directoriesTreeViewModel.entries.collectAsState()
-    val selectedFiles by directoriesTreeViewModel.selectedFiles.collectAsState()
-    val selectedDirectories by directoriesTreeViewModel.selectedDirectories.collectAsState()
-    val isLoading by directoriesTreeViewModel.isLoading.collectAsState()
+    val directoryList by foldersViewModel.directoryList.collectAsState()
+    val rows by foldersViewModel.rows.collectAsState()
+    val isGridView by foldersViewModel.isGridView.collectAsState()
+    val selectedFiles by foldersViewModel.selectedFiles.collectAsState()
+    val selectedDirectories by foldersViewModel.selectedDirectories.collectAsState()
+    val isLoading by foldersViewModel.isLoading.collectAsState()
     val context = LocalContext.current
 
     // UI states
@@ -97,14 +93,14 @@ fun DirectoriesScreen(
     SelectionBackHandler(
         isSelectionModeActive = isSelectionModeActive,
         onClearSelection = {
-            directoriesTreeViewModel.clearSelection()
+            foldersViewModel.clearSelection()
         }
     )
 
     // Surface delete/move/rename/tag failures instead of only logging them
-    val errorMessage by directoriesTreeViewModel.errorMessage.collectAsState()
+    val errorMessage by foldersViewModel.errorMessage.collectAsState()
     val snackbarHostState = rememberErrorSnackbarState(errorMessage) {
-        directoriesTreeViewModel.clearErrorMessage()
+        foldersViewModel.clearErrorMessage()
     }
 
     val toolbarScrollBehavior = rememberSelectionToolbarScrollBehavior()
@@ -113,24 +109,27 @@ fun DirectoriesScreen(
         snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
         topBar = {
             AppBarWithOptionalBackButton(
-                title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size + selectedDirectories.size) else stringResource(R.string.directories),
+                title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size + selectedDirectories.size) else stringResource(R.string.folders),
                 onBackClick = {
                     if (isSelectionModeActive) {
-                        directoriesTreeViewModel.clearSelection()
+                        foldersViewModel.clearSelection()
                     } else {
                         navController.popBackStack()
                     }
                 },
                 actions = {
-                    if (isSelectionModeActive) {
-                        DirectorySelectionActions(onClearSelection = { directoriesTreeViewModel.clearSelection() })
-                    }
+                    FolderSelectionActions(
+                        isGridView = isGridView,
+                        onToggleGridView = { isGridView?.let { foldersViewModel.setGridView(!it) } },
+                        isSelectionModeActive = isSelectionModeActive,
+                        onClearSelection = { foldersViewModel.clearSelection() },
+                    )
                 }
             )
         },
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
-            DirectorySelectionToolbar(
+            FolderSelectionToolbar(
                 isSelectionModeActive = isSelectionModeActive,
                 scrollBehavior = toolbarScrollBehavior,
                 selectedDirectories = selectedDirectories,
@@ -161,7 +160,7 @@ fun DirectoriesScreen(
                 .padding(innerPadding)
                 .nestedScroll(toolbarScrollBehavior)
         ) {
-            val rows = entries.orEmpty()
+            val entries = rows?.entries
             if (entries?.isEmpty() == true) {
                 // no folder rows yet (nothing scanned, or an empty scan folder)
                 EmptyState(
@@ -172,31 +171,32 @@ fun DirectoriesScreen(
                 )
             } else {
                 val listState = rememberLazyListState()
+                KeepPlaceOnViewSwitch(rows, listState, selection = selectedFiles to selectedDirectories)
                 val selectedFileSet = remember(selectedFiles) { selectedFiles.toHashSet() }
                 val dragToSelectModifier = rememberFolderDragToSelectModifier(
                     state = listState,
-                    entries = rows,
-                    filesPerRow = 1,
+                    entries = entries.orEmpty(),
+                    filesPerRow = if (rows?.isGrid == true) FOLDER_GRID_COLUMNS else 1,
                     selectedDirectoryUris = remember(selectedDirectories) {
                         selectedDirectories.mapTo(HashSet()) { it.uri }
                     },
-                    onRangeSelectionStart = directoriesTreeViewModel::startRangeSelection,
-                    onRangeSelectionChange = directoriesTreeViewModel::updateRangeSelection,
-                    onRangeSelectionEnd = directoriesTreeViewModel::endRangeSelection,
+                    onRangeSelectionStart = foldersViewModel::startRangeSelection,
+                    onRangeSelectionChange = foldersViewModel::updateRangeSelection,
+                    onRangeSelectionEnd = foldersViewModel::endRangeSelection,
                 )
-                DirectoryTreeView(
-                    entries = rows,
+                FolderListView(
+                    entries = entries.orEmpty(),
                     listState = listState,
                     selectedFiles = selectedFileSet,
                     selectedDirectories = selectedDirectories,
                     isSelectionModeActive = isSelectionModeActive,
-                    onFolderClick = { directoriesTreeViewModel.toggleDirectoryExpanded(it.uri) },
-                    onFolderSelectedChange = directoriesTreeViewModel::toggleDirectorySelection,
-                    onSectionClick = directoriesTreeViewModel::toggleSectionFolded,
+                    onFolderClick = { foldersViewModel.toggleDirectoryExpanded(it.uri) },
+                    onFolderSelectedChange = foldersViewModel::toggleDirectorySelection,
+                    onSectionClick = foldersViewModel::toggleSectionFolded,
                     onFileClick = { file ->
                         val mimeType = FilePathUtils.getMimeType(File(file.uri))
                         if (isViewableInViewer(mimeType)) {
-                            val folderFiles = directoriesTreeViewModel
+                            val folderFiles = foldersViewModel
                                 .getFilesWithTagsForDirectory(file.parentUri)
                                 .map { it.file }
                             openInViewer(photosThenVideos(folderFiles), file)
@@ -204,7 +204,7 @@ fun DirectoriesScreen(
                             FileOpenUtils.openExternally(context, file.uri, mimeType)
                         }
                     },
-                    onFilesSelectedChange = directoriesTreeViewModel::setFilesSelected,
+                    onFilesSelectedChange = foldersViewModel::setFilesSelected,
                     onAddTagToFile = { file ->
                         fileForSingleTagAdd = file
                         showAddTagDialogForSingleFile = true
@@ -226,8 +226,8 @@ fun DirectoriesScreen(
                     oldFileName = stringResource(R.string.multiple_files),
                     onDismiss = { showRenameDialog = false },
                     onRenameConfirm = { baseNewName ->
-                        directoriesTreeViewModel.renameFilesWithChecks(baseNewName)
-                        directoriesTreeViewModel.clearSelection()
+                        foldersViewModel.renameFilesWithChecks(baseNewName)
+                        foldersViewModel.clearSelection()
                         showRenameDialog = false
                     },
                     textFieldString = ""
@@ -241,8 +241,8 @@ fun DirectoriesScreen(
                     oldFileName = selectedFileToRename.name,
                     onDismiss = { showRenameDialog = false },
                     onRenameConfirm = { newName ->
-                        directoriesTreeViewModel.renameFilesWithChecks(newName)
-                        directoriesTreeViewModel.clearSelection()
+                        foldersViewModel.renameFilesWithChecks(newName)
+                        foldersViewModel.clearSelection()
                         showRenameDialog = false
                     },
                     textFieldString = ".$fileExtension"
@@ -255,11 +255,11 @@ fun DirectoriesScreen(
                     oldFileName = selectedDirectoryToRename.name,
                     onDismiss = { showRenameDialog = false },
                     onRenameConfirm = { newName ->
-                        directoriesTreeViewModel.renameDirectoryWithChecks(
+                        foldersViewModel.renameDirectoryWithChecks(
                             selectedDirectoryToRename,
                             newName
                         )
-                        directoriesTreeViewModel.clearSelection()
+                        foldersViewModel.clearSelection()
                         showRenameDialog = false
                     },
                     textFieldString = ""
@@ -277,7 +277,7 @@ fun DirectoriesScreen(
                 fileCount = selectedFiles.size,
                 folderCount = selectedDirectories.size,
                 onConfirm = {
-                    directoriesTreeViewModel.deleteSelection()
+                    foldersViewModel.deleteSelection()
                     showDeleteConfirmation = false
                 },
                 onDismiss = { showDeleteConfirmation = false }
@@ -290,12 +290,12 @@ fun DirectoriesScreen(
                 directories = directoryList,
                 onDismissRequest = { showDirectoryChooser = false },
                 onDirectorySelect = { selectedDirectory ->
-                    directoriesTreeViewModel.moveSelection(selectedDirectory.uri)
+                    foldersViewModel.moveSelection(selectedDirectory.uri)
                     showDirectoryChooser = false
                 }
             )
         }
-        MoveConflictDialogHost(directoriesTreeViewModel)
+        MoveConflictDialogHost(foldersViewModel)
 
         if (showAddTagDialog) {
             AddTagDialog(
@@ -304,7 +304,7 @@ fun DirectoriesScreen(
                 targetFileIds = if (selectedDirectories.isNotEmpty()) emptySet()
                 else selectedFiles.mapTo(HashSet()) { it.fileId },
                 onConfirm = { tagNames ->
-                    directoriesTreeViewModel.addTagToSelection(tagNames)
+                    foldersViewModel.addTagToSelection(tagNames)
                     showAddTagDialog = false
                 }
             )
@@ -319,7 +319,7 @@ fun DirectoriesScreen(
                 targetFileIds = setOfNotNull(fileForSingleTagAdd?.fileId),
                 onConfirm = { tagNames ->
                     fileForSingleTagAdd?.let { file ->
-                        directoriesTreeViewModel.addTagToSingleFile(file, tagNames)
+                        foldersViewModel.addTagToSingleFile(file, tagNames)
                     }
                     showAddTagDialogForSingleFile = false
                     fileForSingleTagAdd = null

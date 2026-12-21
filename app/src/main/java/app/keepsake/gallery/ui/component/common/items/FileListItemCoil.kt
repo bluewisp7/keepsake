@@ -1,6 +1,5 @@
 package app.keepsake.gallery.ui.component.common.items
 
-import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
 import app.keepsake.gallery.R
-import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.TagEntity
-import app.keepsake.gallery.utils.AppConstants
 import java.io.File
 
 
@@ -49,7 +43,6 @@ import java.io.File
 @Composable
 fun FileListItemCoil(
     file: FileEntity,
-    context: Context,
     isSelected: Boolean,
     isSelectionModeActive: Boolean,
     onClick: () -> Unit,
@@ -61,11 +54,6 @@ fun FileListItemCoil(
     onTagLongClick: (TagEntity) -> Unit,
     onAddTag: () -> Unit
 ) {
-    // Updated to use fileId for thumbnail path
-    val thumbnailFile = File(
-        context.filesDir,
-        "${AppConstants.THUMBNAIL_DIRECTORY}/${file.fileId}-thumbnail.webp"
-    )
     val isVideo = file.mimeType.startsWith("video")
     val isAudio = file.mimeType.startsWith("audio")
 
@@ -99,32 +87,28 @@ fun FileListItemCoil(
                     // in the same square slot instead.
                     if (isAudio) {
                         AudioFilenameThumbnail(fileName = file.name, size = 150.dp)
-                    } else if (thumbnailFile.exists()) {
-                        AsyncImage(
-                            model = thumbnailFile.absolutePath,
-                            contentDescription = stringResource(R.string.thumbnail_of, file.name),
-                contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(150.dp)
-                                .viewerThumbnail(file.fileId)
-                        )
                     } else {
-                        // Placeholder if thumbnail does not exist
-                        Box(
-                            modifier = Modifier
-                                .size(150.dp)
-                                .background(
-                                    Color.Gray.copy(alpha = 0.3f),
-                                    shape = MaterialTheme.shapes.small
-                                ),
-                            contentAlignment = Alignment.Center
+                        ThumbnailImage(
+                            fileId = file.fileId,
+                            contentDescription = stringResource(R.string.thumbnail_of, file.name),
+                            modifier = Modifier.size(150.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.no_thumbnail_available),
-                                color = Color.Gray,
-                                style = MaterialTheme.typography.labelSmall,
-                                textAlign = TextAlign.Center
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(150.dp)
+                                    .background(
+                                        Color.Gray.copy(alpha = 0.3f),
+                                        shape = MaterialTheme.shapes.small
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.no_thumbnail_available),
+                                    color = Color.Gray,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
 

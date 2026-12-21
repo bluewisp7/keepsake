@@ -26,7 +26,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -152,7 +151,6 @@ fun FolderGridFileRow(
     onFileClick: (FileEntity) -> Unit,
     onFileCheckChange: (FileEntity, Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -164,7 +162,6 @@ fun FolderGridFileRow(
                 Box(modifier = Modifier.weight(1f)) {
                     FileGridItemCoil(
                         file = file,
-                        context = context,
                         isSelected = file in selectedFiles,
                         isSelectionModeActive = isSelectionModeActive,
                         onClick = { onFileClick(file) },

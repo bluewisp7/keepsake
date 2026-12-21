@@ -158,7 +158,6 @@ fun FileListContent(
                 // UI Item for each FileWithTags in grid view
                 FileGridItemCoil(
                     file = fileWithTags.file,
-                    context = context,
                     isSelected = selectedFiles.contains(fileWithTags.file),
                     isSelectionModeActive = isSelectionModeActive,
                     onClick = { handleFileClick(fileWithTags.file, mimeType) },
@@ -233,7 +232,6 @@ fun FileListContent(
                 // UI Item for each FileWithTags
                 FileListItemCoil(
                     file = fileWithTags.file,
-                    context = context,
                     isSelected = selectedFiles.contains(fileWithTags.file),
                     isSelectionModeActive = isSelectionModeActive,
                     onClick = { handleFileClick(fileWithTags.file, mimeType) },

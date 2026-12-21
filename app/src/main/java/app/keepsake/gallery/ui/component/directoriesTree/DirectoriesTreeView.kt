@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,7 +80,6 @@ fun DirectoryTreeView(
     // a long press on a file is detected here (drag-to-select), not by the rows
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     // files of a selected folder are covered by the folder's own selection
     val selectedDirectoryUris = remember(selectedDirectories) { selectedDirectories.mapTo(HashSet()) { it.uri } }
 
@@ -122,7 +120,6 @@ fun DirectoryTreeView(
                     DirectoryTreeItemCoil(
                         fileName = file.name,
                         fileId = file.fileId,
-                        context = context,
                         isSelected = isSelected,
                         isSelectionModeActive = canSelect,
                         onClick = {

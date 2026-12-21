@@ -1,6 +1,5 @@
 package app.keepsake.gallery.ui.component.common.items
 
-import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -28,16 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
-import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
-import app.keepsake.gallery.utils.AppConstants
-import coil.compose.AsyncImage
 import java.io.File
 
 /**
@@ -57,7 +52,6 @@ import java.io.File
 fun DirectoryTreeItemCoil(
     fileName: String,
     fileId: String,
-    context: Context,
     isSelected: Boolean,
     isSelectionModeActive: Boolean,
     onClick: () -> Unit,
@@ -70,11 +64,6 @@ fun DirectoryTreeItemCoil(
     startPadding: Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
-    val thumbnailFile = File(
-        context.filesDir,
-        "${AppConstants.THUMBNAIL_DIRECTORY}/$fileId-thumbnail.webp"
-    )
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -89,16 +78,11 @@ fun DirectoryTreeItemCoil(
                 .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            if (thumbnailFile.exists()) {
-                AsyncImage(
-                    model = thumbnailFile.absolutePath,
-                    contentDescription = stringResource(R.string.thumbnail_of, fileName),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .viewerThumbnail(fileId)
-                )
-            } else {
+            ThumbnailImage(
+                fileId = fileId,
+                contentDescription = stringResource(R.string.thumbnail_of, fileName),
+                modifier = Modifier.fillMaxSize()
+            ) {
                 Icon(
                     imageVector = if (isVideo) Icons.Outlined.Movie else Icons.Outlined.Image,
                     contentDescription = stringResource(R.string.no_thumbnail_available),

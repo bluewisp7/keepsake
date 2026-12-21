@@ -1,6 +1,5 @@
 package app.keepsake.gallery.ui.component.common.items
 
-import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -17,12 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.FileEntity
-import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
-import app.keepsake.gallery.utils.AppConstants
 import java.io.File
 
 
@@ -40,7 +35,6 @@ import java.io.File
 @Composable
 fun FileGridItemCoil(
     file: FileEntity,
-    context: Context,
     isSelected: Boolean,
     isSelectionModeActive: Boolean,
     onClick: () -> Unit,
@@ -48,11 +42,6 @@ fun FileGridItemCoil(
     onLongClick: (() -> Unit)?,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    // Updated to use fileId for thumbnail path
-    val thumbnailFile = File(
-        context.filesDir,
-        "${AppConstants.THUMBNAIL_DIRECTORY}/${file.fileId}-thumbnail.webp"
-    )
     val isVideo = file.mimeType.startsWith("video")
     val isAudio = file.mimeType.startsWith("audio")
 
@@ -71,28 +60,24 @@ fun FileGridItemCoil(
                 size = 100.dp,
                 modifier = Modifier.align(Alignment.Center)
             )
-        } else if (thumbnailFile.exists()) {
-            AsyncImage(
-                model = thumbnailFile.absolutePath,
-                contentDescription = stringResource(R.string.thumbnail_of, file.name),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .viewerThumbnail(file.fileId)
-            )
         } else {
-            // Placeholder if thumbnail does not exist
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Gray.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
+            ThumbnailImage(
+                fileId = file.fileId,
+                contentDescription = stringResource(R.string.thumbnail_of, file.name),
+                modifier = Modifier.fillMaxSize()
             ) {
-                Text(
-                    text = stringResource(R.string.no_thumbnail_available),
-                    color = Color.Gray,
-                    style = MaterialTheme.typography.labelSmall
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Gray.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.no_thumbnail_available),
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
         }
 

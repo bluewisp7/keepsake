@@ -132,7 +132,6 @@ fun TagSearchResultsGrid(
 
                             FileGridItemCoil(
                                 file = file,
-                                context = context,
                                 isSelected = selectedFiles.contains(file),
                                 isSelectionModeActive = isSelectionModeActive,
                                 onClick = { handleFileClick(file, mimeType) },
@@ -184,7 +183,6 @@ fun TagSearchResultsGrid(
 
                             FileListItemCoil(
                                 file = file,
-                                context = context,
                                 isSelected = selectedFiles.contains(file),
                                 isSelectionModeActive = isSelectionModeActive,
                                 onClick = { handleFileClick(file, mimeType) },

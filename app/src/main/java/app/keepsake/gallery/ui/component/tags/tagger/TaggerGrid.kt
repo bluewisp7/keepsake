@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.ui.component.common.items.FileGridItemCoil
@@ -33,7 +32,6 @@ fun TaggerGrid(
     onRangeSelectionEnd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val gridState = rememberLazyGridState()
     val fastScrollModifier = rememberLazyGridFastScrollModifier(gridState)
     val dragToSelectModifier = rememberGridDragToSelectModifier(
@@ -63,7 +61,6 @@ fun TaggerGrid(
             val isSelected = file in selectedFiles
             FileGridItemCoil(
                 file = file,
-                context = context,
                 isSelected = isSelected,
                 isSelectionModeActive = isSelectionModeActive,
                 onClick = {

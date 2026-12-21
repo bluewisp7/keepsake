@@ -6,7 +6,7 @@ Better
 • Delete, move and add tag work on files and folders together
 • Large folders scroll smoothly
 • Slideshows are always black
-• Tag backup has its own section in Settings
+• A slimmer bottom bar and tidier file lists
 • Screenshots are always allowed
 Fixed
 • Saving a search crashed the app

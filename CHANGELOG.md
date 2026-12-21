@@ -11,7 +11,14 @@ What changed in each Keepsake release, newest first. The same notes are in the a
 - The delete question says how many files and folders will go.
 - The system bars match the theme instead of showing brown, grey text is easier to read, and screen readers name the bottom bar's tabs.
 - Screenshots are always allowed. The privacy setting is now "Hide in recent apps" and only blanks the preview there.
-- A changelog page in Help and tips.
+- Search has its field at the top. The bar below it has two halves, the available tags and the saved searches, which open one panel. AND/OR is a small button in the top bar.
+- Merging a tag puts the other tag into its groups too. Merging a group away warns that its tags are no longer grouped.
+- File lists have tidier rows with room for long names, the folder, date and size, and an "Add tags" button on files without tags.
+- The add-tag dialog's button says what it does: Add tag, then Finish.
+- The slideshow is black in the light theme too, and its first-time hint shows the tap and the long press.
+- The bottom bar is slimmer. It was also taller in the dark theme than in the light one.
+- Tag backup has its own section in Settings.
+- A changelog page in Help and tips, one card per version.
 - Fixed: saving a tag search crashed the app, and again whenever the Menu or Search opened. Searches saved that way show up after the update.
 - Fixes: a rename can no longer move a file out of its folder, merging tags is all or nothing, an older tag search no longer replaces newer results, the selection toolbar no longer hides behind the bottom bar, and the Library, Search and Tag files no longer flash the wrong view when they open.
 

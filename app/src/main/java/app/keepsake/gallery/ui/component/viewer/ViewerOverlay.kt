@@ -468,6 +468,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
         ConfirmationDialog(
             title = stringResource(R.string.viewer_delete_title),
             message = stringResource(R.string.viewer_delete_message, item.name),
+            confirmLabel = stringResource(R.string.delete),
             onConfirm = {
                 itemPendingDelete = null
                 if (player.currentUri == item.uri) player.unload()

@@ -31,7 +31,8 @@ fun ConfirmationDialog(
     title: String,
     message: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    confirmLabel: String = stringResource(R.string.ok)
 ) {
     AlertDialog(
         onDismissRequest = { onDismiss() },
@@ -42,7 +43,7 @@ fun ConfirmationDialog(
                 onConfirm()
                 onDismiss()
             }) {
-                Text(text = stringResource(R.string.ok))
+                Text(text = confirmLabel)
             }
         },
         dismissButton = {

@@ -8,7 +8,7 @@ import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
-import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
+import app.keepsake.gallery.ui.component.common.dialogs.DeleteConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
 import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 
@@ -48,6 +48,7 @@ fun TagSearchDialogs(
     onDirectorySelected: (DirectoryEntity) -> Unit,
 
     showDeleteConfirmation: Boolean,
+    selectedFileCount: Int,
     onDeleteDialogDismiss: () -> Unit,
     onDeleteConfirm: () -> Unit,
 ) {
@@ -85,9 +86,8 @@ fun TagSearchDialogs(
     }
 
     if (showDeleteConfirmation) {
-        ConfirmationDialog(
-            title = stringResource(R.string.delete),
-            message = stringResource(R.string.are_you_sure_delete),
+        DeleteConfirmationDialog(
+            fileCount = selectedFileCount,
             onConfirm = onDeleteConfirm,
             onDismiss = onDeleteDialogDismiss
         )

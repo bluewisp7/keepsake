@@ -83,10 +83,10 @@
     <!-- searching by tags -->
     <string name="help_search_title">Searching by tags</string>
     <string name="help_search_summary">Include, exclude, and match all or any</string>
-    <string name="help_search_intro">The Tags tab finds files by their tags. Type tag names separated by commas, or tap tags in the Available tags panel to add them.</string>
+    <string name="help_search_intro">The Tags tab finds files by their tags. Type tag names separated by commas, or press Show available tags under the search field and tap the ones you want; long press a tag to leave it out. Saved searches, the other half of that bar, runs a search you saved.</string>
     <string name="help_search_caption">Tags to include, one to leave out, and the AND/OR switch.</string>
     <string name="help_search_mode_heading">AND or OR</string>
-    <string name="help_search_mode">The filter button in the top bar switches between AND and OR, and the line above the results shows which one is on. AND finds files that carry every tag you typed. OR finds files that carry at least one of them.</string>
+    <string name="help_search_mode">The button in the top bar shows AND or OR; tap it to switch. AND finds files that carry every tag you typed. OR finds files that carry at least one of them.</string>
     <string name="help_search_exclude_heading">Leave tags out</string>
     <string name="help_search_exclude">Put a minus in front of a tag to exclude it: cats, -indoor finds cats that are not tagged indoor. Excluded tags apply in both modes, and a search needs at least one tag to include.</string>
     <string name="help_search_groups">Typing a group finds the files of all its tags, and excluding a group leaves out all of them.</string>

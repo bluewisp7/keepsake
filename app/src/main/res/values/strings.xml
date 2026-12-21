@@ -160,7 +160,6 @@
     <string name="folder_is_empty">This folder is empty</string>
     <string name="and_search">AND</string>
     <string name="or_search">OR</string>
-    <string name="ordered">Ordered</string>
     <string name="random_order">Random order</string>
     <string name="ordered_display">Ordered</string>
     <string name="file_tagger">Tag files</string>
@@ -324,8 +323,6 @@
     <string name="tag_manager_empty_title">No tags yet</string>
     <string name="tag_manager_empty_body">Add tags to files from the Library, the viewer or Tag files in the Menu. They show up here to rename, merge or group.</string>
     <string name="tag_search_empty_body">Use the search bar above to find files by tag.</string>
-    <string name="tag_search_mode_and">Exclusive search mode (AND) is active</string>
-    <string name="tag_search_mode_or">Inclusive search mode (OR) is active</string>
     <!-- slideshow guide -->
     <string name="slideshow_guide">Long press a photo to stay on it. Tap the screen to show the controls.</string>
     <string name="got_it">Got it</string>
@@ -411,8 +408,12 @@
     <string name="expand_audio">Expand audio</string>
     <string name="available_tags">Available tags</string>
     <string name="show_available_tags">Show available tags</string>
-    <string name="hide_tags">Hide tags</string>
-    <string name="show_tags">Show tags</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
+    <string name="search_panel_no_tags">No tags to pick yet. Tags show up here once a file carries them.</string>
+    <string name="search_panel_no_saved_searches">No saved searches yet. Search for tags, then choose Save search in the ⋮ menu.</string>
+    <string name="search_mode_and">Match all tags (AND)</string>
+    <string name="search_mode_or">Match any tag (OR)</string>
     <string name="delete_file">Delete file</string>
     <string name="delete_file_title">Delete file?</string>
     <string name="delete_file_confirm">This file will be deleted from the device. This cannot be undone.</string>

@@ -285,19 +285,6 @@ fun TagsSearchScreen(
                     .padding(innerPadding)
                     .nestedScroll(toolbarScrollBehavior)
             ) {
-                // Display search mode status
-                SearchStatusRow(isExclusiveSearch = isExclusiveSearch, isRandomOrder = isRandomOrder)
-
-                // Available tags (collapsible). Tap to include, long-press to exclude.
-                TagChipRow(
-                    allTags = panelTags,
-                    sortOrder = tagPanelSortOrder,
-                    fileCounts = tagFileCounts,
-                    onSortOrderChange = tagsSearchScreenViewModel::setTagPanelSortOrder,
-                    onTagClick = { addTagToSearchBar(it) },
-                    onTagLongClick = { addTagToSearchBar(it, exclude = true) }
-                )
-
                 // Search bar with suggestions
                 TagSearchBar(
                     textFieldValue = textFieldValue.value,
@@ -308,6 +295,20 @@ fun TagsSearchScreen(
                         tagsSearchScreenViewModel.updateSearchQuery("")
                         tagsSearchScreenViewModel.searchFilesByTags(emptyList())
                     }
+                )
+
+                // available tags (tap to include, long press to exclude) and saved searches
+                SearchPanel(
+                    allTags = panelTags,
+                    sortOrder = tagPanelSortOrder,
+                    fileCounts = tagFileCounts,
+                    onSortOrderChange = tagsSearchScreenViewModel::setTagPanelSortOrder,
+                    onTagClick = { addTagToSearchBar(it) },
+                    onTagLongClick = { addTagToSearchBar(it, exclude = true) },
+                    savedSearches = savedSearches,
+                    onOpenSavedSearch = savedSearchesViewModel::open,
+                    onRenameSavedSearch = { savedSearchToRename = it },
+                    onDeleteSavedSearch = { savedSearchToDelete = it }
                 )
 
                 // Display search results
@@ -323,7 +324,6 @@ fun TagsSearchScreen(
                         onRangeSelectionStart = tagsSearchScreenViewModel::startRangeSelection,
                         onRangeSelectionChange = tagsSearchScreenViewModel::updateRangeSelection,
                         onRangeSelectionEnd = tagsSearchScreenViewModel::endRangeSelection,
-                        isExclusiveSearch = isExclusiveSearch,
                         tagsRefreshToken = tagsRefreshToken,
                         onToggleFileSelection = { file, isChecked ->
                             tagsSearchScreenViewModel.toggleFileSelection(file, isChecked)

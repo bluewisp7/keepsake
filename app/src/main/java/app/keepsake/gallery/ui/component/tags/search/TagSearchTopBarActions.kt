@@ -1,11 +1,18 @@
 package app.keepsake.gallery.ui.component.tags.search
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.FilterListOff
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.foundation.layout.Box
@@ -27,8 +34,7 @@ import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMe
  * Project: Keepsake
  * File: TagSearchTopBarActions
  *
- * Top-bar actions for TagsSearchScreen: search-mode (AND/OR) toggle, sort-order
- * toggle, grid/list view toggle, and (while a selection is active) deselect-all instead of the
+ * Top-bar actions for TagsSearchScreen: the AND/OR switch, sort-order toggle, grid/list view toggle, and (while a selection is active) deselect-all instead of the
  * overflow menu with "Save search" and "Saved searches".
  * The selection actions live in SelectionToolbar.
  * Extracted from TagsSearchScreen (IMPROVEMENTS.md #6 — oversized screen files).
@@ -53,15 +59,7 @@ fun TagSearchTopBarActions(
     hasSavedSearches: Boolean,
     onManageSavedSearches: () -> Unit,
 ) {
-    // Toggle search mode button
-    IconButton(onClick = onToggleSearchMode) {
-        Icon(
-            imageVector = if (isExclusiveSearch)
-                Icons.Default.FilterList else Icons.Default.FilterListOff,
-            contentDescription = if (isExclusiveSearch)
-                "(AND)" else "(OR)"
-        )
-    }
+    SearchModeChip(isExclusiveSearch = isExclusiveSearch, onClick = onToggleSearchMode)
 
     // Toggle sort order button
     IconButton(onClick = onToggleSortOrder) {
@@ -115,5 +113,25 @@ fun TagSearchTopBarActions(
                 }
             }
         }
+    }
+}
+
+/** Says whether every typed tag must match (AND) or any of them (OR); a tap switches. */
+@Composable
+private fun SearchModeChip(isExclusiveSearch: Boolean, onClick: () -> Unit) {
+    val description = stringResource(if (isExclusiveSearch) R.string.search_mode_and else R.string.search_mode_or)
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.semantics { contentDescription = description }
+    ) {
+        Text(
+            text = stringResource(if (isExclusiveSearch) R.string.and_search else R.string.or_search),
+            style = MaterialTheme.typography.labelLarge,
+            // the description already says it
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp).clearAndSetSemantics { }
+        )
     }
 }

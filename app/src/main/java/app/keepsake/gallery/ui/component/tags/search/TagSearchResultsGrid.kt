@@ -67,7 +67,6 @@ fun TagSearchResultsGrid(
     onRangeSelectionStart: (anchor: FileEntity) -> Unit,
     onRangeSelectionChange: (rangeFiles: List<FileEntity>) -> Unit,
     onRangeSelectionEnd: () -> Unit,
-    isExclusiveSearch: Boolean,
     tagsRefreshToken: Int,
     onToggleFileSelection: (FileEntity, Boolean) -> Unit,
     onOpenInViewer: (FileEntity) -> Unit,
@@ -211,19 +210,11 @@ fun TagSearchResultsGrid(
                 bottomPadding = AppConstants.BOTTOM_NAV_CONTENT_PADDING,
             ) {
                 Text(
-                    text = stringResource(
-                        if (isExclusiveSearch) R.string.tag_search_mode_and else R.string.tag_search_mode_or
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                Text(
                     text = stringResource(R.string.tag_search_exclude_hint),
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }

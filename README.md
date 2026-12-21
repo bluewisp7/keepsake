@@ -18,7 +18,7 @@ More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScr
 
 ## Features
 
-- **Library, folders and a folder tree** over one scan folder, with fast scrolling and drag-to-select.
+- **Library and folders, as a grid or a list,** over one scan folder, with fast scrolling and drag-to-select.
 - **Viewer and slideshow** for photos and videos, with zoom, swipe gestures and video controls.
 - **Tags**: tag many files at once, search with includes and excludes, saved searches on the Menu, tag groups, and hidden tags.
 - **Moves and renames keep tags**, and a name clash asks before anything is replaced.

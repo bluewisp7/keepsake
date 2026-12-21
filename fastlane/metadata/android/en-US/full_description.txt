@@ -9,7 +9,7 @@ Point it at a folder on the phone or on removable storage. Keepsake scans that f
 
 <b>Library</b>
 • Tags instead of albums: search by tag, hide files behind a hidden tag, group, merge and bulk-edit tags in the tag manager
-• Folder grid and folder tree
+• Folders as a grid or a list
 • Moving or renaming a file or folder inside the app keeps its tags
 • "Scan for changes" picks up new, removed and moved files without rebuilding the library
 • Tags back up to and restore from a file

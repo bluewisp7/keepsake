@@ -4,7 +4,8 @@ What changed in each Keepsake release, newest first. The same notes are in the a
 
 ## 0.4.1 · 2026-12-21
 
-- Folders and Folder tree draw only the rows on screen, so large folders open and scroll smoothly. The Library loads further ahead, tagging many files is faster, and switching screens is quicker.
+- Folders and Folder tree are one screen now. A button at the top right switches the files between grid and list; open folders, the selection and your place stay as they are. Audio files show in both views.
+- Folders draws only the rows on screen, so large folders open and scroll smoothly. The Library loads further ahead, tagging many files is faster, and switching screens is quicker.
 - Deleting one of two identical files keeps the tags and thumbnail on the other copy and says where it is. Keepsake must have scanned that copy, and it must not have been moved or renamed since.
 - Delete, move and add tag act on everything when files and folders are selected together.
 - The delete question says how many files and folders will go.

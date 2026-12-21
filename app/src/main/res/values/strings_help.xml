@@ -126,7 +126,7 @@
     <string name="help_move_clash_heading">When the name is taken</string>
     <string name="help_move_clash">Nothing is ever overwritten silently. If the folder already has an item with the same name, Keepsake asks what to do before anything moves:</string>
     <string name="help_move_option_1">Keep both: the moved file gets a free name, like photo (1).jpg.</string>
-    <string name="help_move_option_2">Replace: the file already there is deleted from the device, with its tags, and the moved one takes its place. This can\'t be undone, so Keepsake asks once more.</string>
+    <string name="help_move_option_2">Replace: the file already there is deleted from the device, with its tags, and the moved one takes its place. If Keepsake knows another identical copy of the deleted file, the tags stay with that copy. This can\'t be undone, so Keepsake asks once more.</string>
     <string name="help_move_option_3">Skip: this one stays where it is; the rest still move.</string>
     <string name="help_move_folders">Folders are never replaced or merged: for a folder the choices are Keep both or Skip.</string>
     <string name="help_move_tip">With several clashes, tick Apply to all to answer them in one go. Cancel move stops before anything has moved.</string>

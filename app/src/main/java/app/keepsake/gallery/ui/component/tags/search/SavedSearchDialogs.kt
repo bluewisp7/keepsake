@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -122,10 +120,10 @@ fun ManageSavedSearchesDialog(
                                     .padding(vertical = 12.dp),
                             )
                             IconButton(onClick = { onRename(search) }) {
-                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.rename))
+                                Icon(KeepsakeIcons.Rename, contentDescription = stringResource(R.string.rename))
                             }
                             IconButton(onClick = { onDelete(search) }) {
-                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+                                Icon(KeepsakeIcons.Delete, contentDescription = stringResource(R.string.delete))
                             }
                         }
                     }

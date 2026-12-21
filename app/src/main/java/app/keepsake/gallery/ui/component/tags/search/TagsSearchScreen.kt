@@ -6,14 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileMove
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
@@ -43,6 +35,7 @@ import app.keepsake.gallery.ui.component.common.SelectionToolbar
 import app.keepsake.gallery.ui.component.common.rememberSelectionToolbarScrollBehavior
 import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
@@ -256,23 +249,23 @@ fun TagsSearchScreen(
                 visible = isSelectionModeActive,
                 scrollBehavior = toolbarScrollBehavior,
                 // selects everything and plays it; back returns with all still selected
-                playAll = SelectionToolbarAction(stringResource(R.string.play_all), Icons.Default.Slideshow) {
+                playAll = SelectionToolbarAction(stringResource(R.string.play_all), KeepsakeIcons.Slideshow) {
                     tagsSearchScreenViewModel.selectAllFiles()
                     navController.navigateToSlideshow(searchResults.toMediaUris())
                 },
-                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), Icons.Default.PlayArrow) {
+                playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play) {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
                 },
                 actions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.add_tag), Icons.AutoMirrored.Filled.Label) { showAddTagDialog = true },
-                    SelectionToolbarAction(stringResource(R.string.move), Icons.Default.DriveFileMove) { showDirectoryChooser = true },
-                    SelectionToolbarAction(stringResource(R.string.delete), Icons.Default.Delete) { showDeleteConfirmation = true },
+                    SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd) { showAddTagDialog = true },
+                    SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove) { showDirectoryChooser = true },
+                    SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete) { showDeleteConfirmation = true },
                 ),
                 overflowActions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.share), Icons.Default.Share) {
+                    SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                     },
-                    SelectionToolbarAction(stringResource(R.string.select_all), Icons.Default.SelectAll) {
+                    SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         tagsSearchScreenViewModel.selectAllFiles()
                     },
                 ),

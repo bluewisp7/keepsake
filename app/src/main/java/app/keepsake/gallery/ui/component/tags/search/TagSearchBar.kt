@@ -2,7 +2,6 @@ package app.keepsake.gallery.ui.component.tags.search
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.TextField
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -10,8 +9,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
@@ -37,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.excludeTermName
 import app.keepsake.gallery.utils.isExcludeTerm
 
@@ -118,7 +116,7 @@ fun TagSearchBar(
             singleLine = true,
             shape = CircleShape,
             placeholder = { Text(stringResource(R.string.search_by_tags)) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            leadingIcon = { Icon(KeepsakeIcons.Search, contentDescription = null) },
             trailingIcon = {
                 if (textFieldValue.text.isNotEmpty()) {
                     IconButton(onClick = {
@@ -128,7 +126,7 @@ fun TagSearchBar(
                         suggestions = emptyList()
                     }) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = KeepsakeIcons.Close,
                             contentDescription = stringResource(R.string.clear_search)
                         )
                     }

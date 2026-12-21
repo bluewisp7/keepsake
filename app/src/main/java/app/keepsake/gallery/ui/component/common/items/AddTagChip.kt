@@ -1,13 +1,12 @@
 package app.keepsake.gallery.ui.component.common.items
 
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,7 +36,7 @@ fun AddTagChip(
         modifier = modifier.clickable { onClick() }
     ) {
         Icon(
-            imageVector = Icons.Default.Add,
+            imageVector = KeepsakeIcons.Add,
             contentDescription = stringResource(R.string.add_tag),
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier

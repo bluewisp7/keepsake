@@ -1,14 +1,10 @@
 package app.keepsake.gallery.ui.component.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.FileOpenUtils
 import app.keepsake.gallery.ui.component.common.GroupedDivider
@@ -45,7 +41,7 @@ fun ThemeSection(
         // Theme selection
         GroupedRow(
             title = stringResource(R.string.theme),
-            icon = Icons.Default.Palette,
+            icon = KeepsakeIcons.Theme,
             onClick = onThemeClick,
             trailing = { GroupedValueChevron(getThemeLabel(themePreference)) },
         )
@@ -54,7 +50,7 @@ fun ThemeSection(
         // Preferred app for images
         GroupedRow(
             title = stringResource(R.string.preferred_app_images),
-            icon = Icons.Default.Image,
+            icon = KeepsakeIcons.Photo,
             onClick = onPreferredImageAppClick,
             trailing = {
                 GroupedValueChevron(preferredImageApp?.let { FileOpenUtils.getAppLabel(context, it) } ?: systemDefault)
@@ -65,7 +61,7 @@ fun ThemeSection(
         // Preferred app for videos
         GroupedRow(
             title = stringResource(R.string.preferred_app_videos),
-            icon = Icons.Default.VideoFile,
+            icon = KeepsakeIcons.Video,
             onClick = onPreferredVideoAppClick,
             trailing = {
                 GroupedValueChevron(preferredVideoApp?.let { FileOpenUtils.getAppLabel(context, it) } ?: systemDefault)
@@ -76,7 +72,7 @@ fun ThemeSection(
         // Preferred app for audio
         GroupedRow(
             title = stringResource(R.string.preferred_app_audio),
-            icon = Icons.Default.AudioFile,
+            icon = KeepsakeIcons.Audio,
             onClick = onPreferredAudioAppClick,
             trailing = {
                 GroupedValueChevron(preferredAudioApp?.let { FileOpenUtils.getAppLabel(context, it) } ?: systemDefault)

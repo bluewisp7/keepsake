@@ -61,7 +61,7 @@ fun BottomNavigationBar(navController: NavController, items: List<BottomNavItem>
                 NavigationBarItem(
                     icon = {
                         Icon(
-                            imageVector = item.icon,
+                            imageVector = if (isSelected(item)) item.selectedIcon else item.icon,
                             contentDescription = stringResource(item.nameRes),
                             modifier = Modifier.size(32.dp)
                         )
@@ -92,5 +92,6 @@ fun BottomNavigationBar(navController: NavController, items: List<BottomNavItem>
 data class BottomNavItem(
     val route: String,
     @param:StringRes val nameRes: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val selectedIcon: ImageVector
 )

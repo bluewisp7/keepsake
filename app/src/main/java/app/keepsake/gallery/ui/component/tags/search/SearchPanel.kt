@@ -35,11 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +70,7 @@ import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 import app.keepsake.gallery.ui.component.common.items.ClickableChip
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import kotlin.math.roundToInt
 
@@ -265,7 +261,7 @@ private fun RowScope.BarHalf(text: String, side: PanelSide, openSide: PanelSide?
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                Icons.Default.KeyboardArrowDown,
+                KeepsakeIcons.ChevronDown,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp).rotate(arrowRotation)
             )
@@ -303,7 +299,7 @@ private fun TagsPanelContent(
                         text = if (sortOrder.showsFileCount) "${tag.tagName} (${fileCounts[tag.tagId] ?: 0})" else tag.tagName,
                         onClick = { onTagClick(tag) },
                         onLongClick = { onTagLongClick(tag) },
-                        icon = if (tag.isCategory) Icons.Filled.Folder else null
+                        icon = if (tag.isCategory) KeepsakeIcons.TagGroup else null
                     )
                 }
             }
@@ -311,14 +307,14 @@ private fun TagsPanelContent(
         var sortMenuExpanded by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { sortMenuExpanded = true }) {
-                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.sort_tags))
+                Icon(KeepsakeIcons.Sort, contentDescription = stringResource(R.string.sort_tags))
             }
             DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                 TagPanelSortOrder.entries.forEach { order ->
                     CompactDropdownMenuItem(
                         text = { Text(stringResource(order.labelRes)) },
                         trailingIcon = {
-                            if (order == sortOrder) Icon(Icons.Default.Check, contentDescription = null)
+                            if (order == sortOrder) Icon(KeepsakeIcons.Check, contentDescription = null)
                         },
                         onClick = {
                             onSortOrderChange(order)

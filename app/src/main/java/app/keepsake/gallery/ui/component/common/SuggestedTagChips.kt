@@ -5,13 +5,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.ui.component.common.items.ClickableChip
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -43,7 +42,7 @@ fun SuggestedTagChips(
                 text = tag.tagName,
                 onClick = { onTagClick(tag) },
                 onLongClick = {},
-                icon = if (tag.tagName.lowercase() in recentTagNames) Icons.Default.History else null
+                icon = if (tag.tagName.lowercase() in recentTagNames) KeepsakeIcons.Recent else null
             )
         }
     }

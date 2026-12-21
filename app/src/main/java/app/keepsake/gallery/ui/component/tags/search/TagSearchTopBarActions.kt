@@ -9,14 +9,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Sort
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -65,7 +59,7 @@ fun TagSearchTopBarActions(
     IconButton(onClick = onToggleSortOrder) {
         Icon(
             imageVector = if (isRandomOrder)
-                Icons.Default.Shuffle else Icons.Default.Sort,
+                KeepsakeIcons.Shuffle else KeepsakeIcons.Sort,
             contentDescription = stringResource(
                 if (isRandomOrder) R.string.random_order else R.string.ordered_display
             )
@@ -76,7 +70,7 @@ fun TagSearchTopBarActions(
     IconButton(onClick = onToggleGridView, enabled = isGridView != null) {
         if (isGridView != null) {
             Icon(
-                imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.Apps,
+                imageVector = if (isGridView) KeepsakeIcons.List else KeepsakeIcons.Grid,
                 contentDescription = if (isGridView)
                     stringResource(R.string.switch_to_list_view)
                 else
@@ -89,7 +83,7 @@ fun TagSearchTopBarActions(
         // Deselect all action
         IconButton(onClick = onClearSelection) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = KeepsakeIcons.Close,
                 contentDescription = stringResource(R.string.deselect_all)
             )
         }
@@ -97,7 +91,7 @@ fun TagSearchTopBarActions(
         var menuExpanded by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
+                Icon(KeepsakeIcons.More, contentDescription = stringResource(R.string.more_options))
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 CompactDropdownMenuItem(

@@ -1,8 +1,7 @@
 package app.keepsake.gallery.ui.component.fileList
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import app.keepsake.gallery.ui.component.common.EmptyState
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -102,7 +101,7 @@ fun FileListContent(
         fileList.itemCount == 0
     ) {
         EmptyState(
-            icon = Icons.Outlined.PhotoLibrary,
+            icon = KeepsakeIcons.Library,
             title = stringResource(R.string.library_empty_title),
             body = stringResource(R.string.library_empty_body),
             bottomPadding = AppConstants.BOTTOM_NAV_CONTENT_PADDING,

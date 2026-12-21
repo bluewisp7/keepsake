@@ -4,8 +4,8 @@ import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
 import app.keepsake.gallery.ui.component.common.rememberFolderDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.EmptyState
 import app.keepsake.gallery.ui.component.common.FOLDER_GRID_COLUMNS
-import androidx.compose.material.icons.outlined.FolderOff
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.photosThenVideos
 import app.keepsake.gallery.utils.AppConstants
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
@@ -164,7 +163,7 @@ fun FoldersScreen(
             if (entries?.isEmpty() == true) {
                 // no folder rows yet (nothing scanned, or an empty scan folder)
                 EmptyState(
-                    icon = Icons.Outlined.FolderOff,
+                    icon = KeepsakeIcons.Folder,
                     title = stringResource(R.string.folders_empty_title),
                     body = stringResource(R.string.folders_empty_body),
                     bottomPadding = AppConstants.BOTTOM_NAV_CONTENT_PADDING,

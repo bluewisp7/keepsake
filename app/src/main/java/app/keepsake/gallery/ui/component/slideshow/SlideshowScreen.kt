@@ -5,8 +5,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.material.icons.outlined.Slideshow
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
@@ -52,6 +50,7 @@ import app.keepsake.gallery.ui.component.slideshow.slides.SlideshowImagePrefetch
 import app.keepsake.gallery.ui.component.slideshow.slides.VideoSlide
 import app.keepsake.gallery.ui.component.slideshow.slides.VideoSlideParams
 import app.keepsake.gallery.ui.component.viewer.ViewerDarkSystemBarsEffect
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -453,7 +452,7 @@ private const val PHOTO_GUIDE_AUTO_HIDE_MS = 12_000L
 @Composable
 private fun SlideshowEmptyState(body: String, onBack: () -> Unit) {
     EmptyState(
-        icon = Icons.Outlined.Slideshow,
+        icon = KeepsakeIcons.Slideshow,
         title = stringResource(R.string.slideshow_empty_title),
         body = body,
         actionLabel = stringResource(R.string.back),

@@ -3,11 +3,6 @@ package app.keepsake.gallery.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -28,6 +23,7 @@ import app.keepsake.gallery.ui.component.settings.SettingsViewModel
 import app.keepsake.gallery.ui.component.viewer.ViewerOverlay
 import app.keepsake.gallery.ui.component.whatsNew.WhatsNewDialog
 import app.keepsake.gallery.ui.component.whatsNew.WhatsNewViewModel
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.BottomNavItem
 import app.keepsake.gallery.ui.navigation.BottomNavigationBar
 import app.keepsake.gallery.ui.navigation.NavGraph
@@ -76,10 +72,10 @@ fun MainScreen(isDarkTheme: Boolean) {
         }
         val navController = rememberNavController()
         val bottomNavItems = listOf(
-            BottomNavItem(Screen.FileList.route, R.string.newest, Icons.Filled.Home),
-            BottomNavItem(Screen.Tags.baseRoute, R.string.search_title, Icons.AutoMirrored.Filled.Label),
-            BottomNavItem(Screen.Menu.route, R.string.menu, Icons.Filled.Menu),
-            BottomNavItem(Screen.Settings.route, R.string.settings, Icons.Filled.Settings)
+            BottomNavItem(Screen.FileList.route, R.string.newest, KeepsakeIcons.Library, KeepsakeIcons.LibraryFilled),
+            BottomNavItem(Screen.Tags.baseRoute, R.string.search_title, KeepsakeIcons.Search, KeepsakeIcons.SearchFilled),
+            BottomNavItem(Screen.Menu.route, R.string.menu, KeepsakeIcons.Menu, KeepsakeIcons.MenuFilled),
+            BottomNavItem(Screen.Settings.route, R.string.settings, KeepsakeIcons.Settings, KeepsakeIcons.SettingsFilled)
         )
 
         // the viewer overlay sits above the Scaffold (bottom nav included) so the screen behind it

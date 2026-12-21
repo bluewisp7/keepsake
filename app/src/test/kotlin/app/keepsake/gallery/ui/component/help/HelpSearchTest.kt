@@ -1,7 +1,6 @@
 package app.keepsake.gallery.ui.component.help
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,7 +19,7 @@ class HelpSearchTest {
         id = id,
         titleRes = base,
         summaryRes = base + 1,
-        icon = Icons.Filled.Info,
+        icon = KeepsakeIcons.Help,
         category = HelpCategory.TAGS,
         blocks = listOf(HelpBlock.Paragraph(base + 2)),
     )

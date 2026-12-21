@@ -10,10 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +37,7 @@ import app.keepsake.gallery.ui.component.common.GroupedChevron
 import app.keepsake.gallery.ui.component.common.GroupedDivider
 import app.keepsake.gallery.ui.component.common.GroupedRow
 import app.keepsake.gallery.ui.component.common.GroupedSection
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -96,11 +93,11 @@ fun HelpScreen(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.help_search_hint)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    leadingIcon = { Icon(KeepsakeIcons.Search, contentDescription = null) },
                     trailingIcon = if (isSearching) {
                         {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.help_search_clear))
+                                Icon(KeepsakeIcons.Close, contentDescription = stringResource(R.string.help_search_clear))
                             }
                         }
                     } else null,
@@ -118,7 +115,7 @@ fun HelpScreen(
             when {
                 isSearching && matches.isEmpty() -> item(key = "empty") {
                     EmptyState(
-                        icon = Icons.Outlined.SearchOff,
+                        icon = KeepsakeIcons.NoResults,
                         title = stringResource(R.string.help_search_empty_title),
                         body = stringResource(R.string.help_search_empty_body),
                         modifier = Modifier.padding(top = 32.dp),

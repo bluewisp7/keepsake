@@ -26,26 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.Forward10
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Pinch
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.SwipeDown
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -71,6 +51,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -127,10 +108,10 @@ fun HelpIllustrationView(kind: HelpIllustration, modifier: Modifier = Modifier) 
             HelpIllustration.TAG_GROUP -> TagGroupIllustration()
             HelpIllustration.TAG_SEARCH -> TagSearchIllustration()
             HelpIllustration.VIEWER_GESTURES -> GesturesIllustration(
-                listOf(Icons.Outlined.Pinch, Icons.Outlined.SwipeDown, Icons.Outlined.Forward10)
+                listOf(KeepsakeIcons.Zoom, KeepsakeIcons.SwipeDown, KeepsakeIcons.FastForward)
             )
             HelpIllustration.SLIDESHOW_GESTURES -> GesturesIllustration(
-                listOf(Icons.Outlined.TouchApp, Icons.Outlined.Pause, Icons.Outlined.Shuffle)
+                listOf(KeepsakeIcons.Touch, KeepsakeIcons.Pause, KeepsakeIcons.Shuffle)
             )
             HelpIllustration.RANGE_SELECTION -> RangeSelectionIllustration()
             HelpIllustration.MOVE_CONFLICT -> MoveConflictIllustration()
@@ -354,7 +335,7 @@ private fun HiddenTagIllustration() {
                             MediaTile(tone = index, modifier = Modifier.alpha(if (isHidden) 1f - 0.82f * fade else 1f))
                             if (isHidden) {
                                 CornerMark(
-                                    Icons.Outlined.VisibilityOff,
+                                    KeepsakeIcons.Hidden,
                                     MaterialTheme.colorScheme.inverseSurface,
                                     MaterialTheme.colorScheme.inverseOnSurface,
                                     Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp),
@@ -367,7 +348,7 @@ private fun HiddenTagIllustration() {
         }
         Spacer(Modifier.width(16.dp))
         TagPill(
-            Icons.Outlined.VisibilityOff,
+            KeepsakeIcons.Hidden,
             container = MaterialTheme.colorScheme.inverseSurface,
             content = MaterialTheme.colorScheme.inverseOnSurface,
         )
@@ -384,7 +365,7 @@ private fun ContentFingerprintIllustration() {
         FlowArrow()
         Spacer(Modifier.width(10.dp))
         IconBadge(
-            Icons.Filled.Fingerprint,
+            KeepsakeIcons.Fingerprint,
             size = 60.dp,
             container = MaterialTheme.colorScheme.primaryContainer,
             content = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -394,8 +375,8 @@ private fun ContentFingerprintIllustration() {
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.alpha(0.35f + 0.65f * glow),
         ) {
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 22.dp)
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 30.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 22.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 30.dp)
         }
     }
 }
@@ -408,13 +389,13 @@ private fun FileMoveIllustration() {
     BoxWithConstraints(Modifier.width(240.dp).height(FrameHeight - 32.dp)) {
         val folderSize = 56.dp
         Icon(
-            Icons.Filled.Folder,
+            KeepsakeIcons.FolderFilled,
             contentDescription = null,
             tint = folderColor,
             modifier = Modifier.size(folderSize).align(Alignment.BottomStart),
         )
         Icon(
-            Icons.Filled.Folder,
+            KeepsakeIcons.FolderFilled,
             contentDescription = null,
             tint = folderColor,
             modifier = Modifier.size(folderSize).align(Alignment.BottomEnd),
@@ -430,7 +411,7 @@ private fun FileMoveIllustration() {
         ) {
             MediaTile(tone = 0)
             Spacer(Modifier.height(4.dp))
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 18.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 18.dp)
         }
     }
 }
@@ -456,7 +437,7 @@ private fun IdenticalCopiesIllustration() {
         Box {
             MediaTile(tone = 2, size = 56.dp)
             CornerMark(
-                Icons.Filled.Fingerprint,
+                KeepsakeIcons.Fingerprint,
                 MaterialTheme.colorScheme.primary,
                 MaterialTheme.colorScheme.onPrimary,
                 Modifier.align(Alignment.BottomEnd).offset(5.dp, 5.dp),
@@ -472,7 +453,7 @@ private fun TagGroupIllustration() {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         TagPill(
-            Icons.Filled.Folder,
+            KeepsakeIcons.TagGroup,
             container = colors.primaryContainer,
             content = colors.onPrimaryContainer,
             barWidth = 32.dp,
@@ -486,11 +467,11 @@ private fun TagGroupIllustration() {
             ys.forEach { y -> drawLine(lineColor, Offset(size.width / 2, y), Offset(size.width, y), stroke, StrokeCap.Round) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 26.dp)
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 34.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 26.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 34.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TagPill(
-                    Icons.Filled.Folder,
+                    KeepsakeIcons.TagGroup,
                     container = colors.primaryContainer,
                     content = colors.onPrimaryContainer,
                     barWidth = 20.dp,
@@ -498,7 +479,7 @@ private fun TagGroupIllustration() {
                 Spacer(Modifier.width(6.dp))
                 FlowArrow(length = 16.dp)
                 Spacer(Modifier.width(4.dp))
-                TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 14.dp)
+                TagPill(KeepsakeIcons.Tag, barWidth = 14.dp)
             }
         }
     }
@@ -510,10 +491,10 @@ private fun TagSearchIllustration() {
     val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 22.dp)
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 18.dp)
-            TagPill(Icons.Filled.Remove, container = colors.errorContainer, content = colors.onErrorContainer, barWidth = 18.dp)
-            IconBadge(Icons.Outlined.FilterList, size = 28.dp, container = colors.surfaceContainerHighest, content = colors.primary)
+            TagPill(KeepsakeIcons.Tag, barWidth = 22.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 18.dp)
+            TagPill(KeepsakeIcons.Remove, container = colors.errorContainer, content = colors.onErrorContainer, barWidth = 18.dp)
+            IconBadge(KeepsakeIcons.MatchAll, size = 28.dp, container = colors.surfaceContainerHighest, content = colors.primary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(4) { MediaTile(tone = it) }
@@ -560,7 +541,7 @@ private fun RangeSelectionIllustration() {
                         MediaTile(tone = index)
                         if (isSelected) {
                             CornerMark(
-                                Icons.Filled.Check,
+                                KeepsakeIcons.Check,
                                 colors.primary,
                                 colors.onPrimary,
                                 Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp),
@@ -587,7 +568,7 @@ private fun MoveConflictIllustration() {
         FlowArrow(length = 24.dp)
         Spacer(Modifier.width(8.dp))
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(84.dp))
+            Icon(KeepsakeIcons.FolderFilled, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(84.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(y = 6.dp)) {
                 MediaTile(tone = 0, size = 30.dp)
                 Spacer(Modifier.height(3.dp))
@@ -596,9 +577,9 @@ private fun MoveConflictIllustration() {
         }
         Spacer(Modifier.width(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TagPill(Icons.Outlined.ContentCopy, container = colors.primaryContainer, content = colors.onPrimaryContainer, barWidth = 26.dp)
-            TagPill(Icons.Outlined.SwapHoriz, container = colors.errorContainer, content = colors.onErrorContainer, barWidth = 20.dp)
-            TagPill(Icons.Outlined.SkipNext, container = colors.surfaceContainerHighest, content = colors.onSurfaceVariant, barWidth = 14.dp)
+            TagPill(KeepsakeIcons.KeepBoth, container = colors.primaryContainer, content = colors.onPrimaryContainer, barWidth = 26.dp)
+            TagPill(KeepsakeIcons.Replace, container = colors.errorContainer, content = colors.onErrorContainer, barWidth = 20.dp)
+            TagPill(KeepsakeIcons.Next, container = colors.surfaceContainerHighest, content = colors.onSurfaceVariant, barWidth = 14.dp)
         }
     }
 }
@@ -609,9 +590,9 @@ private fun TagBackupIllustration() {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 24.dp)
-            TagPill(Icons.Filled.Folder, container = colors.primaryContainer, content = colors.onPrimaryContainer, barWidth = 18.dp)
-            TagPill(Icons.AutoMirrored.Outlined.Label, barWidth = 30.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 24.dp)
+            TagPill(KeepsakeIcons.TagGroup, container = colors.primaryContainer, content = colors.onPrimaryContainer, barWidth = 18.dp)
+            TagPill(KeepsakeIcons.Tag, barWidth = 30.dp)
         }
         Spacer(Modifier.width(12.dp))
         FlowArrow()
@@ -621,7 +602,7 @@ private fun TagBackupIllustration() {
             DocumentSheet(Modifier.offset(x = 8.dp, y = (-6).dp).alpha(0.7f))
             DocumentSheet()
             CornerMark(
-                Icons.Outlined.Lock,
+                KeepsakeIcons.Lock,
                 colors.tertiary,
                 colors.onTertiary,
                 Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(24.dp),
@@ -635,7 +616,7 @@ private fun TagBackupIllustration() {
 private fun AppLockIllustration() {
     val colors = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-        PhoneFrame { IconBadge(Icons.Filled.Fingerprint, size = 40.dp) }
+        PhoneFrame { IconBadge(KeepsakeIcons.Fingerprint, size = 40.dp) }
         // an app-switcher card with nothing visible on it
         Box(
             modifier = Modifier
@@ -644,9 +625,9 @@ private fun AppLockIllustration() {
                 .border(1.5.dp, colors.outlineVariant, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.VisibilityOff, contentDescription = null, tint = colors.onSurfaceVariant)
+            Icon(KeepsakeIcons.Hidden, contentDescription = null, tint = colors.onSurfaceVariant)
         }
-        IconBadge(Icons.Outlined.WifiOff, size = 52.dp, container = colors.tertiaryContainer, content = colors.onTertiaryContainer)
+        IconBadge(KeepsakeIcons.Offline, size = 52.dp, container = colors.tertiaryContainer, content = colors.onTertiaryContainer)
     }
 }
 
@@ -656,7 +637,7 @@ private fun DotFolderIllustration() {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(56.dp))
+            Icon(KeepsakeIcons.FolderFilled, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(56.dp))
             Text(
                 stringResource(R.string.help_illustration_dot_folder),
                 style = MaterialTheme.typography.labelLarge,
@@ -668,9 +649,9 @@ private fun DotFolderIllustration() {
         Spacer(Modifier.width(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(Icons.Outlined.PhotoLibrary, size = 44.dp, container = colors.surfaceContainerHighest, content = colors.onSurfaceVariant)
+                IconBadge(KeepsakeIcons.Library, size = 44.dp, container = colors.surfaceContainerHighest, content = colors.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))
-                CornerMark(Icons.Outlined.VisibilityOff, colors.inverseSurface, colors.inverseOnSurface, Modifier.size(24.dp))
+                CornerMark(KeepsakeIcons.Hidden, colors.inverseSurface, colors.inverseOnSurface, Modifier.size(24.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -685,7 +666,7 @@ private fun DotFolderIllustration() {
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                CornerMark(Icons.Filled.Check, colors.primary, colors.onPrimary, Modifier.size(24.dp))
+                CornerMark(KeepsakeIcons.Check, colors.primary, colors.onPrimary, Modifier.size(24.dp))
             }
         }
     }

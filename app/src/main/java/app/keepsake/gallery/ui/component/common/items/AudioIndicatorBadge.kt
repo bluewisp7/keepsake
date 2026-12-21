@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 
 /**
  * Project: Keepsake
@@ -41,7 +40,7 @@ fun BoxScope.AudioIndicatorBadge() {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Filled.MusicNote,
+            imageVector = KeepsakeIcons.Audio,
             contentDescription = stringResource(R.string.audio_indicator),
             tint = Color.White,
             modifier = Modifier.size(14.dp)

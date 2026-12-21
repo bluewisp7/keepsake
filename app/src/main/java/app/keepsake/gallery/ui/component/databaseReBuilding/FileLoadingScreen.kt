@@ -20,11 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,6 +48,7 @@ import app.keepsake.gallery.data.repository.ScanFolderStatus
 import app.keepsake.gallery.ui.component.common.AppBarWithoutActions
 import app.keepsake.gallery.ui.component.common.GroupedShape
 import app.keepsake.gallery.ui.component.common.ScanProgress
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -193,7 +189,7 @@ private fun Header() {
                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
         ) {
             Icon(
-                imageVector = Icons.Filled.Build,
+                imageVector = KeepsakeIcons.Rebuild,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(30.dp)
@@ -226,7 +222,7 @@ private fun TagsKeptTip() {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Sell,
+                imageVector = KeepsakeIcons.Tags,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryContainer
             )
@@ -266,7 +262,7 @@ private fun FolderCard(pathStatus: String?, problem: ScanFolderStatus?) {
                     .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Folder,
+                    imageVector = KeepsakeIcons.Folder,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -309,7 +305,7 @@ private fun StatusLine(text: String, isError: Boolean) {
     ) {
         if (!isError) {
             Icon(
-                imageVector = Icons.Filled.CheckCircle,
+                imageVector = KeepsakeIcons.Done,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)

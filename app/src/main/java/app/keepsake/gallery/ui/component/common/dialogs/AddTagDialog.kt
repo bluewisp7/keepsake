@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -35,6 +33,7 @@ import app.keepsake.gallery.ui.component.common.OkAndCancelButtons
 import app.keepsake.gallery.ui.component.common.SuggestedTagChips
 import app.keepsake.gallery.ui.component.common.dropdown_menus.CompactDropdownMenuItem
 import app.keepsake.gallery.ui.component.common.items.ClickableChip
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.viewmodel.TagsViewModel
 import app.keepsake.gallery.utils.AppConstants
 import kotlinx.coroutines.CancellationException
@@ -135,7 +134,7 @@ fun AddTagDialog(
                                     isSuggestionsExpanded = false
                                 }) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = KeepsakeIcons.Close,
                                         contentDescription = stringResource(R.string.clear_search)
                                     )
                                 }

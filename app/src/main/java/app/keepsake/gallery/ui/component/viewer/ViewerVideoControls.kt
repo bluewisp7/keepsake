@@ -24,11 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -55,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -118,7 +114,7 @@ fun BoxScope.ViewerPlayPauseButton(player: ViewerPlayer, visible: Boolean) {
                 .background(Color.Black.copy(alpha = 0.45f))
         ) {
             Icon(
-                imageVector = if (player.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                imageVector = if (player.playWhenReady) KeepsakeIcons.Pause else KeepsakeIcons.Play,
                 contentDescription = stringResource(if (player.playWhenReady) R.string.viewer_pause else R.string.viewer_play),
                 tint = Color.White,
                 modifier = Modifier.size(38.dp)
@@ -276,7 +272,7 @@ fun BoxScope.ViewerSeekIndicator(state: SeekIndicatorState) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        imageVector = if (side == TapZone.Start) Icons.Filled.FastRewind else Icons.Filled.FastForward,
+                        imageVector = if (side == TapZone.Start) KeepsakeIcons.Rewind else KeepsakeIcons.FastForward,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(32.dp)
@@ -317,7 +313,7 @@ fun BoxScope.ViewerSpeedHeldBadge(visible: Boolean, modifier: Modifier = Modifie
                 fontWeight = FontWeight.SemiBold
             )
             Icon(
-                imageVector = Icons.Filled.FastForward,
+                imageVector = KeepsakeIcons.FastForward,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(18.dp)

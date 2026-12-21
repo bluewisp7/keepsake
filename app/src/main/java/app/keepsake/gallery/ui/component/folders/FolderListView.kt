@@ -22,11 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,6 +49,7 @@ import app.keepsake.gallery.ui.component.common.MediaKind
 import app.keepsake.gallery.ui.component.common.MediaSection
 import app.keepsake.gallery.ui.component.common.items.FileGridItemCoil
 import app.keepsake.gallery.ui.component.common.items.FolderFileLineCoil
+import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -238,14 +234,14 @@ private fun FolderRow(
             .padding(start = indent, end = TREE_EDGE_PADDING, top = 6.dp, bottom = 6.dp)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            imageVector = KeepsakeIcons.ChevronRight,
             contentDescription = stringResource(if (isExpanded) R.string.collapse else R.string.expand),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp).rotate(chevronRotation)
         )
         Spacer(Modifier.width(4.dp))
         Icon(
-            imageVector = if (isExpanded) Icons.Filled.FolderOpen else Icons.Filled.Folder,
+            imageVector = if (isExpanded) KeepsakeIcons.FolderOpen else KeepsakeIcons.Folder,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(28.dp)
@@ -299,7 +295,7 @@ private fun SectionHeaderRow(
             .heightIn(min = 40.dp)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            imageVector = KeepsakeIcons.ChevronRight,
             contentDescription = stringResource(
                 when (header.section.kind) {
                     MediaKind.Photo -> if (header.isExpanded) R.string.collapse_photos else R.string.expand_photos
@@ -357,7 +353,7 @@ private fun RowSelectionCircle(isSelected: Boolean, onCheckedChange: (Boolean) -
     ) {
         if (isSelected) {
             Icon(
-                imageVector = Icons.Filled.Check,
+                imageVector = KeepsakeIcons.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(16.dp)

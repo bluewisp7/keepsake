@@ -5,7 +5,13 @@ A private gallery for Android. Keepsake shows the photos and videos in one folde
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="32%" alt="Library grid">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="32%" alt="Viewer">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="32%" alt="Folders">
+</p>
+
+<p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="32%" alt="Search by tags">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="32%" alt="Slideshow">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" width="32%" alt="Manage tags">
 </p>
 
 More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScreenshots/) (demo photos: public-domain cat pictures from Wikimedia Commons).

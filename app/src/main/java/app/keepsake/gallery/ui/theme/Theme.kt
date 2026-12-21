@@ -7,7 +7,8 @@ package app.keepsake.gallery.ui.theme
  * This code is licensed under MIT License. You may not use this file except
  * in compliance with the License.
  */
-import android.app.Activity
+import android.graphics.drawable.ColorDrawable
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -15,12 +16,11 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowCompat
 
 @Composable
 fun AppTheme(
@@ -36,18 +36,18 @@ fun AppTheme(
         dynamicLightColorScheme(context).withLightNeutrals()
     }
 
+    // before the content, so a screen that wants its own bars (the viewer) sets them after this
+    SystemBarsBackgroundEffect(
+        color = colorScheme.background,
+        useDarkIcons = !darkTheme
+    )
+
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
         shapes = AppShapes,
         typography = AppTypography,
         content = content
-    )
-
-    // The status bar matches the background: dark icons on light, light icons on dark
-    SetStatusBarColor(
-        color = colorScheme.background,
-        darkIcons = !darkTheme
     )
 }
 
@@ -83,14 +83,26 @@ private fun ColorScheme.withDarkNeutrals(): ColorScheme = copy(
     outlineVariant = Color(0xFF38383A),
 )
 
+/**
+ * Paints the area behind the status and navigation bars in the theme's background, with icons that
+ * read on it. From API 35 the window bar colours are ignored (edge-to-edge is enforced) and the
+ * window background shows there instead, so both are set. Keyed instead of re-applied on every
+ * recomposition: it must not undo the black bars of an open viewer.
+ */
+@Suppress("DEPRECATION")
 @Composable
-fun SetStatusBarColor(color: Color, darkIcons: Boolean) {
-    val view = LocalView.current
-    val activity = view.context as Activity
-
-    SideEffect {
+private fun SystemBarsBackgroundEffect(color: Color, useDarkIcons: Boolean) {
+    val activity = LocalActivity.current ?: return
+    DisposableEffect(activity, color, useDarkIcons) {
         val window = activity.window
+        window.setBackgroundDrawable(ColorDrawable(color.toArgb()))
         window.statusBarColor = color.toArgb()
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = darkIcons
+        window.navigationBarColor = color.toArgb()
+        // with button navigation the system would otherwise lay a scrim over the background
+        window.isNavigationBarContrastEnforced = false
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = useDarkIcons
+        insetsController.isAppearanceLightNavigationBars = useDarkIcons
+        onDispose { }
     }
 }

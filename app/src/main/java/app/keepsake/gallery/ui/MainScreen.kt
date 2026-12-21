@@ -1,7 +1,6 @@
 package app.keepsake.gallery.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -33,8 +32,6 @@ import app.keepsake.gallery.ui.navigation.BottomNavigationBar
 import app.keepsake.gallery.ui.navigation.NavGraph
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.ui.theme.AppTheme
-import app.keepsake.gallery.utils.AppConstants.THEME_DARK
-import app.keepsake.gallery.utils.AppConstants.THEME_SYSTEM_DEFAULT
 
 /**
  * Project: Keepsake
@@ -45,14 +42,10 @@ import app.keepsake.gallery.utils.AppConstants.THEME_SYSTEM_DEFAULT
  */
 
 @Composable
-fun MainScreen() {
+fun MainScreen(isDarkTheme: Boolean) {
     val settingsViewModel: SettingsViewModel = hiltViewModel()
-    val themePreference by settingsViewModel.themePreference.collectAsState(initial = THEME_DARK)
 
     var showBottomNavigation by remember { mutableStateOf(true) }
-
-    val isDarkTheme =
-        themePreference == THEME_DARK || (themePreference == THEME_SYSTEM_DEFAULT && isSystemInDarkTheme())
 
     val whatsNewViewModel: WhatsNewViewModel = hiltViewModel()
     LaunchedEffect(Unit) { whatsNewViewModel.checkOnStart() }

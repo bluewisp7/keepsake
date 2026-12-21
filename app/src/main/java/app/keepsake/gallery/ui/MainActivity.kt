@@ -47,13 +47,12 @@ class MainActivity : AppCompatActivity() {
             settingsViewModel.themePreference.collect { themePreference ->
                 applyTheme(themePreference)
                 setContent {
-                    AppTheme(
-                        darkTheme = themePreference == "dark" ||
-                                (themePreference == "system_default" && isSystemInDarkTheme())
-                    ) {
+                    val isDarkTheme = themePreference == "dark" ||
+                            (themePreference == "system_default" && isSystemInDarkTheme())
+                    AppTheme(darkTheme = isDarkTheme) {
                         // Wrap MainScreen in AuthGuardScreen for biometric authentication
                         AuthGuardScreen {
-                            MainScreen()
+                            MainScreen(isDarkTheme = isDarkTheme)
                         }
                     }
                 }

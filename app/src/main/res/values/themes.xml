@@ -5,7 +5,9 @@
         <item name="android:windowBackground">@color/md_theme_dark_background</item>
         <item name="android:statusBarColor" tools:targetApi="l">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
-    <color name="md_theme_dark_background">#1C110B</color>
+    <color name="md_theme_dark_background">#000000</color>
 </resources>

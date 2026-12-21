@@ -65,6 +65,7 @@
     </plurals>
     <string name="select_directory">Select directory</string>
     <string name="add_tag">Add tag</string>
+    <string name="finish">Finish</string>
     <string name="remove_tag">Remove tag</string>
     <string name="search_title">Search</string>
     <string name="search_by_tags">Search by tags</string>

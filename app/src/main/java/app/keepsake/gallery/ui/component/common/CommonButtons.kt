@@ -38,7 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 fun OkButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    text: String = stringResource(id = R.string.ok)
+    text: String = stringResource(id = R.string.ok),
+    enabled: Boolean = true
 ) {
     Button(
         onClick = onClick,
@@ -46,6 +47,7 @@ fun OkButton(
             containerColor = MaterialTheme.colorScheme.primary, // OK Button uses primary color
             contentColor = MaterialTheme.colorScheme.onPrimary
         ),
+        enabled = enabled,
         modifier = modifier
     ) {
         Text(text = text)
@@ -73,7 +75,9 @@ fun CancelButton(
 @Composable
 fun OkAndCancelButtons(
     onCancelClick: () -> Unit,
-    onConfirmClick: () -> Unit
+    onConfirmClick: () -> Unit,
+    confirmText: String = stringResource(R.string.ok),
+    confirmEnabled: Boolean = true
 ) {
     Row(
         modifier = Modifier
@@ -82,7 +86,7 @@ fun OkAndCancelButtons(
         horizontalArrangement = Arrangement.SpaceBetween // Space between to separate the buttons
     ) {
         CancelButton(onClick = onCancelClick)
-        OkButton(onClick = onConfirmClick)
+        OkButton(onClick = onConfirmClick, text = confirmText, enabled = confirmEnabled)
     }
 }
 

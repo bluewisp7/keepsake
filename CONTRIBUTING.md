@@ -4,7 +4,7 @@ Thanks for looking. Keepsake is a one-person hobby project, so I read everything
 
 ## Bugs and ideas
 
-Open an issue on GitHub (the GitLab copy is only a mirror for downloads). A good bug report has the app version (Settings), your Android version and phone, and the steps to reproduce.
+Open an issue on GitHub (the GitLab copy is only a mirror for downloads), or email [bluewisp7@proton.me](mailto:bluewisp7@proton.me) if you have no account. Questions and general notes are welcome there too. A good bug report has the app version (Settings), your Android version and phone, and the steps to reproduce.
 
 - **Do not attach photos, screenshots of your library, tag names or log lines that show file names.** Describe what you saw instead, or use a screenshot of a test folder.
 - Security problems go through [SECURITY.md](SECURITY.md), not a public issue.

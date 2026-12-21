@@ -42,6 +42,10 @@ How to check a download, what the first launch asks for and the full permission 
 
 **Your files are not encrypted**: the lock protects the app, not the folder. What stays on the device and what Keepsake does not protect: [docs/PRIVACY.md](docs/PRIVACY.md).
 
+## Feedback
+
+Questions, bug reports, feature requests or just a note about how you use Keepsake: all welcome. Open an [issue](https://github.com/bluewisp7/keepsake/issues), or write to [bluewisp7@proton.me](mailto:bluewisp7@proton.me) if you would rather not use GitHub. Please leave private photos and file names out of both.
+
 ## More
 
 - [Changelog](CHANGELOG.md)

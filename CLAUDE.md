@@ -132,7 +132,7 @@ If a `JOURNAL.md` exists in the repo root, it is the maintainer's private, untra
 - Jetpack Compose only — no XML layouts
 - JetBrains IDE only (Android Studio / IntelliJ)
 - No external network calls — all operations are local
-- No personal identifiers (names, emails, usernames, account handles, employer, home-folder or other local paths, device names, SD-card volume ids) in code, tests, comments, docs, commit messages or screenshots. Storage paths come from the user's scan folder, never from constants
+- No personal identifiers (names, emails, usernames, account handles, employer, home-folder or other local paths, device names, SD-card volume ids) in code, tests, comments, docs, commit messages or screenshots. Storage paths come from the user's scan folder, never from constants. The one exception is the public project contact address, bluewisp7@proton.me, in README, CONTRIBUTING, SECURITY and the release notes
 - Biometric and AuthRepository are security-critical — treat any change as high risk
 - DirectoriesGridViewModel, DirectoriesTreeViewModel, FileListViewModel, and TagsSearchScreenViewModel each extend BaseFileSelectionViewModel for shared selection/tag/rename/delete/move logic — extend or modify the base, don't duplicate it in a screen ViewModel
 

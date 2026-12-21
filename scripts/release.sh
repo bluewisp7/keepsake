@@ -108,6 +108,7 @@ NOTES_REF=HEAD
   printf '\n'
   scripts/release-notes.sh "$NOTES_REF" "$TAG"
   printf '\nAndroid 14 or newer. Needs the all-files permission to read your folder.\n'
+  printf '\nQuestions, bugs or ideas: open an issue at https://github.com/%s/issues or email bluewisp7@proton.me.\n' "$GITHUB_REPO"
   printf '\n**keepsake-%s.apk** SHA-256:\n```\n%s\n```\n' "$VERSION" "$SHA"
   printf '\nSigning certificate SHA-256 (the same for every release):\n```\n%s\n```\n' "$FP_COLONS"
 } > "$NOTES"

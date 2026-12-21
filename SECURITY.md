@@ -4,7 +4,7 @@ Keepsake has no network access and no accounts, so the realistic problems are on
 
 ## Reporting a problem
 
-Please use GitHub's private vulnerability reporting (the "Report a vulnerability" button under the repository's Security tab) instead of a public issue. Include the Android version, the app version and the steps to reproduce.
+Please use GitHub's private vulnerability reporting (the "Report a vulnerability" button under the repository's Security tab) instead of a public issue. If you cannot use it, email [bluewisp7@proton.me](mailto:bluewisp7@proton.me). Include the Android version, the app version and the steps to reproduce.
 
 This is a one-person hobby project. I will read reports and fix real problems, but I cannot promise a timeline.
 

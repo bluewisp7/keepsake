@@ -16,6 +16,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.help.HelpBlock.Heading
 import app.keepsake.gallery.ui.component.help.HelpBlock.Illustration
 import app.keepsake.gallery.ui.component.help.HelpBlock.Paragraph
+import app.keepsake.gallery.ui.component.help.HelpBlock.Release
 import app.keepsake.gallery.ui.component.help.HelpBlock.Steps
 import app.keepsake.gallery.ui.component.help.HelpBlock.Tip
 
@@ -225,9 +226,9 @@ object HelpTopics {
             ),
         ),
         // ── about ──
-        // the changelog: newest version first, one heading and the version's what's new text each
+        // the changelog: newest version first, one card per version with its what's new text
         // (the same whats_new_<versionCode> string the update dialog shows). A version bump with
-        // user-facing news adds its pair at the top.
+        // user-facing news adds its Release at the top.
         HelpTopic(
             id = "changelog",
             titleRes = R.string.help_changelog_title,
@@ -235,12 +236,9 @@ object HelpTopics {
             icon = Icons.Outlined.History,
             category = HelpCategory.ABOUT,
             blocks = listOf(
-                Heading(R.string.help_changelog_401),
-                Paragraph(R.string.whats_new_401),
-                Heading(R.string.help_changelog_400),
-                Paragraph(R.string.whats_new_400),
-                Heading(R.string.help_changelog_300),
-                Paragraph(R.string.whats_new_300),
+                Release("0.4.1", R.string.help_changelog_401, R.string.whats_new_401),
+                Release("0.4.0", R.string.help_changelog_400, R.string.whats_new_400),
+                Release("0.3.0", R.string.help_changelog_300, R.string.whats_new_300),
             ),
         ),
     )

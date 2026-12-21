@@ -32,9 +32,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.keepsake.gallery.BuildConfig
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.EmptyState
+import app.keepsake.gallery.ui.component.whatsNew.ReleaseNotesView
 import app.keepsake.gallery.utils.AppConstants
 
 /**
@@ -169,6 +171,44 @@ private fun HelpBlockView(block: HelpBlock) {
         }
         is HelpBlock.Steps -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             block.stepRes.forEachIndexed { index, stepRes -> StepRow(index + 1, stringResource(stepRes)) }
+        }
+        is HelpBlock.Release -> ReleaseCard(block)
+    }
+}
+
+/** A version of the changelog: number and date on top, its changes grouped below. */
+@Composable
+private fun ReleaseCard(release: HelpBlock.Release) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                    Text(text = release.versionName, style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        text = stringResource(release.dateRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (release.versionName == BuildConfig.VERSION_NAME) {
+                    Text(
+                        text = stringResource(R.string.release_installed),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            ReleaseNotesView(stringResource(release.notesRes))
         }
     }
 }

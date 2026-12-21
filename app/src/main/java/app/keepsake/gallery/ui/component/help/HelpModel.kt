@@ -54,6 +54,13 @@ sealed interface HelpBlock {
 
     /** Numbered steps, one string each. */
     data class Steps(val stepRes: List<Int>) : HelpBlock
+
+    /** One version of the changelog as a card; [notesRes] is its `whats_new_<versionCode>` string. */
+    data class Release(
+        val versionName: String,
+        @StringRes val dateRes: Int,
+        @StringRes val notesRes: Int,
+    ) : HelpBlock
 }
 
 /** Every string resource a block shows, in reading order; used by search and by the tests. */
@@ -64,6 +71,7 @@ val HelpBlock.textResources: List<Int>
         is HelpBlock.Tip -> listOfNotNull(titleRes, textRes)
         is HelpBlock.Illustration -> listOf(captionRes)
         is HelpBlock.Steps -> stepRes
+        is HelpBlock.Release -> listOf(dateRes, notesRes)
     }
 
 /** Every string resource of a topic: title, summary and all its blocks. */

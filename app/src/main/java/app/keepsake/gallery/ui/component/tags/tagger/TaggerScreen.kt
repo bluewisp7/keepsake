@@ -46,6 +46,7 @@ import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
+import app.keepsake.gallery.ui.component.common.dialogs.DeleteConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.FilterDialog
 import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 import app.keepsake.gallery.ui.component.common.items.AddTagChip
@@ -456,9 +457,8 @@ fun TaggerScreen(
     }
 
     if (showBulkDeleteConfirmation) {
-        ConfirmationDialog(
-            title = stringResource(R.string.delete),
-            message = stringResource(R.string.are_you_sure_delete),
+        DeleteConfirmationDialog(
+            fileCount = selectedFiles.size,
             onConfirm = {
                 taggerViewModel.deleteSelectedFiles()
                 showBulkDeleteConfirmation = false
@@ -472,6 +472,7 @@ fun TaggerScreen(
         ConfirmationDialog(
             title = stringResource(R.string.delete_file_title),
             message = stringResource(R.string.delete_file_confirm),
+            confirmLabel = stringResource(R.string.delete),
             onConfirm = {
                 taggerViewModel.deleteCurrentFile()
                 showDeleteConfirmation = false

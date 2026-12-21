@@ -36,7 +36,7 @@ import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
-import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
+import app.keepsake.gallery.ui.component.common.dialogs.DeleteConfirmationDialog
 import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
 import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import app.keepsake.gallery.ui.component.common.dialogs.LoadingDialog
@@ -266,9 +266,9 @@ fun DirectoriesGridScreen(
 
     // Confirmation dialog for deletion
     if (showDeleteConfirmation) {
-        ConfirmationDialog(
-            title = stringResource(R.string.delete),
-            message = stringResource(R.string.are_you_sure_delete),
+        DeleteConfirmationDialog(
+            fileCount = selectedFiles.size,
+            folderCount = selectedDirectories.size,
             onConfirm = {
                 directoriesGridViewModel.deleteSelection()
                 showDeleteConfirmation = false

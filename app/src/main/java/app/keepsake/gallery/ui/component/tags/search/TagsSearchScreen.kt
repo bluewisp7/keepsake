@@ -400,6 +400,7 @@ fun TagsSearchScreen(
         },
 
         showDeleteConfirmation = showDeleteConfirmation,
+        selectedFileCount = selectedFiles.size,
         onDeleteDialogDismiss = { showDeleteConfirmation = false },
         onDeleteConfirm = { tagsSearchScreenViewModel.deleteSelectedFiles() }
     )

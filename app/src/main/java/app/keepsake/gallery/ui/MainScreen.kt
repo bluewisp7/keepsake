@@ -1,7 +1,6 @@
 package app.keepsake.gallery.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -22,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
+import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.firstRun.FirstRunScreen
 import app.keepsake.gallery.ui.component.firstRun.FirstRunViewModel
 import app.keepsake.gallery.ui.component.settings.SettingsViewModel
@@ -33,8 +33,6 @@ import app.keepsake.gallery.ui.navigation.BottomNavigationBar
 import app.keepsake.gallery.ui.navigation.NavGraph
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.ui.theme.AppTheme
-import app.keepsake.gallery.utils.AppConstants.THEME_DARK
-import app.keepsake.gallery.utils.AppConstants.THEME_SYSTEM_DEFAULT
 
 /**
  * Project: Keepsake
@@ -45,14 +43,10 @@ import app.keepsake.gallery.utils.AppConstants.THEME_SYSTEM_DEFAULT
  */
 
 @Composable
-fun MainScreen() {
+fun MainScreen(isDarkTheme: Boolean) {
     val settingsViewModel: SettingsViewModel = hiltViewModel()
-    val themePreference by settingsViewModel.themePreference.collectAsState(initial = THEME_DARK)
 
     var showBottomNavigation by remember { mutableStateOf(true) }
-
-    val isDarkTheme =
-        themePreference == THEME_DARK || (themePreference == THEME_SYSTEM_DEFAULT && isSystemInDarkTheme())
 
     val whatsNewViewModel: WhatsNewViewModel = hiltViewModel()
     LaunchedEffect(Unit) { whatsNewViewModel.checkOnStart() }
@@ -82,10 +76,10 @@ fun MainScreen() {
         }
         val navController = rememberNavController()
         val bottomNavItems = listOf(
-            BottomNavItem(Screen.FileList.route, Icons.Filled.Home),
-            BottomNavItem(Screen.Tags.baseRoute, Icons.AutoMirrored.Filled.Label),
-            BottomNavItem(Screen.Menu.route, Icons.Filled.Menu),
-            BottomNavItem(Screen.Settings.route, Icons.Filled.Settings)
+            BottomNavItem(Screen.FileList.route, R.string.newest, Icons.Filled.Home),
+            BottomNavItem(Screen.Tags.baseRoute, R.string.search_title, Icons.AutoMirrored.Filled.Label),
+            BottomNavItem(Screen.Menu.route, R.string.menu, Icons.Filled.Menu),
+            BottomNavItem(Screen.Settings.route, R.string.settings, Icons.Filled.Settings)
         )
 
         // the viewer overlay sits above the Scaffold (bottom nav included) so the screen behind it

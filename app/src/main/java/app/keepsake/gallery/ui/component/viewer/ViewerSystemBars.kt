@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.viewer
 
+import android.graphics.drawable.ColorDrawable
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -24,9 +25,9 @@ import androidx.core.view.WindowInsetsControllerCompat
  */
 
 /**
- * Black status/navigation bars with light icons while the viewer is shown, restoring the app's
- * own bar styling on exit. From API 35 the window bar colours are ignored (edge-to-edge is
- * enforced), and the viewer's black background drawn behind the bars covers that case.
+ * Black status/navigation bars with light icons while the viewer is shown, restoring
+ * the app's own bar styling on exit. From API 35 the window bar colours are ignored (edge-to-edge is
+ * enforced) and the window background shows behind the bars, so that turns black too.
  */
 @Suppress("DEPRECATION")
 @Composable
@@ -35,17 +36,20 @@ fun ViewerDarkSystemBarsEffect() {
     DisposableEffect(activity) {
         val window = activity.window
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        val previousBackground = window.decorView.background
         val previousStatusBarColor = window.statusBarColor
         val previousNavigationBarColor = window.navigationBarColor
         val previousLightStatusBars = insetsController.isAppearanceLightStatusBars
         val previousLightNavigationBars = insetsController.isAppearanceLightNavigationBars
 
+        window.setBackgroundDrawable(ColorDrawable(Color.Black.toArgb()))
         window.statusBarColor = Color.Black.toArgb()
         window.navigationBarColor = Color.Black.toArgb()
         insetsController.isAppearanceLightStatusBars = false
         insetsController.isAppearanceLightNavigationBars = false
 
         onDispose {
+            window.setBackgroundDrawable(previousBackground)
             window.statusBarColor = previousStatusBarColor
             window.navigationBarColor = previousNavigationBarColor
             insetsController.isAppearanceLightStatusBars = previousLightStatusBars

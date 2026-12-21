@@ -43,7 +43,28 @@
     <string name="play_selected">Play selected</string>
     <string name="slideshow_all">Slideshow all</string>
     <string name="deselect_all">Deselect all</string>
-    <string name="are_you_sure_delete">Are you sure?</string>
+    <plurals name="delete_files_title">
+        <item quantity="one">Delete %d file?</item>
+        <item quantity="other">Delete %d files?</item>
+    </plurals>
+    <plurals name="delete_files_message">
+        <item quantity="one">The selected file will be deleted from the device. This cannot be undone.</item>
+        <item quantity="other">The selected files will be deleted from the device. This cannot be undone.</item>
+    </plurals>
+    <plurals name="delete_folders_title">
+        <item quantity="one">Delete %d folder?</item>
+        <item quantity="other">Delete %d folders?</item>
+    </plurals>
+    <plurals name="delete_folders_message">
+        <item quantity="one">The selected folder and everything in it will be deleted from the device. This cannot be undone.</item>
+        <item quantity="other">The selected folders and everything in them will be deleted from the device. This cannot be undone.</item>
+    </plurals>
+    <!-- 1: "2 folders", 2: "3 files" -->
+    <string name="delete_folders_and_files_title">Delete %1$s and %2$s?</string>
+    <plurals name="delete_folders_and_files_message">
+        <item quantity="one">The whole selection will be deleted from the device, with everything in the folder. This cannot be undone.</item>
+        <item quantity="other">The whole selection will be deleted from the device, with everything in the folders. This cannot be undone.</item>
+    </plurals>
     <string name="select_directory">Select directory</string>
     <string name="add_tag">Add tag</string>
     <string name="remove_tag">Remove tag</string>
@@ -96,7 +117,7 @@
     <string name="viewer_speed_value">%sx</string>
     <string name="viewer_speed_option">Speed %sx</string>
     <string name="viewer_delete_title">Delete file?</string>
-    <string name="viewer_delete_message">\"%1$s\" will be deleted from the device.</string>
+    <string name="viewer_delete_message">\"%1$s\" will be deleted from the device. This cannot be undone.</string>
     <string name="open_with_external_app">Open with external app</string>
     <string name="share">Share</string>
     <string name="old_name">Old name: %1$s</string>

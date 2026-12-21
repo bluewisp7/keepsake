@@ -73,7 +73,7 @@ fun FolderGridHeader(
     ) {
         Icon(
             imageVector = if (isExpanded) Icons.Default.ArrowDropDown else Icons.Default.KeyboardArrowUp,
-            contentDescription = if (isExpanded) "Collapse" else "Expand",
+            contentDescription = stringResource(if (isExpanded) R.string.collapse else R.string.expand),
             tint = if (isExpanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
         )
 

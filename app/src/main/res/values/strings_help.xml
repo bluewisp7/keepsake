@@ -141,7 +141,7 @@
     <string name="help_backup_holds_heading">What a backup holds</string>
     <string name="help_backup_holds">Your tags, their groups and which files carry them. Not the photos and videos themselves: back those up separately.</string>
     <string name="help_backup_steps_heading">Make a backup</string>
-    <string name="help_backup_step_1">In Settings, choose the Backup folder.</string>
+    <string name="help_backup_step_1">In Settings, under Tag backup, choose the Backup folder.</string>
     <string name="help_backup_step_2">Tap Back up tags. Each backup is a new file named with the date and time; older backups are never overwritten.</string>
     <string name="help_backup_step_3">Restore tags lists the backups in that folder, newest first. Restoring replaces all current tags with the ones in the backup.</string>
     <string name="help_backup_pin_heading">An optional PIN</string>

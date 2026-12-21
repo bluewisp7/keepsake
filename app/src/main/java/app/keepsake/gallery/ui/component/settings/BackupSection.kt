@@ -21,8 +21,8 @@ import app.keepsake.gallery.ui.component.common.GroupedSection
  * Project: Keepsake
  * File: BackupSection
  *
- * Library data-management settings: backup directory, database rebuild, scan folder
- * path, and the backup/restore triggers.
+ * Two Settings sections: the library (scan folder and rebuild) and tag backup (folder, back up,
+ * restore).
  * Extracted from SettingsScreen (IMPROVEMENTS.md #6 — oversized screen files).
  *
  * License:
@@ -30,27 +30,22 @@ import app.keepsake.gallery.ui.component.common.GroupedSection
  * in compliance with the License.
  */
 @Composable
-fun BackupSection(
-    backupDirectory: String?,
-    onSelectBackupDirectory: () -> Unit,
-    isRebuilding: Boolean,
-    onRebuildDatabase: () -> Unit,
+fun LibrarySection(
     scanFolderPath: String?,
     onSelectScanFolder: () -> Unit,
-    onInitiateBackup: () -> Unit,
-    onInitiateRestore: () -> Unit,
+    isRebuilding: Boolean,
+    onRebuildDatabase: () -> Unit,
 ) {
     val context = LocalContext.current
 
-    GroupedSection(
-        header = stringResource(R.string.settings_section_library),
-    ) {
-        // Select backup directory
+    GroupedSection(header = stringResource(R.string.settings_section_library)) {
+        // Select scan folder path
         GroupedRow(
-            title = stringResource(R.string.backup_folder),
-            supportingText = backupDirectory?.let { formatBackupDirectoryUri(context, it) } ?: stringResource(R.string.not_set),
+            title = stringResource(R.string.scan_folder),
+            supportingText = scanFolderPath?.let { formatBackupDirectoryUri(context, it) }
+                ?: stringResource(R.string.not_set),
             icon = Icons.Default.Folder,
-            onClick = onSelectBackupDirectory,
+            onClick = onSelectScanFolder,
             trailing = { GroupedChevron() },
         )
         GroupedDivider()
@@ -64,15 +59,26 @@ fun BackupSection(
             onClick = onRebuildDatabase,
             trailing = { GroupedChevron() },
         )
-        GroupedDivider()
+    }
+}
 
-        // Select scan folder path
+/** Everything about tag backups: where they go, making one, and restoring one. */
+@Composable
+fun TagBackupSection(
+    backupDirectory: String?,
+    onSelectBackupDirectory: () -> Unit,
+    onInitiateBackup: () -> Unit,
+    onInitiateRestore: () -> Unit,
+) {
+    val context = LocalContext.current
+
+    GroupedSection(header = stringResource(R.string.settings_section_tag_backup)) {
+        // Select backup directory
         GroupedRow(
-            title = stringResource(R.string.scan_folder),
-            supportingText = scanFolderPath?.let { formatBackupDirectoryUri(context, it) }
-                ?: stringResource(R.string.not_set),
+            title = stringResource(R.string.backup_folder),
+            supportingText = backupDirectory?.let { formatBackupDirectoryUri(context, it) } ?: stringResource(R.string.not_set),
             icon = Icons.Default.Folder,
-            onClick = onSelectScanFolder,
+            onClick = onSelectBackupDirectory,
             trailing = { GroupedChevron() },
         )
         GroupedDivider()

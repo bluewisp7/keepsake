@@ -157,6 +157,18 @@ abstract class BaseFileSelectionViewModel(
         _errorMessage.value = message
     }
 
+    /** Shows a message that is not an error in the same snackbar; it can carry names, so it is not logged. */
+    protected open fun showNotice(message: String) { _errorMessage.value = message }
+
+    /** Tells the user that deleted files are still in the library through another identical copy. */
+    protected fun reportRemainingCopies(copies: List<FileEntity>) {
+        if (copies.isEmpty()) return
+        showNotice(
+            if (copies.size == 1) appStrings.get(R.string.copy_remains, File(copies.single().parentUri).name)
+            else appStrings.getQuantity(R.plurals.copies_remain, copies.size, copies.size)
+        )
+    }
+
     // ====== Selection operations ======
 
     fun toggleFileSelection(file: FileEntity, isSelected: Boolean) {
@@ -330,9 +342,10 @@ abstract class BaseFileSelectionViewModel(
     open fun deleteSelectedFiles() {
         launchDataLoad(
             execution = { fileRepository.deleteFiles(selectedFiles.value) },
-            onSuccess = {
+            onSuccess = { remainingCopies ->
                 clearSelection()
                 onAfterFileOperation()
+                reportRemainingCopies(remainingCopies)
             },
             onFailure = { e ->
                 emitError(e.message ?: appStrings.get(R.string.error_delete))
@@ -363,15 +376,21 @@ abstract class BaseFileSelectionViewModel(
     fun deleteSelection() {
         val (files, directories) = topLevelSelection()
         if (directories.isEmpty()) return deleteSelectedFiles()
+        // by fileId: a later folder can delete the copy an earlier step left a row at, and leave another
+        val remainingCopies = mutableMapOf<String, FileEntity>()
+        fun remember(copies: List<FileEntity>) = copies.forEach { remainingCopies[it.fileId] = it }
         launchDataLoad(
             execution = {
                 val filesFailure = if (files.isEmpty()) null
-                else failureMessageOf(R.string.error_delete) { fileRepository.deleteFiles(files) }
-                runForEachDirectory(directories, filesFailure) { directoryRepository.deleteDirectory(it) }
+                else failureMessageOf(R.string.error_delete) { remember(fileRepository.deleteFiles(files)) }
+                runForEachDirectory(directories, filesFailure) { remember(directoryRepository.deleteDirectory(it)) }
             },
             onSuccess = { result ->
                 result.succeeded.forEach { forgetExpandedDirectories(it.uri) }
                 finishDirectoryOperation(result)
+                if (result.failureMessages.isEmpty()) {
+                    reportRemainingCopies(remainingCopies.values.filterNot { isInsideAny(it.uri, directories) })
+                }
             },
             onFailure = { e -> emitError(e.message ?: appStrings.get(R.string.error_delete_folders)) }
         )
@@ -405,11 +424,12 @@ abstract class BaseFileSelectionViewModel(
      */
     private fun topLevelSelection(): Pair<List<FileEntity>, List<DirectoryEntity>> {
         val directories = _selectedDirectories.value
-        val folderPrefixes = directories.map { it.uri + File.separator }
-        fun isInsideSelectedFolder(uri: String) = folderPrefixes.any { uri.startsWith(it) }
-        return selectedFiles.value.filterNot { isInsideSelectedFolder(it.uri) } to
-            directories.filterNot { isInsideSelectedFolder(it.uri) }
+        return selectedFiles.value.filterNot { isInsideAny(it.uri, directories) } to
+            directories.filterNot { isInsideAny(it.uri, directories) }
     }
+
+    private fun isInsideAny(uri: String, directories: List<DirectoryEntity>): Boolean =
+        directories.any { uri.startsWith(it.uri + File.separator) }
 
     // ====== Move name clashes ======
 

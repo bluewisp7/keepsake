@@ -53,8 +53,10 @@ class DirectoryRepositoryTest {
 
     @After fun tearDown() = db.close()
 
+    private fun copyFinder() = FileCopyFinder(db.fileHashCacheDao(), db.fileDao(), scanFolderResolver)
+
     private fun repository(directoryDao: DirectoryDao = db.directoryDao()) =
-        DirectoryRepository(db.fileDao(), directoryDao, thumbnails, cache, scanFolderResolver)
+        DirectoryRepository(db.fileDao(), directoryDao, thumbnails, cache, scanFolderResolver, copyFinder())
 
     private suspend fun addFolder(relative: String): DirectoryEntity {
         val folder = File(root, relative).apply { mkdirs() }

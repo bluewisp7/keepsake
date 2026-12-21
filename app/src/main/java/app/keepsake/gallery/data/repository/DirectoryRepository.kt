@@ -35,7 +35,8 @@ class DirectoryRepository @Inject constructor(
     private val directoryDao: DirectoryDao,
     private val thumbnailRepository: ThumbnailRepository,
     private val cacheManager: CacheManager,
-    private val scanFolderResolver: ScanFolderResolver
+    private val scanFolderResolver: ScanFolderResolver,
+    private val fileCopyFinder: FileCopyFinder
 ) {
     private val logTag = "DirectoryRepository"
 
@@ -67,9 +68,10 @@ class DirectoryRepository @Inject constructor(
     /**
      * Deletes the folder from disk and removes it, everything beneath it, and the tag links of its
      * files from the database. Rows are removed only for entries that are really gone, so a partial
-     * delete on disk leaves the database matching what is still there.
+     * delete on disk leaves the database matching what is still there. A file with another identical
+     * copy still on disk keeps its row, tags and thumbnail: the row moves to that copy. Returns those rows.
      */
-    suspend fun deleteDirectory(directory: DirectoryEntity) = withContext(Dispatchers.IO) {
+    suspend fun deleteDirectory(directory: DirectoryEntity): List<FileEntity> = withContext(Dispatchers.IO) {
         val folder = File(directory.uri)
         if (!folder.isDirectory) {
             throw FileNotFoundException("Directory not found")
@@ -79,11 +81,18 @@ class DirectoryRepository @Inject constructor(
         val filesBefore = directoryDao.getFilesInSubtree(uriWithSeparator)
         val directoriesBefore = directoryDao.getDirectorySubtree(directory.uri, uriWithSeparator)
 
+        val copyCandidates = fileCopyFinder.loadCandidates(filesBefore.map { it.fileId })
+
         val fullyDeleted = folder.deleteRecursively()
 
-        val removedFiles = filesBefore.filterNot { File(it.uri).exists() }
+        // copies are looked for after the delete, so one inside this folder is gone and cannot be picked
+        val goneFiles = filesBefore.filterNot { File(it.uri).exists() }
+        val remainingCopies = goneFiles.mapNotNull { fileCopyFinder.findCopy(it.fileId, it.uri, copyCandidates) }
+        val remainingFileIds = remainingCopies.mapTo(HashSet()) { it.fileId }
+        val removedFiles = goneFiles.filterNot { it.fileId in remainingFileIds }
         val removedDirectoryUris = directoriesBefore.map { it.uri }.filterNot { File(it).exists() }
 
+        if (remainingCopies.isNotEmpty()) fileDao.updateFiles(remainingCopies)
         removedFiles.map { it.fileId }.chunked(DELETE_CHUNK_SIZE).forEach { fileIds ->
             directoryDao.deleteEntries(emptyList(), fileIds)
         }
@@ -98,6 +107,7 @@ class DirectoryRepository @Inject constructor(
             Log.e(logTag, "Directory only partially deleted")
             throw Exception("Could not delete everything in '${directory.name}'")
         }
+        remainingCopies
     }
 
     /**

@@ -58,13 +58,15 @@ class FileRepositoryMoveTest {
 
     @After fun tearDown() = db.close()
 
+    private fun copyFinder() = FileCopyFinder(db.fileHashCacheDao(), db.fileDao(), scanFolderResolver)
+
     private fun repository(fileDao: FileDao = db.fileDao()) = FileRepository(
         fileDao, db.directoryDao(), db.syncDao(), db.fileTagCrossRefDao(), thumbnails,
-        mockk(relaxed = true), mockk<CacheManager>(relaxed = true), scanFolderResolver, mockk<Context>(relaxed = true)
+        mockk(relaxed = true), mockk<CacheManager>(relaxed = true), scanFolderResolver, copyFinder(), mockk<Context>(relaxed = true)
     )
 
     private fun directoryRepository() = DirectoryRepository(
-        db.fileDao(), db.directoryDao(), thumbnails, mockk<CacheManager>(relaxed = true), scanFolderResolver
+        db.fileDao(), db.directoryDao(), thumbnails, mockk<CacheManager>(relaxed = true), scanFolderResolver, copyFinder()
     )
 
     /** A file on disk with [content] and its row (unless [withRow] is false). */
@@ -187,7 +189,7 @@ class FileRepositoryMoveTest {
         addFile(destination, "a.jpg", "existing")
         tag("existing", "home")
         val failingDao = spyk(db.fileDao())
-        coEvery { failingDao.replaceFileAt(any(), any(), any(), any(), any(), any()) } throws IllegalStateException("db")
+        coEvery { failingDao.replaceFileAt(any(), any(), any(), any(), any(), any(), any()) } throws IllegalStateException("db")
 
         try {
             repository(failingDao).replaceFile(incoming, destination.absolutePath, "a.jpg")

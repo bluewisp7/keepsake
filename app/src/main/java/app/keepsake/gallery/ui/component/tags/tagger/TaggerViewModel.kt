@@ -288,14 +288,14 @@ class TaggerViewModel internal constructor(
             launchDataLoad(
                 execution = {
                     // Delete the file using the FileRepository
-                    fileRepository.deleteFile(fileWithTags.file)
+                    val remainingCopy = fileRepository.deleteFile(fileWithTags.file)
 
                     // Remove the deleted fileId from our list
                     fileIds.remove(fileWithTags.file.fileId)
                     _files.value = _files.value.filterNot { it.fileId == fileWithTags.file.fileId }
 
                     // Load the next file if available
-                    if (fileIds.isNotEmpty()) {
+                    val nextFile = if (fileIds.isNotEmpty()) {
                         // Adjust currentIndex if needed
                         if (currentIndex >= fileIds.size) {
                             currentIndex = 0
@@ -304,8 +304,10 @@ class TaggerViewModel internal constructor(
                     } else {
                         null
                     }
+                    nextFile to remainingCopy
                 },
-                onSuccess = { nextFileWithTags ->
+                onSuccess = { (nextFileWithTags, remainingCopy) ->
+                    reportRemainingCopies(listOfNotNull(remainingCopy))
                     _currentFile.value = nextFileWithTags
 
                     // If all files have been deleted, refresh the fileIds list

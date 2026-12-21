@@ -54,6 +54,15 @@ class ViewerController @Inject constructor() {
     private val _fileChanges = MutableSharedFlow<ViewerFileChange>(extraBufferCapacity = 8)
     val fileChanges: SharedFlow<ViewerFileChange> = _fileChanges.asSharedFlow()
 
+    private val _notice = MutableStateFlow<String?>(null)
+
+    /** A message to show whether or not the viewer is still open (ViewerOverlay shows it as a toast). */
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    fun showNotice(message: String) { _notice.value = message }
+
+    fun clearNotice() { _notice.value = null }
+
     /** Page in view, kept here so a configuration change reopens on it. */
     var currentIndex: Int = 0
         private set

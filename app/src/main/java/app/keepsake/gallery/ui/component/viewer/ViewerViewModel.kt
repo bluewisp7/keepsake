@@ -2,6 +2,7 @@ package app.keepsake.gallery.ui.component.viewer
 
 import app.keepsake.gallery.utils.AppStrings
 import androidx.lifecycle.viewModelScope
+import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
@@ -32,14 +33,14 @@ class ViewerViewModel @Inject constructor(
     private val viewerController: ViewerController
 ) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
 
-    private var pendingDeleteFileId: String? = null
+    private var pendingDelete: FileEntity? = null
 
     fun delete(item: ViewerItem) {
         viewModelScope.launch {
             val file = getFileWithTagsByFileName(item.fileId)?.file ?: return@launch
             clearSelection()
             toggleFileSelection(file, isSelected = true)
-            pendingDeleteFileId = item.fileId
+            pendingDelete = file
             deleteSelectedFiles()
         }
     }
@@ -53,15 +54,20 @@ class ViewerViewModel @Inject constructor(
     }
 
     /** Names of the tags [item] already has, hidden from the add-tag suggestions. */
-    // also called after a failed delete, so the item is dropped only if its row is really gone
+    // also called after a failed delete, so the item is dropped only if its row is really gone or
+    // moved to another identical copy, which is not the file that was in view
     override fun onAfterFileOperation() {
-        val fileId = pendingDeleteFileId ?: return
-        pendingDeleteFileId = null
+        val deleted = pendingDelete ?: return
+        pendingDelete = null
         viewModelScope.launch {
-            if (getFileWithTagsByFileName(fileId) == null) viewerController.removeItem(fileId)
+            val remainingUri = getFileWithTagsByFileName(deleted.fileId)?.file?.uri
+            if (remainingUri != deleted.uri) viewerController.removeItem(deleted.fileId)
             viewerController.notifyFileChange(ViewerFileChange.Deleted)
         }
     }
+
+    // deleting the last item closes the viewer and its snackbar with it
+    override fun showNotice(message: String) = viewerController.showNotice(message)
 
     override fun onAfterTagOperation() {
         viewerController.notifyFileChange(ViewerFileChange.Tagged)

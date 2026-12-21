@@ -55,9 +55,11 @@ class FileRepositoryDeleteRenameTest {
 
     @After fun tearDown() = db.close()
 
+    private fun copyFinder() = FileCopyFinder(db.fileHashCacheDao(), db.fileDao(), scanFolderResolver)
+
     private fun repository(fileDao: FileDao = db.fileDao()) = FileRepository(
         fileDao, db.directoryDao(), db.syncDao(), db.fileTagCrossRefDao(), thumbnails,
-        mockk(relaxed = true), cache, scanFolderResolver, mockk<Context>(relaxed = true)
+        mockk(relaxed = true), cache, scanFolderResolver, copyFinder(), mockk<Context>(relaxed = true)
     )
 
     private suspend fun addFile(name: String, fileId: String, tagName: String? = null): FileEntity {

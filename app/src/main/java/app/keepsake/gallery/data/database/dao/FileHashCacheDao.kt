@@ -21,6 +21,10 @@ interface FileHashCacheDao {
     @Query("SELECT hash FROM file_hash_cache WHERE cacheKey = :cacheKey")
     suspend fun getHash(cacheKey: String): String?
 
+    // callers pass at most a few hundred hashes at a time: SQLite caps the number of bound variables
+    @Query("SELECT * FROM file_hash_cache WHERE hash IN (:hashes)")
+    suspend fun getByHashes(hashes: List<String>): List<FileHashCacheEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHash(cache: FileHashCacheEntity)
 

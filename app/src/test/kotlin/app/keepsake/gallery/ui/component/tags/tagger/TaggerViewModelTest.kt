@@ -47,6 +47,7 @@ class TaggerViewModelTest {
         Dispatchers.setMain(dispatcher)
         every { tagRepository.getVisibleTagsWithFiles() } returns flowOf(emptyList())
         coEvery { fileRepository.getAllFilesExcludingHidden() } returns listOf(photo1, video, photo2, notes)
+        coEvery { fileRepository.deleteFile(any()) } returns null
         coEvery { fileRepository.getFileWithTagsById(any()) } answers {
             val id = firstArg<String>()
             listOf(photo1, video, photo2, notes).firstOrNull { it.fileId == id }?.let { FileWithTags(it, emptyList()) }

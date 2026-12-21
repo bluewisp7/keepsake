@@ -16,6 +16,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -74,7 +75,10 @@ class BaseFileSelectionViewModelTest {
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
         every { appStrings.get(any(), *anyVararg()) } answers { "string-${firstArg<Int>()}" }
+        every { appStrings.getQuantity(any(), any(), *anyVararg()) } answers { "plural-${firstArg<Int>()}-${secondArg<Int>()}" }
         coEvery { directoryRepository.getDestinationEntries(any()) } returns emptyList()
+        coEvery { fileRepository.deleteFiles(any()) } returns emptyList()
+        coEvery { directoryRepository.deleteDirectory(any()) } returns emptyList()
         viewModel = TestViewModel(fileRepository, directoryRepository, tagRepository, appStrings, dispatcher)
     }
 
@@ -182,6 +186,28 @@ class BaseFileSelectionViewModelTest {
         coVerify { fileRepository.deleteFiles(listOf(file("a.jpg"))) }
         assertTrue(viewModel.selectedFiles.value.isEmpty())
         assertEquals(1, viewModel.fileOperations)
+    }
+
+    @Test fun `deleting a file whose copy remains says so`() {
+        coEvery { fileRepository.deleteFiles(any()) } returns listOf(file("a.jpg", parent = "/r/Holidays"))
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.deleteSelectedFiles()
+        assertEquals("string-${app.keepsake.gallery.R.string.copy_remains}", viewModel.errorMessage.value)
+        verify { appStrings.get(app.keepsake.gallery.R.string.copy_remains, "Holidays") }
+    }
+
+    @Test fun `several remaining copies are counted, those deleted later in the same batch are not`() {
+        fun copy(id: String, parent: String) = file("$id.jpg", parent, id)
+        val other = folder("other")
+        // the first step leaves a row in "other", which is deleted next and leaves a further copy of one file
+        coEvery { fileRepository.deleteFiles(any()) } returns listOf(copy("1", trip.uri), copy("2", other.uri), copy("3", "/r/x"))
+        coEvery { directoryRepository.deleteDirectory(trip) } returns emptyList()
+        coEvery { directoryRepository.deleteDirectory(other) } returns listOf(copy("2", "/r/y"))
+        viewModel.selectAllFiles(listOf(loose))
+        viewModel.toggleDirectorySelection(trip, true)
+        viewModel.toggleDirectorySelection(other, true)
+        viewModel.deleteSelection()
+        assertEquals("plural-${app.keepsake.gallery.R.plurals.copies_remain}-2", viewModel.errorMessage.value)
     }
 
     @Test fun `a failed delete shows the error and still reloads`() {

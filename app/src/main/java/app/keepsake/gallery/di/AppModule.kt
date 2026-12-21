@@ -14,6 +14,7 @@ import app.keepsake.gallery.data.database.dao.TagDao
 import app.keepsake.gallery.data.database.dao.SyncDao
 import app.keepsake.gallery.data.database.dao.TagGroupDao
 import app.keepsake.gallery.data.repository.DirectoryRepository
+import app.keepsake.gallery.data.repository.FileCopyFinder
 import app.keepsake.gallery.data.repository.FileHashRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.ScanFolderResolver
@@ -49,6 +50,7 @@ object AppModule {
         fileHashRepository: FileHashRepository,
         cacheManager: CacheManager,
         scanFolderResolver: ScanFolderResolver,
+        fileCopyFinder: FileCopyFinder,
         @ApplicationContext context: Context
     ): FileRepository {
         return FileRepository(
@@ -60,6 +62,7 @@ object AppModule {
             fileHashRepository,
             cacheManager,
             scanFolderResolver,
+            fileCopyFinder,
             context
         )
     }
@@ -72,8 +75,9 @@ object AppModule {
         thumbnailRepository: ThumbnailRepository,
         cacheManager: CacheManager,
         scanFolderResolver: ScanFolderResolver,
+        fileCopyFinder: FileCopyFinder,
     ): DirectoryRepository {
-        return DirectoryRepository(fileDao, directoryDao, thumbnailRepository, cacheManager, scanFolderResolver)
+        return DirectoryRepository(fileDao, directoryDao, thumbnailRepository, cacheManager, scanFolderResolver, fileCopyFinder)
     }
 
     @Provides

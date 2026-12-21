@@ -410,6 +410,12 @@
     <string name="error_group_tags">Could not change the group</string>
     <string name="error_tag_folder">Could not tag the folder\'s files</string>
     <string name="error_delete">Delete failed</string>
+    <!-- after a delete: %1$s is the folder of the identical copy that is left -->
+    <string name="copy_remains">Another copy is still in \"%1$s\"</string>
+    <plurals name="copies_remain">
+        <item quantity="one">%1$d deleted file still has another copy</item>
+        <item quantity="other">%1$d deleted files still have another copy</item>
+    </plurals>
     <string name="error_move">Move failed</string>
     <string name="error_delete_folders">Could not delete the folders</string>
     <string name="error_move_folders">Could not move the folders</string>

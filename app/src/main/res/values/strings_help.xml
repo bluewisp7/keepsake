@@ -57,7 +57,7 @@
     <string name="help_hash_move">Rename a file or move it to another folder, in Keepsake or in a file manager: the content is the same, so the fingerprint is the same, and the tags and thumbnail come along. After changes made outside Keepsake, run Scan for changes in the Menu.</string>
     <string name="help_hash_caption_move">A photo moves to another folder and its tag goes with it.</string>
     <string name="help_hash_copies_heading">Identical copies show once</string>
-    <string name="help_hash_copies">Two files with exactly the same content have the same fingerprint, so Keepsake treats them as one file and shows it once. They also share their tags.</string>
+    <string name="help_hash_copies">Two files with exactly the same content have the same fingerprint, so Keepsake treats them as one file and shows it once. They also share their tags. If you delete one, only that copy is deleted: another copy from the last scan takes its place and keeps the tags.</string>
     <string name="help_hash_caption_copies">Two identical copies become one file in the library.</string>
     <string name="help_hash_edit">If you edit a photo in another app and save over it, its content changes, so Keepsake sees a new file without the old tags.</string>
     <string name="help_hash_limit_title">A rare limit</string>

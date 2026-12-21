@@ -24,6 +24,7 @@
     <string name="help_category_about">About</string>
     <string name="help_changelog_title">Changelog</string>
     <string name="help_changelog_summary">What changed in each version</string>
+    <string name="help_changelog_401">Keepsake 0.4.1 · December 2026</string>
     <string name="help_changelog_400">Keepsake 0.4.0 · December 2026</string>
     <string name="help_changelog_300">Keepsake 0.3.0 · December 2026</string>
     <!-- a folder name drawn in the hidden folders illustration -->

@@ -234,6 +234,8 @@ object HelpTopics {
             icon = Icons.Outlined.History,
             category = HelpCategory.ABOUT,
             blocks = listOf(
+                Heading(R.string.help_changelog_401),
+                Paragraph(R.string.whats_new_401),
                 Heading(R.string.help_changelog_400),
                 Paragraph(R.string.whats_new_400),
                 Heading(R.string.help_changelog_300),

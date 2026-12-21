@@ -1,0 +1,8 @@
+Smoother folders and safer deletes.
+• Large folders open and scroll smoothly in Folders and Folder tree
+• Deleting one of two identical files keeps the tags on the other
+• Delete, move and add tag work on files and folders selected together
+• The delete question says how many files and folders go
+• The system bars match the theme, and grey text is easier to read
+• Screenshots are always allowed; the privacy setting only hides the recent apps preview
+• Safer renames and tag merges, many fixes

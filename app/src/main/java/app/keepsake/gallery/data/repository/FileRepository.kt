@@ -571,6 +571,7 @@ class FileRepository @Inject constructor(
 
     // Updated renameFile method - thumbnails stay the same since fileId doesn't change
     suspend fun renameFile(file: FileEntity, newName: String) = withContext(Dispatchers.IO) {
+        requireValidEntryName(newName)
         val oldFile = File(file.uri)
         val newFile = File(oldFile.parent, newName)
 
@@ -744,6 +745,16 @@ class FileRepository @Inject constructor(
 /** A rename would land on a name another entry in the folder already has (compared ignoring case). */
 class FileNameTakenException(val fileName: String) :
     IllegalArgumentException("'$fileName' already exists in this folder")
+
+/** A new name that is blank, "." or "..", or holds a separator, which would move the entry to another folder. */
+class InvalidNameException : IllegalArgumentException("Invalid name")
+
+/** Refuses a name that cannot be one entry inside the current folder. */
+internal fun requireValidEntryName(name: String) {
+    if (name.isBlank() || name == "." || name == ".." || name.contains(File.separatorChar)) {
+        throw InvalidNameException()
+    }
+}
 
 /**
  * The one place a scanned file becomes a row, shared by rebuild and sync so they cannot drift.

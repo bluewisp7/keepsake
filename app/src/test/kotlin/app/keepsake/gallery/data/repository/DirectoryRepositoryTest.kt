@@ -117,6 +117,18 @@ class DirectoryRepositoryTest {
         assertEquals(path("trip/a.jpg"), row("a").uri)
     }
 
+    @Test fun `rename refuses a blank name, a separator, and the dot names as invalid`() = runBlocking {
+        seedTree()
+        for (name in listOf(" ", "../trip", ".", "..")) {
+            try {
+                repository().renameDirectory(path("trip"), name)
+                fail("expected InvalidNameException for '$name'")
+            } catch (_: InvalidNameException) {
+            }
+        }
+        assertEquals(path("trip/a.jpg"), row("a").uri)
+    }
+
     @Test fun `rename refuses a name taken in another case and leaves an empty folder there alone`() = runBlocking {
         seedTree()
         addFolder("Empty")

@@ -190,6 +190,21 @@ class FileRepositoryDeleteRenameTest {
         coVerify(exactly = 0) { cache.invalidateFileOperation(any(), any()) }
     }
 
+    @Test fun `a name that is blank or leads out of the folder is refused`() = runBlocking {
+        val a = addFile("a.jpg", "a", tagName = "trip")
+        File(root, "sub").mkdirs()
+        for (name in listOf("", "  ", ".", "..", "../escaped.jpg", "sub/a.jpg", "/a.jpg")) {
+            try {
+                repository().renameFile(a, name)
+                fail("expected InvalidNameException for '$name'")
+            } catch (_: InvalidNameException) {
+            }
+        }
+        assertEquals("a", File(root, "a.jpg").readText())
+        assertFalse(File(root.parentFile, "escaped.jpg").exists())
+        assertEquals(a, row("a"))
+    }
+
     @Test fun `renaming a missing file throws and changes nothing`() = runBlocking {
         val a = addFile("a.jpg", "a")
         File(a.uri).delete()

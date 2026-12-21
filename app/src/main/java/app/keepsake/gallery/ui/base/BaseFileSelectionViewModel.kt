@@ -13,7 +13,9 @@ import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileNameTakenException
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.InvalidNameException
 import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.data.repository.requireValidEntryName
 import app.keepsake.gallery.data.repository.move.ConflictChoice
 import app.keepsake.gallery.data.repository.move.DestinationEntry
 import app.keepsake.gallery.data.repository.move.MoveCandidate
@@ -541,6 +543,7 @@ abstract class BaseFileSelectionViewModel(
     fun renameDirectoryWithChecks(directory: DirectoryEntity, newName: String) {
         launchDataLoad(
             execution = {
+                requireValidEntryName(newName)
                 val parentUri = directory.parentUri
                     ?: throw IllegalArgumentException("Parent URI cannot be null.")
                 // a change of case only is the folder's own name, not a clash (the repository allows it)
@@ -557,8 +560,11 @@ abstract class BaseFileSelectionViewModel(
             },
             onFailure = { e ->
                 emitError(
-                    if (e is FileNameTakenException) appStrings.get(R.string.error_folder_name_taken, e.fileName)
-                    else e.message ?: appStrings.get(R.string.error_rename_folder)
+                    when (e) {
+                        is FileNameTakenException -> appStrings.get(R.string.error_folder_name_taken, e.fileName)
+                        is InvalidNameException -> appStrings.get(R.string.error_invalid_name)
+                        else -> e.message ?: appStrings.get(R.string.error_rename_folder)
+                    }
                 )
             }
         )
@@ -567,6 +573,7 @@ abstract class BaseFileSelectionViewModel(
     private fun renameSingleFile(file: FileEntity, baseNewName: String) {
         launchDataLoad(
             execution = {
+                requireValidEntryName(baseNewName)
                 val fileExtension = baseNewName.substringAfterLast('.', "")
                 val actualBaseName = if (fileExtension.isNotEmpty()) baseNewName.substringBeforeLast('.') else baseNewName
                 var newName = if (fileExtension.isNotEmpty()) "$actualBaseName.$fileExtension" else actualBaseName
@@ -587,13 +594,16 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
-    private fun renameErrorMessage(e: Exception): String =
-        if (e is FileNameTakenException) appStrings.get(R.string.error_file_name_taken, e.fileName)
-        else e.message ?: appStrings.get(R.string.error_rename)
+    private fun renameErrorMessage(e: Exception): String = when (e) {
+        is FileNameTakenException -> appStrings.get(R.string.error_file_name_taken, e.fileName)
+        is InvalidNameException -> appStrings.get(R.string.error_invalid_name)
+        else -> e.message ?: appStrings.get(R.string.error_rename)
+    }
 
     private fun renameMultipleFiles(files: List<FileEntity>, baseNewName: String) {
         launchDataLoad(
             execution = {
+                requireValidEntryName(baseNewName)
                 val highestSuffix = FilePathUtils.getHighestExistingSuffix(
                     baseNewName, files.first().parentUri, directoryRepository
                 )

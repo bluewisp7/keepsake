@@ -53,9 +53,7 @@ class DirectoryRepository @Inject constructor(
         if (!directory.isDirectory) {
             throw FileNotFoundException("Directory not found: $directoryUri")
         }
-        if (newName.isBlank() || newName.contains(File.separatorChar)) {
-            throw IllegalArgumentException("Invalid folder name")
-        }
+        requireValidEntryName(newName)
 
         val newDirectory = File(directory.parentFile, newName)
         if (newDirectory.absolutePath == directory.absolutePath) return@withContext

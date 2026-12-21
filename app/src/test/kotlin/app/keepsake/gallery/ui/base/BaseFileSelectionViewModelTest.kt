@@ -405,6 +405,28 @@ class BaseFileSelectionViewModelTest {
         coVerify { fileRepository.renameFile(a, "A.jpg") }
     }
 
+    @Test fun `an invalid name renames nothing and says why`() {
+        val invalidName = "string-${app.keepsake.gallery.R.string.error_invalid_name}"
+        // "." and ".." always exist, which must not be reported as a taken name
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns true
+
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.renameFilesWithChecks("../b.jpg")
+        assertEquals(invalidName, viewModel.errorMessage.value)
+
+        viewModel.clearErrorMessage()
+        viewModel.selectAllFiles(listOf(file("a.jpg"), file("b.jpg")))
+        viewModel.renameFilesWithChecks("")
+        assertEquals(invalidName, viewModel.errorMessage.value)
+
+        viewModel.clearErrorMessage()
+        viewModel.renameDirectoryWithChecks(folder("trip"), "..")
+        assertEquals(invalidName, viewModel.errorMessage.value)
+
+        coVerify(exactly = 0) { fileRepository.renameFile(any(), any()) }
+        coVerify(exactly = 0) { directoryRepository.renameDirectory(any(), any()) }
+    }
+
     @Test fun `a failed rename shows the error`() {
         val a = file("a.jpg")
         coEvery { fileRepository.isFileNameExists(any(), any()) } returns false

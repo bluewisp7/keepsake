@@ -1,18 +1,25 @@
 package app.keepsake.gallery.ui.component.tags.tagger
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.testing.FakePreferencesDataStore
+import app.keepsake.gallery.utils.AppConstants
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -57,8 +64,8 @@ class TaggerViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = TaggerViewModel(
-        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository, mockk(relaxed = true), FakePreferencesDataStore(), dispatcher
+    private fun viewModel(dataStore: DataStore<Preferences> = FakePreferencesDataStore()) = TaggerViewModel(
+        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository, mockk(relaxed = true), dataStore, dispatcher
     )
 
     private fun TaggerViewModel.currentName() = currentFile.value?.file?.name
@@ -132,6 +139,23 @@ class TaggerViewModelTest {
         vm.addTagsToCurrentFile(listOf("trip"))
         coVerify { tagRepository.addTagToFile(photo1.fileId, "trip") }
         coVerify(atLeast = 2) { fileRepository.getFileWithTagsById(photo1.fileId) }
+    }
+
+    @Test fun `the view mode is unknown until the stored choice is read`() {
+        val stored = MutableSharedFlow<Preferences>()
+        val vm = viewModel(mockk { every { data } returns stored })
+        assertNull(vm.isGridView.value)
+        runBlocking { stored.emit(preferencesOf(booleanPreferencesKey(AppConstants.TAGGER_GRID_VIEW) to true)) }
+        assertEquals(true, vm.isGridView.value)
+    }
+
+    @Test fun `the view mode defaults to one file and a change is kept`() {
+        val dataStore = FakePreferencesDataStore()
+        val vm = viewModel(dataStore)
+        assertEquals(false, vm.isGridView.value)
+        vm.setGridView(true)
+        assertEquals(true, vm.isGridView.value)
+        assertEquals(true, viewModel(dataStore).isGridView.value)
     }
 
     @Test fun `a grid tag action reloads the rotation so filters apply again`() {

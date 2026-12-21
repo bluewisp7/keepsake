@@ -66,9 +66,11 @@ class TaggerViewModel internal constructor(
     val files: StateFlow<List<FileEntity>> = _files.asStateFlow()
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.TAGGER_GRID_VIEW)
-    val isGridView: StateFlow<Boolean> = dataStore.dataOrDefaults(TAG)
+
+    /** Grid or one-file view; null until the stored choice is read, so neither is drawn only to be swapped. */
+    val isGridView: StateFlow<Boolean?> = dataStore.dataOrDefaults(TAG)
         .map { it[gridViewKey] ?: false }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setGridView(enabled: Boolean) {
         viewModelScope.launch { dataStore.editOrLog(TAG) { it[gridViewKey] = enabled } }

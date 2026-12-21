@@ -386,13 +386,19 @@ fun TagManagerScreen(
             onDismissRequest = closeMerge,
             title = { Text(stringResource(R.string.merge_tags_title)) },
             text = {
-                Text(
-                    if (sources.size == 1) {
-                        stringResource(R.string.merge_tags_confirmation, sources[0].tagName, target.tagName, retaggedFiles)
-                    } else {
-                        stringResource(R.string.bulk_merge_confirmation, sources.size, target.tagName, retaggedFiles)
-                    }
+                val question = if (sources.size == 1) {
+                    stringResource(R.string.merge_tags_confirmation, sources[0].tagName, target.tagName, retaggedFiles)
+                } else {
+                    stringResource(R.string.bulk_merge_confirmation, sources.size, target.tagName, retaggedFiles)
+                }
+                // a group that is merged away leaves its member tags without it
+                val dissolvedGroups = sources.filter {
+                    it.tagId != target.tagId && (memberCountPerCategory[it.tagId] ?: 0) > 0
+                }
+                val warning = if (dissolvedGroups.isEmpty()) null else pluralStringResource(
+                    R.plurals.merge_group_warning, dissolvedGroups.size, dissolvedGroups.joinToString { it.tagName }
                 )
+                Text(listOfNotNull(question, warning).joinToString("\n\n"))
             },
             confirmButton = {
                 TextButton(onClick = {

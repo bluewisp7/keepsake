@@ -205,7 +205,7 @@ class TagRepository @Inject constructor(
 
     /**
      * Merges every source tag into [targetTagId] in one transaction: files with a source tag get
-     * the target, then the source tags are deleted. Any failure leaves all tags as they were.
+     * the target, the target joins their groups, then the source tags are deleted. Any failure leaves all tags as they were.
      */
     suspend fun mergeTags(sourceTagIds: List<Long>, targetTagId: Long) = withContext(Dispatchers.IO) {
         tagDao.mergeTags(sourceTagIds, targetTagId)

@@ -193,6 +193,10 @@
     <string name="sort_newest_created">Newest created</string>
     <string name="already_in_categories">Already in</string>
     <string name="search_directories">Search directories</string>
+    <plurals name="merge_group_warning">
+        <item quantity="one">%1$s is a group. Its tags are kept but are no longer grouped.</item>
+        <item quantity="other">These are groups: %1$s. Their tags are kept but are no longer grouped.</item>
+    </plurals>
     <string name="merge_confirm">Merge</string>
     <string name="merge_into">Merge into…</string>
     <string name="merge_pick_target_title">Merge \"%1$s\" into…</string>

@@ -143,18 +143,38 @@ interface TagDao {
     """)
     suspend fun copyTagLinks(sourceTagId: Long, targetTagId: Long)
 
+    /**
+     * Puts the target into every group the source is in. Left out: groups it is already in, the
+     * target itself, and groups that lie inside the target (that would close a circle).
+     */
+    @Query("""
+        INSERT OR IGNORE INTO tag_group_cross_ref (categoryTagId, memberTagId)
+        SELECT categoryTagId, :targetTagId FROM tag_group_cross_ref
+        WHERE memberTagId = :sourceTagId AND categoryTagId NOT IN (
+            WITH RECURSIVE inside(tagId) AS (
+                SELECT :targetTagId
+                UNION
+                SELECT g.memberTagId FROM tag_group_cross_ref g INNER JOIN inside ON g.categoryTagId = inside.tagId
+            )
+            SELECT tagId FROM inside
+        )
+    """)
+    suspend fun copyGroupMemberships(sourceTagId: Long, targetTagId: Long)
+
     @Query("DELETE FROM tags WHERE tagId = :tagId")
     suspend fun deleteTagById(tagId: Long)
 
     /**
-     * Merges the source tags into the target, all or nothing. Deleting a source tag also deletes
-     * its links and its group memberships (both cascade); the target does not take over the groups.
+     * Merges the source tags into the target, all or nothing. The target takes over the files
+     * and joins the groups of every source. Deleting a source then deletes its links and memberships
+     * (both cascade), so the members of a merged group stay as tags but are no longer grouped by it.
      */
     @Transaction
     suspend fun mergeTags(sourceTagIds: List<Long>, targetTagId: Long) {
         requireNotNull(getTagById(targetTagId)) { "The tag to merge into no longer exists" }
         sourceTagIds.filter { it != targetTagId }.forEach { sourceTagId ->
             copyTagLinks(sourceTagId, targetTagId)
+            copyGroupMemberships(sourceTagId, targetTagId)
             deleteTagById(sourceTagId)
         }
     }

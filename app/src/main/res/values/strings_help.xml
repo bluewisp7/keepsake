@@ -78,6 +78,7 @@
     <string name="help_groups_step_3">Type a new group name or pick an existing one.</string>
     <string name="help_groups_members">Groups are listed above tags. Tap Members on a group to see its tags, add one or take one out.</string>
     <string name="help_groups_nest_tip">Groups can go inside other groups, for example Cats and Dogs inside Animals. A search for Animals then finds both. A group can\'t end up inside itself.</string>
+    <string name="help_groups_merge">When you merge a tag into another, the other tag joins its groups too. Merging a whole group away keeps its tags but no longer groups them; Keepsake says so before it merges.</string>
 
     <!-- searching by tags -->
     <string name="help_search_title">Searching by tags</string>

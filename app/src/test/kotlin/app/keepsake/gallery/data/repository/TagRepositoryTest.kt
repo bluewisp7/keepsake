@@ -162,6 +162,51 @@ class TagRepositoryTest {
         assertEquals(setOf("holiday", "vacation", "trip"), db.tagDao().getAllTags().first().map { it.tagName }.toSet())
     }
 
+    private suspend fun group(name: String, vararg members: Long): Long {
+        val id = repository.getOrCreateCategoryTag(name).tagId
+        members.forEach { repository.addTagToCategory(id, it) }
+        return id
+    }
+
+    private suspend fun members(categoryTagId: Long) = db.tagGroupDao().getMemberTagIds(categoryTagId).toSet()
+
+    @Test fun `the target joins the groups of every merged tag once`() = runBlocking {
+        listOf("cat", "kitten", "tomcat").forEach { repository.addTagToFile("a", it) }
+        val cat = tagId("cat")
+        val animals = group("animals", cat, tagId("kitten"))
+        val young = group("young", tagId("kitten"))
+        val outdoor = group("outdoor", tagId("tomcat"))
+        repository.mergeTags(listOf(tagId("kitten"), tagId("tomcat")), cat)
+        assertEquals(listOf(setOf(cat), setOf(cat), setOf(cat)), listOf(animals, young, outdoor).map { members(it) })
+    }
+
+    @Test fun `a merge never puts a group inside itself`() = runBlocking {
+        repository.addTagToFile("a", "kitten")
+        val kitten = tagId("kitten")
+        val cats = group("cats", kitten)
+        val pets = group("pets", cats)
+        val animals = group("animals", kitten)
+        // kitten is in cats, which lies inside pets: pets must not join cats, but does join animals
+        repository.mergeTags(listOf(kitten), pets)
+        assertEquals(setOf(cats), members(pets))
+        assertEquals(emptySet<Long>(), members(cats))
+        assertEquals(setOf(pets), members(animals))
+        // merging a member into its own group does not make the group its own member
+        repository.mergeTags(listOf(cats), pets)
+        assertEquals(emptySet<Long>(), members(pets))
+    }
+
+    @Test fun `merging a group keeps its member tags, passes on its own groups and ungroups the members`() = runBlocking {
+        repository.addTagToFile("a", "cat")
+        repository.addTagToFile("b", "wildlife")
+        val pets = group("pets", tagId("cat"))
+        val animals = group("animals", pets)
+        repository.mergeTags(listOf(pets), tagId("wildlife"))
+        assertEquals(setOf(tagId("wildlife")), members(animals))
+        assertEquals(emptySet<Long>(), members(tagId("wildlife")))
+        assertEquals(setOf("a" to "cat", "b" to "wildlife"), links())
+    }
+
     @Test fun `merging into a tag that is gone deletes nothing`() = runBlocking {
         repository.getOrCreateCategoryTag("unused")
         try {

@@ -67,6 +67,7 @@ object HelpTopics {
                 Heading(R.string.help_groups_steps_heading),
                 Steps(listOf(R.string.help_groups_step_1, R.string.help_groups_step_2, R.string.help_groups_step_3)),
                 Paragraph(R.string.help_groups_members),
+                Paragraph(R.string.help_groups_merge),
                 Tip(R.string.help_groups_nest_tip),
             ),
         ),

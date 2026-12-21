@@ -56,13 +56,21 @@ object AppConstants {
     const val QUICK_CATEGORY_COUNT = 5
     const val MAX_SUGGESTED_TAG_CHIPS = 10
 
-    // FileRepository paging (see getFileWithTagsList / getFileWithTagsListExcludingHidden)
-    const val FILE_LIST_PAGE_SIZE = 20
-    const val FILE_LIST_INITIAL_LOAD_SIZE = 40
-    const val FILE_LIST_PREFETCH_DISTANCE = 5
+    // FileRepository paging (see getFileWithTagsList / getFileWithTagsListExcludingHidden).
+    // A phone shows roughly 30 grid cells at once. A page covers two to three such screens, and the
+    // next one is asked for about two screens before the loaded rows end, so a normal fling meets
+    // rows, not placeholders. The first load is two pages: paging centres it on the current
+    // position after a jump or a change, which leaves about a page on either side.
+    const val FILE_LIST_PAGE_SIZE = 80
+    const val FILE_LIST_INITIAL_LOAD_SIZE = FILE_LIST_PAGE_SIZE * 2
+    const val FILE_LIST_PREFETCH_DISTANCE = 60
 
-    /** Items scrolled past the loaded pages before paging reloads at the new position instead of loading every page in between (fast-scroll jumps). */
-    const val FILE_LIST_JUMP_THRESHOLD = FILE_LIST_PAGE_SIZE * 3
+    /**
+     * Items scrolled past the loaded pages before paging reloads at the new position instead of
+     * loading every page in between (fast-scroll jumps). Up to this distance, filling the gap plus
+     * the prefetch takes at most as many rows as that reload; past it, reloading is cheaper.
+     */
+    const val FILE_LIST_JUMP_THRESHOLD = FILE_LIST_INITIAL_LOAD_SIZE - FILE_LIST_PREFETCH_DISTANCE
 
     /** Characters typed in a tag field before autocomplete suggestions appear. */
     const val MIN_TAG_SUGGESTION_CHARS = 2

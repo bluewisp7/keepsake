@@ -32,7 +32,8 @@ import app.keepsake.gallery.ui.component.common.dropdown_menus.SortOrderDropdown
 @Composable
 fun FileListToolbarActions(
     onSortOrderSelected: (SortOrder) -> Unit,
-    isGridView: Boolean,
+    // null until the stored choice is read: the button keeps its place without an icon
+    isGridView: Boolean?,
     onToggleGridView: () -> Unit,
     isSelectionModeActive: Boolean,
     onClearSelection: () -> Unit,
@@ -54,14 +55,16 @@ fun FileListToolbarActions(
     )
 
     // Toggle view mode icon
-    IconButton(onClick = onToggleGridView) {
-        Icon(
-            imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.Apps,
-            contentDescription = if (isGridView)
-                stringResource(R.string.switch_to_list_view)
-            else
-                stringResource(R.string.switch_to_grid_view)
-        )
+    IconButton(onClick = onToggleGridView, enabled = isGridView != null) {
+        if (isGridView != null) {
+            Icon(
+                imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Default.Apps,
+                contentDescription = if (isGridView)
+                    stringResource(R.string.switch_to_list_view)
+                else
+                    stringResource(R.string.switch_to_grid_view)
+            )
+        }
     }
 
     if (isSelectionModeActive) {

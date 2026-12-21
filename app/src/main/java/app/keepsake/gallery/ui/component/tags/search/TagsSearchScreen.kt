@@ -76,7 +76,9 @@ fun TagsSearchScreen(
     val tagsRefreshToken by tagsSearchScreenViewModel.tagsRefreshToken.collectAsState()
 
     // UI states
-    val isGridView by tagsSearchScreenViewModel.isGridView.collectAsState(initial = false)
+    // null until the stored choice is read; nothing is listed before that
+    val storedGridView by tagsSearchScreenViewModel.isGridView.collectAsState()
+    val isGridView = storedGridView
     val selectedFiles by tagsSearchScreenViewModel.selectedFiles.collectAsState()
     // Use ViewModel's searchQuery as source of truth — it persists via SavedStateHandle when navigating away (e.g. to slideshow)
     val textFieldValue = remember {
@@ -98,6 +100,7 @@ fun TagsSearchScreen(
 
     // Save scroll position when list/grid changes
     LaunchedEffect(listState, gridState, isGridView) {
+        if (isGridView == null) return@LaunchedEffect
         snapshotFlow {
             if (isGridView) {
                 gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
@@ -117,7 +120,8 @@ fun TagsSearchScreen(
 
     // Scroll to tagged item after add-tag operation (keeps tagged item visible)
     val scrollToFileId by tagsSearchScreenViewModel.scrollToFileId.collectAsState()
-    LaunchedEffect(scrollToFileId, searchResults) {
+    LaunchedEffect(scrollToFileId, searchResults, isGridView) {
+        if (isGridView == null) return@LaunchedEffect
         scrollToFileId?.let { fileId ->
             val index = searchResults.indexOfFirst { it.fileId == fileId }
             if (index >= 0) {
@@ -134,7 +138,7 @@ fun TagsSearchScreen(
     }
 
     // while the viewer pages through the results, keep the one in view on screen behind it
-    FollowViewerScroll(isGridView = isGridView, gridState = gridState, listState = listState) { fileId ->
+    FollowViewerScroll(isGridView = isGridView == true, gridState = gridState, listState = listState) { fileId ->
         searchResults.indexOfFirst { it.fileId == fileId }
     }
 
@@ -247,7 +251,7 @@ fun TagsSearchScreen(
                         isRandomOrder = isRandomOrder,
                         onToggleSortOrder = { tagsSearchScreenViewModel.toggleSortOrder() },
                         isGridView = isGridView,
-                        onToggleGridView = { tagsSearchScreenViewModel.setGridView(!isGridView) },
+                        onToggleGridView = { isGridView?.let { tagsSearchScreenViewModel.setGridView(!it) } },
                         isSelectionModeActive = isSelectionModeActive,
                         onClearSelection = { tagsSearchScreenViewModel.clearSelection() },
                         canSaveSearch = canSaveSearch,
@@ -319,36 +323,38 @@ fun TagsSearchScreen(
                 )
 
                 // Display search results
-                TagSearchResultsGrid(
-                    hasActiveSearch = tagsSearchScreenViewModel.searchQuery.isNotEmpty(),
-                    searchResults = searchResults,
-                    isGridView = isGridView,
-                    gridState = gridState,
-                    listState = listState,
-                    selectedFiles = selectedFiles,
-                    isSelectionModeActive = isSelectionModeActive,
-                    onRangeSelectionStart = tagsSearchScreenViewModel::startRangeSelection,
-                    onRangeSelectionChange = tagsSearchScreenViewModel::updateRangeSelection,
-                    onRangeSelectionEnd = tagsSearchScreenViewModel::endRangeSelection,
-                    isExclusiveSearch = isExclusiveSearch,
-                    tagsRefreshToken = tagsRefreshToken,
-                    onToggleFileSelection = { file, isChecked ->
-                        tagsSearchScreenViewModel.toggleFileSelection(file, isChecked)
-                    },
-                    onOpenInViewer = { file -> openInViewer(searchResults, file) },
-                    getFileWithTags = { fileId -> tagsSearchScreenViewModel.getFileWithTagsByFileName(fileId) },
-                    onTagClick = { addTagToSearchBar(it) },
-                    onTagLongClick = { file, tags ->
-                        tagToRemoveFromFile = file
-                        tagsForCurrentFile = tags
-                        showRemoveTagDialog = true
-                    },
-                    onAddTagForFile = { file ->
-                        fileForSingleTagAdd = file
-                        showAddTagDialogForSingleFile = true
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                if (isGridView != null) {
+                    TagSearchResultsGrid(
+                        hasActiveSearch = tagsSearchScreenViewModel.searchQuery.isNotEmpty(),
+                        searchResults = searchResults,
+                        isGridView = isGridView,
+                        gridState = gridState,
+                        listState = listState,
+                        selectedFiles = selectedFiles,
+                        isSelectionModeActive = isSelectionModeActive,
+                        onRangeSelectionStart = tagsSearchScreenViewModel::startRangeSelection,
+                        onRangeSelectionChange = tagsSearchScreenViewModel::updateRangeSelection,
+                        onRangeSelectionEnd = tagsSearchScreenViewModel::endRangeSelection,
+                        isExclusiveSearch = isExclusiveSearch,
+                        tagsRefreshToken = tagsRefreshToken,
+                        onToggleFileSelection = { file, isChecked ->
+                            tagsSearchScreenViewModel.toggleFileSelection(file, isChecked)
+                        },
+                        onOpenInViewer = { file -> openInViewer(searchResults, file) },
+                        getFileWithTags = { fileId -> tagsSearchScreenViewModel.getFileWithTagsByFileName(fileId) },
+                        onTagClick = { addTagToSearchBar(it) },
+                        onTagLongClick = { file, tags ->
+                            tagToRemoveFromFile = file
+                            tagsForCurrentFile = tags
+                            showRemoveTagDialog = true
+                        },
+                        onAddTagForFile = { file ->
+                            fileForSingleTagAdd = file
+                            showAddTagDialogForSingleFile = true
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     )

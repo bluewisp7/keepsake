@@ -42,7 +42,9 @@ class FileListViewModel @Inject constructor(
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.FILE_LIST_GRID_VIEW)
 
-    val isGridView: Flow<Boolean> = dataStore.dataOrDefaults(logTag).map { it[gridViewKey] ?: false }
+    /** Grid or list; null until the stored choice is read, so neither is drawn only to be swapped. */
+    val isGridView: StateFlow<Boolean?> = dataStore.dataOrDefaults(logTag).map { it[gridViewKey] ?: false }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setGridView(enabled: Boolean) {
         viewModelScope.launch { dataStore.editOrLog(logTag) { it[gridViewKey] = enabled } }

@@ -92,7 +92,9 @@ fun FileListScreen(
     )
 
     // View mode from DataStore (persists across navigation and app restarts)
-    val isGridView by fileListViewModel.isGridView.collectAsState(initial = false)
+    // null until the stored choice is read; nothing is listed before that
+    val storedGridView by fileListViewModel.isGridView.collectAsState()
+    val isGridView = storedGridView
 
     // Remember states for LazyColumn and LazyVerticalGrid with scroll restoration
     val listState = rememberLazyListState(
@@ -106,6 +108,7 @@ fun FileListScreen(
 
     // Save scroll position when leaving or when list/grid changes
     LaunchedEffect(listState, gridState, isGridView) {
+        if (isGridView == null) return@LaunchedEffect
         snapshotFlow {
             if (isGridView) {
                 gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
@@ -125,7 +128,8 @@ fun FileListScreen(
 
     // Scroll to tagged item after add-tag operation (keeps tagged item visible)
     val scrollToFileId by fileListViewModel.scrollToFileId.collectAsState()
-    LaunchedEffect(scrollToFileId, fileList.itemCount, allFiles) {
+    LaunchedEffect(scrollToFileId, fileList.itemCount, allFiles, isGridView) {
+        if (isGridView == null) return@LaunchedEffect
         scrollToFileId?.let { fileId ->
             // the full list has the grid's order, so it finds the file even where paging hasn't loaded;
             // until it matches the grid (first query, or a change in flight) fall back to loaded rows
@@ -148,7 +152,7 @@ fun FileListScreen(
     }
 
     // while the viewer pages through the files, keep the one in view on screen behind it
-    FollowViewerScroll(isGridView = isGridView, gridState = gridState, listState = listState) { fileId ->
+    FollowViewerScroll(isGridView = isGridView == true, gridState = gridState, listState = listState) { fileId ->
         if (allFiles.size == fileList.itemCount) {
             allFiles.indexOfFirst { it.fileId == fileId }
         } else {
@@ -182,7 +186,7 @@ fun FileListScreen(
                     FileListToolbarActions(
                         onSortOrderSelected = { fileListViewModel.setSortOrder(it) },
                         isGridView = isGridView,
-                        onToggleGridView = { fileListViewModel.setGridView(!isGridView) },
+                        onToggleGridView = { isGridView?.let { fileListViewModel.setGridView(!it) } },
                         isSelectionModeActive = isSelectionModeActive,
                         onClearSelection = { fileListViewModel.clearSelection() },
                     )
@@ -231,33 +235,35 @@ fun FileListScreen(
                     .nestedScroll(toolbarScrollBehavior),
                 verticalArrangement = Arrangement.Top
             ) {
-                FileListContent(
-                    fileList = fileList,
-                    allFiles = allFiles,
-                    isGridView = isGridView,
-                    gridState = gridState,
-                    listState = listState,
-                    selectedFiles = selectedFiles,
-                    isSelectionModeActive = isSelectionModeActive,
-                    onRangeSelectionStart = fileListViewModel::startRangeSelection,
-                    onRangeSelectionChange = fileListViewModel::updateRangeSelection,
-                    onRangeSelectionEnd = fileListViewModel::endRangeSelection,
-                    onToggleFileSelection = { file, isChecked ->
-                        fileListViewModel.toggleFileSelection(file, isChecked)
-                    },
-                    onOpenInViewer = { file ->
-                        openInViewer(allFiles.ifEmpty { fileList.itemSnapshotList.items.map { it.file } }, file)
-                    },
-                    onTagClick = { tag ->
-                        navController.navigate(Screen.Tags.createRoute(initialTag = tag.tagName)) {
-                            popUpTo(Screen.FileList.route) { inclusive = true }
+                if (isGridView != null) {
+                    FileListContent(
+                        fileList = fileList,
+                        allFiles = allFiles,
+                        isGridView = isGridView,
+                        gridState = gridState,
+                        listState = listState,
+                        selectedFiles = selectedFiles,
+                        isSelectionModeActive = isSelectionModeActive,
+                        onRangeSelectionStart = fileListViewModel::startRangeSelection,
+                        onRangeSelectionChange = fileListViewModel::updateRangeSelection,
+                        onRangeSelectionEnd = fileListViewModel::endRangeSelection,
+                        onToggleFileSelection = { file, isChecked ->
+                            fileListViewModel.toggleFileSelection(file, isChecked)
+                        },
+                        onOpenInViewer = { file ->
+                            openInViewer(allFiles.ifEmpty { fileList.itemSnapshotList.items.map { it.file } }, file)
+                        },
+                        onTagClick = { tag ->
+                            navController.navigate(Screen.Tags.createRoute(initialTag = tag.tagName)) {
+                                popUpTo(Screen.FileList.route) { inclusive = true }
+                            }
+                        },
+                        onAddTagForFile = { file ->
+                            fileForSingleTagAdd = file
+                            showAddTagDialogForSingleFile = true
                         }
-                    },
-                    onAddTagForFile = { file ->
-                        fileForSingleTagAdd = file
-                        showAddTagDialogForSingleFile = true
-                    }
-                )
+                    )
+                }
             }
         }
     )

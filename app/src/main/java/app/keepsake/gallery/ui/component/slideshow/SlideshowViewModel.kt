@@ -135,7 +135,8 @@ class SlideshowViewModel @Inject constructor(
     val isImagesPaused: StateFlow<Boolean> = _isImagesPaused.asStateFlow()
 
     // the overlay's pause: holds only the slideshow timer (image 5s, video auto-skip, advance at a
-    // video's end) — video playback itself keeps going
+    // video's end); video playback itself keeps going, on purpose: it is for watching more of a
+    // video than the auto-skip would show
     private val _isSlideshowPaused = MutableStateFlow(false)
     val isSlideshowPaused: StateFlow<Boolean> = _isSlideshowPaused.asStateFlow()
 

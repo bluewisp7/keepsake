@@ -101,7 +101,7 @@ object HelpTopics {
                 Heading(R.string.help_gestures_slideshow_heading),
                 Paragraph(R.string.help_gestures_slideshow),
                 Illustration(HelpIllustration.SLIDESHOW_GESTURES, R.string.help_gestures_slideshow_caption),
-                Steps(listOf(R.string.help_gestures_slideshow_1, R.string.help_gestures_slideshow_2)),
+                Steps(listOf(R.string.help_gestures_slideshow_1, R.string.help_gestures_slideshow_2, R.string.help_gestures_slideshow_3)),
                 Tip(R.string.help_gestures_slideshow_tip),
             ),
         ),

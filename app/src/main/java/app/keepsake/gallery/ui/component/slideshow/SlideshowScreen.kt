@@ -88,8 +88,6 @@ fun SlideshowScreen(
     val tagDialogState by viewModel.tagDialogState.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val showPhotoGuide by viewModel.showPhotoGuide.collectAsState()
-    // the slideshow timer is held while paused from the overlay or while the add-tag dialog is up
-    val isTimerHeld = isSlideshowPaused || tagDialogState != SlideshowTagDialogState.Closed
 
     // Keep screen on while in slideshow
     DisposableEffect(activity) {
@@ -184,9 +182,15 @@ fun SlideshowScreen(
     )
     val coroutineScope = rememberCoroutineScope()
 
+    // the player's own pause button: stops this one video, and is forgotten on the next slide. The
+    // overlay's pause (isSlideshowPaused) is the other one: it stays on the slide, the video plays on
+    var isVideoPaused by remember(pagerState.currentPage) { mutableStateOf(false) }
+    // no moving on while the slideshow or the video is paused, or while the add-tag dialog is up
+    val isTimerHeld = isSlideshowPaused || isVideoPaused || tagDialogState != SlideshowTagDialogState.Closed
+
     // a tap on any slide shows or hides the overlay, and on a video the player controls with it.
-    // While the slideshow runs they hide OVERLAY_AUTO_HIDE_MS after the last interaction; while it
-    // is paused they stay until the next tap, so a paused video can be watched without them.
+    // They hide OVERLAY_AUTO_HIDE_MS after the last interaction while something moves, a video that
+    // plays on in a paused slideshow included; over a paused video or photo they stay until the next tap.
     var isOverlayVisible by remember { mutableStateOf(false) }
     var overlayInteractionCount by remember { mutableIntStateOf(0) }
     val snackbarHostState = rememberErrorSnackbarState(errorMessage) { viewModel.clearError() }
@@ -194,9 +198,10 @@ fun SlideshowScreen(
         filteredMediaUris[pagerState.currentPage].substringAfterLast('.', "").lowercase()
     )
     val isCurrentSlidePaused = isSlideshowPaused || (isCurrentSlideImage && isImagesPaused)
+    val isPictureStill = isVideoPaused || (isCurrentSlideImage && isCurrentSlidePaused)
 
-    LaunchedEffect(isOverlayVisible, overlayInteractionCount, isCurrentSlidePaused) {
-        if (isOverlayVisible && !isCurrentSlidePaused) {
+    LaunchedEffect(isOverlayVisible, overlayInteractionCount, isPictureStill) {
+        if (isOverlayVisible && !isPictureStill) {
             delay(OVERLAY_AUTO_HIDE_MS)
             isOverlayVisible = false
         }
@@ -270,6 +275,8 @@ fun SlideshowScreen(
 
         // second line of the overlay: what the slideshow timer does on this slide
         val statusText = when {
+            isVideoPaused -> stringResource(R.string.slideshow_status_video_paused)
+            currentPauseState && isCurrentVideo -> stringResource(R.string.slideshow_status_paused_video_plays)
             currentPauseState -> stringResource(R.string.slideshow_status_paused)
             isCurrentImage -> stringResource(R.string.slideshow_status_photo, PHOTO_SLIDE_SECONDS)
             isCurrentVideo && autoSkipEnabled ->
@@ -317,11 +324,11 @@ fun SlideshowScreen(
                         params = VideoSlideParams(
                             uri = uri,
                             isCurrentPage = isCurrentPage,
-                            // pausing the slideshow pauses the video; the add-tag dialog only holds
-                            // the timer, so the video keeps playing on a loop behind it
-                            isPaused = isSlideshowPaused,
+                            // only the player's own button pauses the video; a paused slideshow and
+                            // the add-tag dialog hold the timer, and the video plays on a loop
+                            isPaused = isCurrentPage && isVideoPaused,
                             togglePause = {
-                                if (isSlideshowPaused) viewModel.resumeSlideshow() else viewModel.pauseSlideshow()
+                                isVideoPaused = !isVideoPaused
                                 isOverlayVisible = true
                                 overlayInteractionCount++
                             },

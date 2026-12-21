@@ -107,8 +107,10 @@
     <string name="no_file_selected">No file selected</string>
     <string name="unsupported_format">Unsupported format</string>
     <string name="slideshow_position">%1$d / %2$d</string>
-    <string name="slideshow_pause">Pause</string>
-    <string name="slideshow_resume">Resume</string>
+    <string name="slideshow_pause">Pause slideshow</string>
+    <!-- next to a pause or play icon -->
+    <string name="slideshow_pause_pill">Slideshow</string>
+    <string name="slideshow_resume">Resume slideshow</string>
     <string name="viewer_position">%1$d / %2$d</string>
     <string name="viewer_more_options">More options</string>
     <string name="viewer_play">Play</string>
@@ -485,7 +487,9 @@
         <item quantity="other">The %1$d files with these names already in \"%2$s\" will be deleted from the device, with their tags. This cannot be undone.</item>
     </plurals>
     <!-- slideshow -->
-    <string name="slideshow_status_paused">Paused</string>
+    <string name="slideshow_status_paused">Slideshow paused</string>
+    <string name="slideshow_status_paused_video_plays">Slideshow paused, video plays on</string>
+    <string name="slideshow_status_video_paused">Video paused</string>
     <string name="slideshow_status_photo">Next slide in %1$d s</string>
     <string name="slideshow_status_auto_skip">Auto-skip after %1$d s</string>
     <string name="slideshow_status_to_end">Plays to the end</string>

@@ -214,7 +214,7 @@ fun VideoSlide(params: VideoSlideParams) {
                 }
             }
 
-            // the player's own play/pause button pauses the slideshow too, so the two never disagree;
+            // the player's own play/pause button: the caller keeps the state and holds its timer;
             // changes made by the effect above already match isPaused and are ignored here
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST &&

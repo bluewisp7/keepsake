@@ -1,6 +1,7 @@
 package app.keepsake.gallery.utils
 
 import android.content.Context
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -19,4 +20,7 @@ import javax.inject.Singleton
 @Singleton
 class AppStrings @Inject constructor(@ApplicationContext private val context: Context) {
     fun get(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    fun getQuantity(@PluralsRes id: Int, quantity: Int, vararg args: Any): String =
+        context.resources.getQuantityString(id, quantity, *args)
 }

@@ -27,8 +27,9 @@ import app.keepsake.gallery.utils.FileOpenUtils
  *
  * Selection UI shared by the directories grid and tree: [DirectorySelectionActions] is the
  * top-bar deselect-all, [DirectorySelectionToolbar] the floating toolbar with the actions.
- * Directories selected: add tag, move, delete, rename (overflow). Only files selected: the same
- * plus play selected (slideshow) in the FAB slot and share in the overflow.
+ * Add tag, move and delete act on everything selected. Only files selected: also play selected
+ * (slideshow) in the FAB slot and share in the overflow. Rename (overflow) is for files, or for
+ * one folder on its own.
  *
  * License:
  * This code is licensed under MIT License. You may not use this file except
@@ -58,6 +59,9 @@ fun DirectorySelectionToolbar(
 ) {
     // the slideshow only ever played files, so it is offered when no folder is selected
     val canPlay = selectedDirectories.isEmpty() && selectedFiles.isNotEmpty()
+    // a rename gives files one base name or one folder its name; for any other mix it would leave
+    // part of the selection out
+    val canRename = canPlay || (selectedDirectories.size == 1 && selectedFiles.isEmpty())
     val context = LocalContext.current
     SelectionToolbar(
         visible = isSelectionModeActive,
@@ -77,7 +81,9 @@ fun DirectorySelectionToolbar(
                     FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                 }
             } else null,
-            SelectionToolbarAction(stringResource(R.string.rename), Icons.Default.Edit, onRenameClick),
+            if (canRename) {
+                SelectionToolbarAction(stringResource(R.string.rename), Icons.Default.Edit, onRenameClick)
+            } else null,
         ),
     )
 }

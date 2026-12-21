@@ -1,8 +1,8 @@
 package app.keepsake.gallery.ui.component.tags.manager
 
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.data.database.entity.TagEntity
@@ -11,8 +11,14 @@ import app.keepsake.gallery.data.repository.RecentTagsRepository
 import app.keepsake.gallery.data.repository.SavedSearchRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.ui.base.BaseViewModel
+import app.keepsake.gallery.R
 import app.keepsake.gallery.utils.AppConstants
+import app.keepsake.gallery.utils.AppLog as Log
+import app.keepsake.gallery.utils.AppStrings
+import app.keepsake.gallery.utils.dataOrDefaults
+import app.keepsake.gallery.utils.editOrLog
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +30,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val logTag = "TagManagerViewModel"
+
 enum class TagFilter { ALL, HIDDEN, UNUSED }
 enum class TagSortOrder { NAME_ASC, NAME_DESC, COUNT_DESC, COUNT_ASC }
 
@@ -32,7 +40,8 @@ class TagManagerViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val recentTagsRepository: RecentTagsRepository,
     private val savedSearchRepository: SavedSearchRepository,
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    private val appStrings: AppStrings
 ) : BaseViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -43,7 +52,7 @@ class TagManagerViewModel @Inject constructor(
 
     // Persisted sort order; the list waits for the stored value
     private val sortOrderKey = stringPreferencesKey("tag_manager_sort_order")
-    private val _sortOrder: Flow<TagSortOrder> = dataStore.data
+    private val _sortOrder: Flow<TagSortOrder> = dataStore.dataOrDefaults(logTag)
         .map { prefs -> TagSortOrder.entries.firstOrNull { it.name == prefs[sortOrderKey] } ?: TagSortOrder.NAME_ASC }
         .distinctUntilChanged()
     val sortOrder: StateFlow<TagSortOrder> = _sortOrder
@@ -86,15 +95,15 @@ class TagManagerViewModel @Inject constructor(
     fun setSearchQuery(query: String) { _searchQuery.value = query }
     fun setFilter(filter: TagFilter) { _activeFilter.value = filter }
     fun setSortOrder(order: TagSortOrder) {
-        viewModelScope.launch { dataStore.edit { it[sortOrderKey] = order.name } }
+        viewModelScope.launch { dataStore.editOrLog(logTag) { it[sortOrderKey] = order.name } }
     }
 
     fun deleteTag(tag: TagEntity) {
-        viewModelScope.launch { tagRepository.deleteTagEntirely(tag) }
+        launchOrReport(R.string.error_delete_tags) { tagRepository.deleteTagEntirely(tag) }
     }
 
     fun renameTag(tagId: Long, newName: String) {
-        viewModelScope.launch {
+        launchOrReport(R.string.error_rename_tag) {
             val oldName = allTags.value.firstOrNull { it.tagId == tagId }?.tagName
             tagRepository.renameTag(tagId, newName)
             // saved searches name their tags, so they follow the rename
@@ -102,18 +111,26 @@ class TagManagerViewModel @Inject constructor(
         }
     }
 
-    fun mergeTags(sourceTagId: Long, targetTagId: Long) {
-        viewModelScope.launch { tagRepository.mergeTags(sourceTagId, targetTagId) }
-    }
-
     fun deleteTags(tags: List<TagEntity>) {
-        viewModelScope.launch { tags.forEach { tagRepository.deleteTagEntirely(it) } }
+        launchOrReport(R.string.error_delete_tags) { tags.forEach { tagRepository.deleteTagEntirely(it) } }
     }
 
-    /** Merges every source into [targetTagId] one after another; the target itself is skipped. */
+    /** Merges every source into [targetTagId], all or nothing; the target itself is skipped. */
     fun mergeTagsInto(sourceTagIds: List<Long>, targetTagId: Long) {
+        launchOrReport(R.string.error_merge_tags) { tagRepository.mergeTags(sourceTagIds, targetTagId) }
+    }
+
+    /** Runs a tag change; a failure is shown through [groupError] instead of crashing the app. */
+    private fun launchOrReport(@StringRes failureMessage: Int, action: suspend () -> Unit) {
         viewModelScope.launch {
-            sourceTagIds.filter { it != targetTagId }.forEach { tagRepository.mergeTags(it, targetTagId) }
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Log.e(logTag, "Tag change failed")
+                _groupError.value = appStrings.get(failureMessage)
+            }
         }
     }
 
@@ -147,6 +164,8 @@ class TagManagerViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val _groupError = MutableStateFlow<String?>(null)
+
+    /** The last failed action's message (grouping and every other tag change), shown once as a snackbar. */
     val groupError: StateFlow<String?> = _groupError
 
     fun clearGroupError() {
@@ -163,7 +182,7 @@ class TagManagerViewModel @Inject constructor(
      * name). Surfaces a cycle/self-membership failure via [groupError].
      */
     fun groupTagIntoCategory(tag: TagEntity, categoryName: String) {
-        viewModelScope.launch {
+        launchOrReport(R.string.error_group_tags) {
             try {
                 val category = tagRepository.getOrCreateCategoryTag(categoryName)
                 tagRepository.addTagToCategory(category.tagId, tag.tagId)
@@ -179,7 +198,7 @@ class TagManagerViewModel @Inject constructor(
      * (the category itself, or a cycle) is skipped; the first failure is surfaced via [groupError].
      */
     fun groupTagsIntoCategory(tags: List<TagEntity>, categoryName: String) {
-        viewModelScope.launch {
+        launchOrReport(R.string.error_group_tags) {
             val category = tagRepository.getOrCreateCategoryTag(categoryName)
             var firstError: String? = null
             tags.forEach { tag ->
@@ -195,6 +214,6 @@ class TagManagerViewModel @Inject constructor(
     }
 
     fun removeTagFromCategory(categoryTagId: Long, memberTagId: Long) {
-        viewModelScope.launch { tagRepository.removeTagFromCategory(categoryTagId, memberTagId) }
+        launchOrReport(R.string.error_group_tags) { tagRepository.removeTagFromCategory(categoryTagId, memberTagId) }
     }
 }

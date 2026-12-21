@@ -53,8 +53,10 @@ class DirectoryRepositoryTest {
 
     @After fun tearDown() = db.close()
 
+    private fun copyFinder() = FileCopyFinder(db.fileHashCacheDao(), db.fileDao(), scanFolderResolver)
+
     private fun repository(directoryDao: DirectoryDao = db.directoryDao()) =
-        DirectoryRepository(db.fileDao(), directoryDao, thumbnails, cache, scanFolderResolver)
+        DirectoryRepository(db.fileDao(), directoryDao, thumbnails, cache, scanFolderResolver, copyFinder())
 
     private suspend fun addFolder(relative: String): DirectoryEntity {
         val folder = File(root, relative).apply { mkdirs() }
@@ -112,6 +114,18 @@ class DirectoryRepositoryTest {
                 repository().renameDirectory(path("trip"), name)
                 fail("expected a refusal for '$name'")
             } catch (_: IllegalArgumentException) {
+            }
+        }
+        assertEquals(path("trip/a.jpg"), row("a").uri)
+    }
+
+    @Test fun `rename refuses a blank name, a separator, and the dot names as invalid`() = runBlocking {
+        seedTree()
+        for (name in listOf(" ", "../trip", ".", "..")) {
+            try {
+                repository().renameDirectory(path("trip"), name)
+                fail("expected InvalidNameException for '$name'")
+            } catch (_: InvalidNameException) {
             }
         }
         assertEquals(path("trip/a.jpg"), row("a").uri)

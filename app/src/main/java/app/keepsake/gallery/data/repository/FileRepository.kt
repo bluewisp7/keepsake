@@ -61,6 +61,7 @@ class FileRepository @Inject constructor(
     private val fileHashRepository: FileHashRepository,
     private val cacheManager: CacheManager,
     private val scanFolderResolver: ScanFolderResolver,
+    private val fileCopyFinder: FileCopyFinder,
     @param:ApplicationContext private val context: Context
 ) {
 
@@ -490,38 +491,44 @@ class FileRepository @Inject constructor(
         }
     }
 
-    // Updated deleteFile method to use fileId for thumbnail deletion
-    suspend fun deleteFile(file: FileEntity) {
+    /**
+     * Deletes [file] from disk. When another identical copy is still there, the row moves to it, so
+     * its tags and thumbnail stay, and that row is returned; otherwise the row, its tag links and
+     * its thumbnail go too, and null is returned.
+     */
+    suspend fun deleteFile(file: FileEntity): FileEntity? =
+        deleteFile(file, fileCopyFinder.loadCandidates(listOf(file.fileId)))
+
+    private suspend fun deleteFile(file: FileEntity, copyCandidates: FileCopyFinder.Candidates): FileEntity? {
         val fileToDelete = File(file.uri)
-        if (fileToDelete.exists()) {
-            if (fileToDelete.delete()) {
-                fileTagCrossRefDao.deleteFileTagCrossRefsByFileId(file.fileId)
-                fileDao.deleteFile(file)
+        if (!fileToDelete.exists()) throw FileNotFoundException("File not found")
+        if (!fileToDelete.delete()) throw Exception("Failed to delete file")
 
-                // Delete thumbnail using fileId instead of filename
-                thumbnailRepository.deleteThumbnail(file.fileId)
-
-                // Cache invalidation
-                cacheManager.invalidateFileOperation(file, FileOperation.Deleted)
-
-            } else {
-                throw Exception("Failed to delete file")
-            }
+        val remainingCopy = fileCopyFinder.findCopy(file.fileId, file.uri, copyCandidates)
+        if (remainingCopy != null) {
+            fileDao.updateFiles(listOf(remainingCopy))
+            cacheManager.invalidateFileOperation(file, FileOperation.Moved(remainingCopy.parentUri))
         } else {
-            throw FileNotFoundException("File not found")
+            fileTagCrossRefDao.deleteFileTagCrossRefsByFileId(file.fileId)
+            fileDao.deleteFile(file)
+            thumbnailRepository.deleteThumbnail(file.fileId)
+            cacheManager.invalidateFileOperation(file, FileOperation.Deleted)
         }
+        return remainingCopy
     }
 
     /**
-     * Deletes multiple files.
+     * Deletes multiple files and returns the rows that moved to another identical copy (see [deleteFile]).
      * Attempts every file, then throws if any failed — so the caller learns about partial failures
      * instead of silently seeing a success.
      */
-    suspend fun deleteFiles(files: List<FileEntity>) = withContext(Dispatchers.IO) {
+    suspend fun deleteFiles(files: List<FileEntity>): List<FileEntity> = withContext(Dispatchers.IO) {
+        val copyCandidates = fileCopyFinder.loadCandidates(files.map { it.fileId })
+        val remainingCopies = mutableListOf<FileEntity>()
         val failed = mutableListOf<String>()
         files.forEach { file ->
             try {
-                deleteFile(file)
+                deleteFile(file, copyCandidates)?.let(remainingCopies::add)
             } catch (e: Exception) {
                 Log.e(logTag, "Failed to delete file: ${e.message}")
                 failed.add(file.name)
@@ -530,6 +537,7 @@ class FileRepository @Inject constructor(
         if (failed.isNotEmpty()) {
             throw Exception("Failed to delete ${failed.size} file(s): ${failed.joinToString()}")
         }
+        remainingCopies
     }
 
     /**
@@ -560,17 +568,21 @@ class FileRepository @Inject constructor(
     /**
      * How many tags would be lost by replacing [existingName] in [destinationUri] with [incoming]:
      * the tags of its row, or none when it has no row or shares the incoming fileId (identical
-     * bytes share one row, and its tags stay with the incoming file).
+     * bytes share one row, and its tags stay with the incoming file) or has another identical copy.
      */
     suspend fun countTagsLostByReplacing(incoming: FileEntity, destinationUri: String, existingName: String): Int =
         withContext(Dispatchers.IO) {
             val existing = fileDao.getFileByParentAndName(File(destinationUri).absolutePath, existingName)
-            if (existing == null || existing.fileId == incoming.fileId) 0
+            if (existing == null || existing.fileId == incoming.fileId || findOtherCopy(existing) != null) 0
             else fileTagCrossRefDao.getTagIdsByFileId(existing.fileId).size
         }
 
+    private suspend fun findOtherCopy(file: FileEntity): FileEntity? =
+        fileCopyFinder.findCopy(file.fileId, file.uri, fileCopyFinder.loadCandidates(listOf(file.fileId)))
+
     // Updated renameFile method - thumbnails stay the same since fileId doesn't change
     suspend fun renameFile(file: FileEntity, newName: String) = withContext(Dispatchers.IO) {
+        requireValidEntryName(newName)
         val oldFile = File(file.uri)
         val newFile = File(oldFile.parent, newName)
 
@@ -666,7 +678,8 @@ class FileRepository @Inject constructor(
     /**
      * Moves [file] into [destinationUri] under its own name, replacing the file named
      * [existingName] there: that file is deleted like a normal delete (row, tag links, thumbnail),
-     * unless it shares [file]'s fileId, whose tags and thumbnail are the incoming file's too.
+     * unless it shares [file]'s fileId, whose tags and thumbnail are the incoming file's too, or
+     * another identical copy of it remains, which then keeps them.
      *
      * The existing file is first set aside under a temporary name, not deleted, so a failed move
      * or database update can put everything back; it is deleted only after Room committed.
@@ -694,6 +707,7 @@ class FileRepository @Inject constructor(
         val destinationPath = destinationDirectory.absolutePath
         val replacedRow = fileDao.getFileByParentAndName(destinationPath, existingName)
         val replacedFileId = replacedRow?.fileId?.takeIf { it != file.fileId }
+        val replacedCopy = if (replacedRow != null && replacedFileId != null) findOtherCopy(replacedRow) else null
 
         val setAside = if (existingFile.exists()) {
             File(destinationDirectory, ".keepsake-replacing-${System.nanoTime()}").also { aside ->
@@ -719,6 +733,7 @@ class FileRepository @Inject constructor(
         try {
             fileDao.replaceFileAt(
                 replacedFileId = replacedRow?.fileId,
+                replacedCopy = replacedCopy,
                 fileId = file.fileId,
                 newName = destinationFile.name,
                 newUri = newUri,
@@ -735,8 +750,11 @@ class FileRepository @Inject constructor(
             // the move itself is done; the leftover is a hidden file the next scan lists
             Log.e(logTag, "Could not delete a replaced file")
         }
-        if (replacedFileId != null) thumbnailRepository.deleteThumbnail(replacedFileId)
-        replacedRow?.let { cacheManager.invalidateFileOperation(it, FileOperation.Deleted) }
+        if (replacedFileId != null && replacedCopy == null) thumbnailRepository.deleteThumbnail(replacedFileId)
+        replacedRow?.let {
+            val operation = replacedCopy?.let { copy -> FileOperation.Moved(copy.parentUri) } ?: FileOperation.Deleted
+            cacheManager.invalidateFileOperation(it, operation)
+        }
         cacheManager.invalidateFileOperation(file, FileOperation.Moved(destinationUri))
     }
 }
@@ -744,6 +762,16 @@ class FileRepository @Inject constructor(
 /** A rename would land on a name another entry in the folder already has (compared ignoring case). */
 class FileNameTakenException(val fileName: String) :
     IllegalArgumentException("'$fileName' already exists in this folder")
+
+/** A new name that is blank, "." or "..", or holds a separator, which would move the entry to another folder. */
+class InvalidNameException : IllegalArgumentException("Invalid name")
+
+/** Refuses a name that cannot be one entry inside the current folder. */
+internal fun requireValidEntryName(name: String) {
+    if (name.isBlank() || name == "." || name == ".." || name.contains(File.separatorChar)) {
+        throw InvalidNameException()
+    }
+}
 
 /**
  * The one place a scanned file becomes a row, shared by rebuild and sync so they cannot drift.

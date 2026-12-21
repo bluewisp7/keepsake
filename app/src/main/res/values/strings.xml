@@ -404,8 +404,18 @@
     <string name="error_remove_tag">Could not remove the tag: %1$s</string>
     <string name="error_delete_tag">Could not delete the tag: %1$s</string>
     <string name="error_add_tags">Could not add tags: %1$s</string>
+    <string name="error_delete_tags">Could not delete the tags</string>
+    <string name="error_rename_tag">Could not rename the tag</string>
+    <string name="error_merge_tags">Could not merge the tags. Nothing was changed.</string>
+    <string name="error_group_tags">Could not change the group</string>
     <string name="error_tag_folder">Could not tag the folder\'s files</string>
     <string name="error_delete">Delete failed</string>
+    <!-- after a delete: %1$s is the folder of the identical copy that is left -->
+    <string name="copy_remains">Another copy is still in \"%1$s\"</string>
+    <plurals name="copies_remain">
+        <item quantity="one">%1$d deleted file still has another copy</item>
+        <item quantity="other">%1$d deleted files still have another copy</item>
+    </plurals>
     <string name="error_move">Move failed</string>
     <string name="error_delete_folders">Could not delete the folders</string>
     <string name="error_move_folders">Could not move the folders</string>
@@ -413,6 +423,7 @@
     <string name="error_rename">Rename failed</string>
     <string name="error_folder_name_taken">A folder named \"%1$s\" already exists</string>
     <string name="error_file_name_taken">A file named \"%1$s\" already exists</string>
+    <string name="error_invalid_name">A name can\'t be empty, contain \"/\", or be just \".\" or \"..\"</string>
     <!-- move name clashes -->
     <string name="move_conflict_title">Name already taken</string>
     <string name="move_conflict_file_exists">\"%2$s\" already has a file named \"%1$s\".</string>

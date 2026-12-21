@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.viewer
 
+import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -99,6 +100,14 @@ import java.io.File
 fun ViewerOverlay() {
     val controller = rememberViewerController()
     val session by controller.session.collectAsState()
+    val notice by controller.notice.collectAsState()
+    val context = LocalContext.current
+    LaunchedEffect(notice) {
+        notice?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            controller.clearNotice()
+        }
+    }
     val current = session ?: return
     key(current.id) {
         ViewerHost(session = current, controller = controller)

@@ -277,11 +277,7 @@ fun DirectoriesScreen(
                 title = stringResource(R.string.delete),
                 message = stringResource(R.string.are_you_sure_delete),
                 onConfirm = {
-                    if (selectedFiles.isNotEmpty()) {
-                        directoriesTreeViewModel.deleteSelectedFiles()
-                    } else if (selectedDirectories.isNotEmpty()) {
-                        directoriesTreeViewModel.deleteSelectedDirectories()
-                    }
+                    directoriesTreeViewModel.deleteSelection()
                     showDeleteConfirmation = false
                 },
                 onDismiss = { showDeleteConfirmation = false }
@@ -294,11 +290,7 @@ fun DirectoriesScreen(
                 directories = directoryList,
                 onDismissRequest = { showDirectoryChooser = false },
                 onDirectorySelect = { selectedDirectory ->
-                    if (selectedFiles.isNotEmpty()) {
-                        directoriesTreeViewModel.moveSelectedFiles(selectedDirectory.uri)
-                    } else if (selectedDirectories.isNotEmpty()) {
-                        directoriesTreeViewModel.moveSelectedDirectories(selectedDirectory.uri)
-                    }
+                    directoriesTreeViewModel.moveSelection(selectedDirectory.uri)
                     showDirectoryChooser = false
                 }
             )
@@ -312,11 +304,7 @@ fun DirectoriesScreen(
                 targetFileIds = if (selectedDirectories.isNotEmpty()) emptySet()
                 else selectedFiles.mapTo(HashSet()) { it.fileId },
                 onConfirm = { tagNames ->
-                    if (selectedDirectories.isNotEmpty()) {
-                        directoriesTreeViewModel.addTagToSelectedDirectories(tagNames)
-                    } else {
-                        directoriesTreeViewModel.addTagToSelectedFiles(tagNames)
-                    }
+                    directoriesTreeViewModel.addTagToSelection(tagNames)
                     showAddTagDialog = false
                 }
             )

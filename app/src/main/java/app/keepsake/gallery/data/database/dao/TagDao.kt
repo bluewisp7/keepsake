@@ -133,6 +133,31 @@ interface TagDao {
     suspend fun removeTagFromFiles(fileIds: List<String>, tagId: Long) {
         fileIds.chunked(TAG_LINK_CHUNK_SIZE).forEach { chunk -> deleteTagLinks(tagId, chunk) }
     }
+
+    // ====== Merge ======
+
+    // IGNORE skips files that already carry the target
+    @Query("""
+        INSERT OR IGNORE INTO file_tag_cross_ref (fileId, tagId)
+        SELECT fileId, :targetTagId FROM file_tag_cross_ref WHERE tagId = :sourceTagId
+    """)
+    suspend fun copyTagLinks(sourceTagId: Long, targetTagId: Long)
+
+    @Query("DELETE FROM tags WHERE tagId = :tagId")
+    suspend fun deleteTagById(tagId: Long)
+
+    /**
+     * Merges the source tags into the target, all or nothing. Deleting a source tag also deletes
+     * its links and its group memberships (both cascade); the target does not take over the groups.
+     */
+    @Transaction
+    suspend fun mergeTags(sourceTagIds: List<Long>, targetTagId: Long) {
+        requireNotNull(getTagById(targetTagId)) { "The tag to merge into no longer exists" }
+        sourceTagIds.filter { it != targetTagId }.forEach { sourceTagId ->
+            copyTagLinks(sourceTagId, targetTagId)
+            deleteTagById(sourceTagId)
+        }
+    }
 }
 
 // stays below SQLite's limit on bound variables (999 before SQLite 3.32)

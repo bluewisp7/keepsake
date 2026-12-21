@@ -44,7 +44,7 @@ class FileRepositorySyncTest {
         every { thumbs.thumbnailExists(any()) } returns false
         repo = FileRepository(
             fileDao, directoryDao, syncDao, mockk<FileTagCrossRefDao>(relaxed = true), thumbs, hashes, cache,
-            mockk<ScanFolderResolver>(relaxed = true), mockk<Context>(relaxed = true)
+            mockk<ScanFolderResolver>(relaxed = true), mockk(), mockk<Context>(relaxed = true)
         )
     }
 

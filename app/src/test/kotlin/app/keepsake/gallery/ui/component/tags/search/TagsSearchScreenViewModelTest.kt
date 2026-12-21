@@ -12,6 +12,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -98,5 +99,38 @@ class TagsSearchScreenViewModelTest {
         vm.addTagToSingleFile(file("a"), listOf("beach"))
         assertNotNull(vm.errorMessage.value)
         assertNull(vm.scrollToFileId.value)
+    }
+
+    @Test fun `an older, slower search does not overwrite the results of a newer one`() {
+        val slow = CompletableDeferred<List<FileEntity>>()
+        coEvery { tagRepository.searchFilesByTags(listOf("tr"), any(), any()) } coAnswers { slow.await() }
+        coEvery { tagRepository.searchFilesByTags(listOf("trip"), any(), any()) } returns listOf(file("new"))
+        val vm = viewModel()
+        vm.updateSearchQuery("tr")
+        vm.updateSearchQuery("trip")
+        slow.complete(listOf(file("old")))
+        assertEquals(listOf(file("new")), vm.searchResults.value)
+    }
+
+    @Test fun `clearing the query cancels a running search`() {
+        val slow = CompletableDeferred<List<FileEntity>>()
+        coEvery { tagRepository.searchFilesByTags(any(), any(), any()) } coAnswers { slow.await() }
+        val vm = viewModel()
+        vm.updateSearchQuery("trip")
+        vm.updateSearchQuery("")
+        slow.complete(listOf(file("old")))
+        assertTrue(vm.searchResults.value.isEmpty())
+    }
+
+    @Test fun `a cancelled search does not clear the results on screen`() {
+        val slow = CompletableDeferred<List<FileEntity>>()
+        coEvery { tagRepository.searchFilesByTags(listOf("trip"), any(), any()) } returns listOf(file("a"))
+        coEvery { tagRepository.searchFilesByTags(listOf("beach"), any(), any()) } coAnswers { slow.await() }
+        coEvery { tagRepository.searchFilesByTags(listOf("beaches"), any(), any()) } coAnswers { CompletableDeferred<List<FileEntity>>().await() }
+        val vm = viewModel()
+        vm.updateSearchQuery("trip")
+        vm.updateSearchQuery("beach")
+        vm.updateSearchQuery("beaches")
+        assertEquals(listOf(file("a")), vm.searchResults.value)
     }
 }

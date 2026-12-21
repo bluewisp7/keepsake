@@ -55,9 +55,11 @@ class FileRepositoryDeleteRenameTest {
 
     @After fun tearDown() = db.close()
 
+    private fun copyFinder() = FileCopyFinder(db.fileHashCacheDao(), db.fileDao(), scanFolderResolver)
+
     private fun repository(fileDao: FileDao = db.fileDao()) = FileRepository(
         fileDao, db.directoryDao(), db.syncDao(), db.fileTagCrossRefDao(), thumbnails,
-        mockk(relaxed = true), cache, scanFolderResolver, mockk<Context>(relaxed = true)
+        mockk(relaxed = true), cache, scanFolderResolver, copyFinder(), mockk<Context>(relaxed = true)
     )
 
     private suspend fun addFile(name: String, fileId: String, tagName: String? = null): FileEntity {
@@ -188,6 +190,21 @@ class FileRepositoryDeleteRenameTest {
         repository().renameFile(a, "a.jpg")
         assertEquals(a, row("a"))
         coVerify(exactly = 0) { cache.invalidateFileOperation(any(), any()) }
+    }
+
+    @Test fun `a name that is blank or leads out of the folder is refused`() = runBlocking {
+        val a = addFile("a.jpg", "a", tagName = "trip")
+        File(root, "sub").mkdirs()
+        for (name in listOf("", "  ", ".", "..", "../escaped.jpg", "sub/a.jpg", "/a.jpg")) {
+            try {
+                repository().renameFile(a, name)
+                fail("expected InvalidNameException for '$name'")
+            } catch (_: InvalidNameException) {
+            }
+        }
+        assertEquals("a", File(root, "a.jpg").readText())
+        assertFalse(File(root.parentFile, "escaped.jpg").exists())
+        assertEquals(a, row("a"))
     }
 
     @Test fun `renaming a missing file throws and changes nothing`() = runBlocking {

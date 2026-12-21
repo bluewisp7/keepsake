@@ -129,9 +129,47 @@ class TagRepositoryTest {
         repository.addTagToFile("a", "holiday")
         repository.addTagToFile("b", "holiday")
         repository.addTagToFile("b", "trip")
-        repository.mergeTags(tagId("holiday"), tagId("trip"))
+        repository.mergeTags(listOf(tagId("holiday")), tagId("trip"))
         assertNull(db.tagDao().getTagByName("holiday"))
         assertEquals(setOf("a" to "trip", "b" to "trip"), links())
+    }
+
+    @Test fun `merging several tags keeps the target even when it is one of them`() = runBlocking {
+        repository.addTagToFile("a", "holiday")
+        repository.addTagToFile("b", "vacation")
+        repository.addTagToFile("c", "trip")
+        repository.mergeTags(listOf(tagId("holiday"), tagId("trip"), tagId("vacation")), tagId("trip"))
+        assertEquals(listOf("trip"), db.tagDao().getAllTags().first().map { it.tagName })
+        assertEquals(setOf("a" to "trip", "b" to "trip", "c" to "trip"), links())
+    }
+
+    @Test fun `a merge that fails halfway changes nothing`() = runBlocking {
+        repository.addTagToFile("a", "holiday")
+        repository.addTagToFile("b", "vacation")
+        repository.addTagToFile("c", "trip")
+        val before = links()
+        // the first tag merges, then deleting the second one fails
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_merge BEFORE DELETE ON tags WHEN OLD.tagName = 'vacation' " +
+                "BEGIN SELECT RAISE(ABORT, 'boom'); END"
+        )
+        try {
+            repository.mergeTags(listOf(tagId("holiday"), tagId("vacation")), tagId("trip"))
+            fail("expected the merge to fail")
+        } catch (_: android.database.SQLException) {
+        }
+        assertEquals(before, links())
+        assertEquals(setOf("holiday", "vacation", "trip"), db.tagDao().getAllTags().first().map { it.tagName }.toSet())
+    }
+
+    @Test fun `merging into a tag that is gone deletes nothing`() = runBlocking {
+        repository.getOrCreateCategoryTag("unused")
+        try {
+            repository.mergeTags(listOf(tagId("unused")), 999)
+            fail("expected a refusal")
+        } catch (_: IllegalArgumentException) {
+        }
+        assertEquals(1, db.tagDao().getAllTags().first().size)
     }
 
     // ====== categories ======

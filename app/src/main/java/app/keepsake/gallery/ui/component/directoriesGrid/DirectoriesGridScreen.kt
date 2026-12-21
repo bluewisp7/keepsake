@@ -270,11 +270,7 @@ fun DirectoriesGridScreen(
             title = stringResource(R.string.delete),
             message = stringResource(R.string.are_you_sure_delete),
             onConfirm = {
-                if (selectedFiles.isNotEmpty()) {
-                    directoriesGridViewModel.deleteSelectedFiles()
-                } else if (selectedDirectories.isNotEmpty()) {
-                    directoriesGridViewModel.deleteSelectedDirectories()
-                }
+                directoriesGridViewModel.deleteSelection()
                 showDeleteConfirmation = false
             },
             onDismiss = { showDeleteConfirmation = false }
@@ -287,11 +283,7 @@ fun DirectoriesGridScreen(
             directories = directoryList,
             onDismissRequest = { showDirectoryChooser = false },
             onDirectorySelect = { selectedDir ->
-                if (selectedFiles.isNotEmpty()) {
-                    directoriesGridViewModel.moveSelectedFiles(selectedDir.uri)
-                } else if (selectedDirectories.isNotEmpty()) {
-                    directoriesGridViewModel.moveSelectedDirectories(selectedDir.uri)
-                }
+                directoriesGridViewModel.moveSelection(selectedDir.uri)
                 showDirectoryChooser = false
             }
         )
@@ -306,11 +298,7 @@ fun DirectoriesGridScreen(
             targetFileIds = if (selectedDirectories.isNotEmpty()) emptySet()
             else selectedFiles.mapTo(HashSet()) { it.fileId },
             onConfirm = { tagNames ->
-                if (selectedDirectories.isNotEmpty()) {
-                    directoriesGridViewModel.addTagToSelectedDirectories(tagNames)
-                } else {
-                    directoriesGridViewModel.addTagToSelectedFiles(tagNames)
-                }
+                directoriesGridViewModel.addTagToSelection(tagNames)
                 showAddTagDialog = false
             }
         )

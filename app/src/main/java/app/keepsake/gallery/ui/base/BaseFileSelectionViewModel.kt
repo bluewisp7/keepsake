@@ -13,7 +13,9 @@ import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileNameTakenException
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.InvalidNameException
 import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.data.repository.requireValidEntryName
 import app.keepsake.gallery.data.repository.move.ConflictChoice
 import app.keepsake.gallery.data.repository.move.DestinationEntry
 import app.keepsake.gallery.data.repository.move.MoveCandidate
@@ -23,6 +25,7 @@ import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,6 +157,18 @@ abstract class BaseFileSelectionViewModel(
         _errorMessage.value = message
     }
 
+    /** Shows a message that is not an error in the same snackbar; it can carry names, so it is not logged. */
+    protected open fun showNotice(message: String) { _errorMessage.value = message }
+
+    /** Tells the user that deleted files are still in the library through another identical copy. */
+    protected fun reportRemainingCopies(copies: List<FileEntity>) {
+        if (copies.isEmpty()) return
+        showNotice(
+            if (copies.size == 1) appStrings.get(R.string.copy_remains, File(copies.single().parentUri).name)
+            else appStrings.getQuantity(R.plurals.copies_remain, copies.size, copies.size)
+        )
+    }
+
     // ====== Selection operations ======
 
     fun toggleFileSelection(file: FileEntity, isSelected: Boolean) {
@@ -283,10 +298,12 @@ abstract class BaseFileSelectionViewModel(
 
     /**
      * Applies each tag to every file within the selected directories — including files in all
-     * nested subdirectories, recursively, not just each directory's own immediate files.
+     * nested subdirectories, recursively, not just each directory's own immediate files — and to
+     * the files selected next to them.
      */
     open fun addTagToSelectedDirectories(tagNames: List<String>) {
         val directories = _selectedDirectories.value
+        val filesSelectedToo = selectedFiles.value
         if (directories.isEmpty() || tagNames.isEmpty()) return
         launchDataLoad(
             execution = {
@@ -294,7 +311,8 @@ abstract class BaseFileSelectionViewModel(
                 val subtreeUris = directories
                     .flatMap { collectDirectorySubtreeUris(it.uri, allDirectories) }
                     .distinct()
-                val files = subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) }
+                val files = (filesSelectedToo + subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) })
+                    .distinctBy { it.fileId }
                 tagRepository.addTagsToFiles(files.map { it.fileId }, tagNames)
             },
             onSuccess = {
@@ -319,9 +337,10 @@ abstract class BaseFileSelectionViewModel(
     open fun deleteSelectedFiles() {
         launchDataLoad(
             execution = { fileRepository.deleteFiles(selectedFiles.value) },
-            onSuccess = {
+            onSuccess = { remainingCopies ->
                 clearSelection()
                 onAfterFileOperation()
+                reportRemainingCopies(remainingCopies)
             },
             onFailure = { e ->
                 emitError(e.message ?: appStrings.get(R.string.error_delete))
@@ -346,31 +365,66 @@ abstract class BaseFileSelectionViewModel(
 
     // ====== Directory operations ======
     // Each directory is attempted on its own so one failure does not strand the rest half-done;
-    // failures are reported together afterwards.
+    // failures, those of files selected with them included, are reported together afterwards.
 
-    fun deleteSelectedDirectories() {
-        val directories = _selectedDirectories.value
+    /** Deletes everything selected, files and folders. */
+    fun deleteSelection() {
+        val (files, directories) = topLevelSelection()
+        if (directories.isEmpty()) return deleteSelectedFiles()
+        // by fileId: a later folder can delete the copy an earlier step left a row at, and leave another
+        val remainingCopies = mutableMapOf<String, FileEntity>()
+        fun remember(copies: List<FileEntity>) = copies.forEach { remainingCopies[it.fileId] = it }
         launchDataLoad(
             execution = {
-                runForEachDirectory(directories) { directoryRepository.deleteDirectory(it) }
+                val filesFailure = if (files.isEmpty()) null
+                else failureMessageOf(R.string.error_delete) { remember(fileRepository.deleteFiles(files)) }
+                runForEachDirectory(directories, filesFailure) { remember(directoryRepository.deleteDirectory(it)) }
             },
             onSuccess = { result ->
                 result.succeeded.forEach { forgetExpandedDirectories(it.uri) }
                 finishDirectoryOperation(result)
+                if (result.failureMessages.isEmpty()) {
+                    reportRemainingCopies(remainingCopies.values.filterNot { isInsideAny(it.uri, directories) })
+                }
             },
             onFailure = { e -> emitError(e.message ?: appStrings.get(R.string.error_delete_folders)) }
         )
     }
 
-    /** Moves the selected folders into [destinationUri], asking about name clashes like [moveSelectedFiles]. */
-    fun moveSelectedDirectories(destinationUri: String) {
-        val directories = _selectedDirectories.value
+    /**
+     * Moves everything selected, files and folders, into [destinationUri], asking about name
+     * clashes like [moveSelectedFiles]; every clash of both kinds is answered before anything moves.
+     */
+    fun moveSelection(destinationUri: String) {
+        val (files, directories) = topLevelSelection()
+        if (directories.isEmpty()) return moveSelectedFiles(destinationUri)
         startMove(
             destinationUri,
-            directories.map { MoveCandidate(it.uri, File(it.uri).name, it.parentUri, isDirectory = true) },
+            files.map { MoveCandidate(it.uri, it.name, it.parentUri, isDirectory = false) } +
+                directories.map { MoveCandidate(it.uri, File(it.uri).name, it.parentUri, isDirectory = true) },
+            files = files.associateBy { it.uri },
             directories = directories.associateBy { it.uri }
         )
     }
+
+    /** Adds the tags to every selected file and to every file inside the selected folders. */
+    fun addTagToSelection(tagNames: List<String>) {
+        if (_selectedDirectories.value.isEmpty()) addTagToSelectedFiles(tagNames)
+        else addTagToSelectedDirectories(tagNames)
+    }
+
+    /**
+     * The selection without what lies inside another selected folder: that goes wherever its
+     * folder goes, and handling it again would fail on a path that is no longer there.
+     */
+    private fun topLevelSelection(): Pair<List<FileEntity>, List<DirectoryEntity>> {
+        val directories = _selectedDirectories.value
+        return selectedFiles.value.filterNot { isInsideAny(it.uri, directories) } to
+            directories.filterNot { isInsideAny(it.uri, directories) }
+    }
+
+    private fun isInsideAny(uri: String, directories: List<DirectoryEntity>): Boolean =
+        directories.any { uri.startsWith(it.uri + File.separator) }
 
     // ====== Move name clashes ======
 
@@ -452,14 +506,17 @@ abstract class BaseFileSelectionViewModel(
             }
             is MovePlan.Ready -> {
                 pendingMove = null
-                if (move.files.isNotEmpty()) executeFileMove(move, plan.steps)
+                if (move.directories.isEmpty()) executeFileMove(move, plan.steps)
                 else executeDirectoryMove(move, plan.steps)
             }
         }
     }
 
+    private fun plannedFileMoves(move: PendingMove, steps: List<MoveStep>): List<Pair<FileEntity, MoveStep>> =
+        steps.mapNotNull { step -> move.files[step.key]?.let { it to step } }
+
     private fun executeFileMove(move: PendingMove, steps: List<MoveStep>) {
-        val planned = steps.mapNotNull { step -> move.files[step.key]?.let { it to step } }
+        val planned = plannedFileMoves(move, steps)
         launchDataLoad(
             execution = { fileRepository.moveFiles(planned, move.destinationUri) },
             onSuccess = {
@@ -474,13 +531,17 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
+    /** Moves the folders, after the files selected with them, if any. */
     private fun executeDirectoryMove(move: PendingMove, steps: List<MoveStep>) {
+        val plannedFiles = plannedFileMoves(move, steps)
         val targetNames = steps.filterIsInstance<MoveStep.Move>().associate { it.key to it.targetName }
         // skipped folders, and folders already in the destination, are left out
         val directories = move.directories.values.filter { it.uri in targetNames }
         launchDataLoad(
             execution = {
-                runForEachDirectory(directories) {
+                val filesFailure = if (plannedFiles.isEmpty()) null
+                else failureMessageOf(R.string.error_move) { fileRepository.moveFiles(plannedFiles, move.destinationUri) }
+                runForEachDirectory(directories, filesFailure) {
                     directoryRepository.moveDirectory(it, move.destinationUri, targetNames.getValue(it.uri))
                 }
             },
@@ -500,12 +561,24 @@ abstract class BaseFileSelectionViewModel(
         val failureMessages: List<String>
     )
 
+    /** Runs the file half of a mixed operation; its failure must not keep the folders from being handled. */
+    private suspend fun failureMessageOf(fallbackMessage: Int, operation: suspend () -> Unit): String? =
+        try {
+            operation()
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.message ?: appStrings.get(fallbackMessage)
+        }
+
     private suspend fun runForEachDirectory(
         directories: List<DirectoryEntity>,
+        filesFailure: String?,
         operation: suspend (DirectoryEntity) -> Unit
     ): DirectoryBatchResult {
         val succeeded = mutableListOf<DirectoryEntity>()
-        val failureMessages = mutableListOf<String>()
+        val failureMessages = listOfNotNull(filesFailure).toMutableList()
         directories.forEach { directory ->
             try {
                 operation(directory)
@@ -536,6 +609,7 @@ abstract class BaseFileSelectionViewModel(
     fun renameDirectoryWithChecks(directory: DirectoryEntity, newName: String) {
         launchDataLoad(
             execution = {
+                requireValidEntryName(newName)
                 val parentUri = directory.parentUri
                     ?: throw IllegalArgumentException("Parent URI cannot be null.")
                 // a change of case only is the folder's own name, not a clash (the repository allows it)
@@ -552,8 +626,11 @@ abstract class BaseFileSelectionViewModel(
             },
             onFailure = { e ->
                 emitError(
-                    if (e is FileNameTakenException) appStrings.get(R.string.error_folder_name_taken, e.fileName)
-                    else e.message ?: appStrings.get(R.string.error_rename_folder)
+                    when (e) {
+                        is FileNameTakenException -> appStrings.get(R.string.error_folder_name_taken, e.fileName)
+                        is InvalidNameException -> appStrings.get(R.string.error_invalid_name)
+                        else -> e.message ?: appStrings.get(R.string.error_rename_folder)
+                    }
                 )
             }
         )
@@ -562,6 +639,7 @@ abstract class BaseFileSelectionViewModel(
     private fun renameSingleFile(file: FileEntity, baseNewName: String) {
         launchDataLoad(
             execution = {
+                requireValidEntryName(baseNewName)
                 val fileExtension = baseNewName.substringAfterLast('.', "")
                 val actualBaseName = if (fileExtension.isNotEmpty()) baseNewName.substringBeforeLast('.') else baseNewName
                 var newName = if (fileExtension.isNotEmpty()) "$actualBaseName.$fileExtension" else actualBaseName
@@ -582,13 +660,16 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
-    private fun renameErrorMessage(e: Exception): String =
-        if (e is FileNameTakenException) appStrings.get(R.string.error_file_name_taken, e.fileName)
-        else e.message ?: appStrings.get(R.string.error_rename)
+    private fun renameErrorMessage(e: Exception): String = when (e) {
+        is FileNameTakenException -> appStrings.get(R.string.error_file_name_taken, e.fileName)
+        is InvalidNameException -> appStrings.get(R.string.error_invalid_name)
+        else -> e.message ?: appStrings.get(R.string.error_rename)
+    }
 
     private fun renameMultipleFiles(files: List<FileEntity>, baseNewName: String) {
         launchDataLoad(
             execution = {
+                requireValidEntryName(baseNewName)
                 val highestSuffix = FilePathUtils.getHighestExistingSuffix(
                     baseNewName, files.first().parentUri, directoryRepository
                 )

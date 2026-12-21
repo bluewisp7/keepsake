@@ -8,6 +8,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 
@@ -292,6 +293,10 @@ interface FileDao {
     @Query("DELETE FROM files WHERE fileId = :fileId")
     suspend fun deleteFileById(fileId: String)
 
+    /** Rewrites the rows in place, by fileId, in one transaction: tags and thumbnails stay attached. */
+    @Update
+    suspend fun updateFiles(files: List<FileEntity>)
+
     @Query("DELETE FROM file_tag_cross_ref WHERE fileId = :fileId")
     suspend fun deleteTagLinksByFileId(fileId: String)
 
@@ -299,18 +304,22 @@ interface FileDao {
      * A move that replaces a file: removes the replaced row and its tag links, then moves the
      * incoming row (in place, fileId untouched) to the freed name, in one transaction so the
      * unique (parentUri, name) index never sees both. A replaced row that shares the incoming
-     * fileId (identical bytes) is the same row, so nothing of it is removed.
+     * fileId (identical bytes) is the same row, so nothing of it is removed. When [replacedCopy] is
+     * given, another identical copy of the replaced file remains and its row moves there instead.
      */
     @Transaction
     suspend fun replaceFileAt(
         replacedFileId: String?,
+        replacedCopy: FileEntity?,
         fileId: String,
         newName: String,
         newUri: String,
         newParentUri: String,
         newRelativePath: String
     ) {
-        if (replacedFileId != null && replacedFileId != fileId) {
+        if (replacedCopy != null) {
+            updateFiles(listOf(replacedCopy))
+        } else if (replacedFileId != null && replacedFileId != fileId) {
             deleteTagLinksByFileId(replacedFileId)
             deleteFileById(replacedFileId)
         }

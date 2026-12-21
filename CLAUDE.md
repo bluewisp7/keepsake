@@ -98,7 +98,7 @@ logging: utils/AppLog wraps android.util.Log — d/i/w no-op in release (BuildCo
 
 ## current state
 
-v0.4.0, active development; 0.3.0 is the first public release. User-facing name is Keepsake, the applicationId is `io.github.bluewisp7.keepsake` (it matches the public GitHub identity, so it needs no domain), and the code package and namespace stay `app.keepsake.gallery` (database version 5 is the baseline). Core browse, tag, and auth flows are built and stable. Slideshow and settings are present. No network code exists anywhere. If IMPROVEMENTS.md is present, it tracks tech debt, accepted-risk decisions, and what's already been cleaned up — check it before assuming something listed there is still broken.
+v0.4.1, active development; 0.3.0 is the first public release. User-facing name is Keepsake, the applicationId is `io.github.bluewisp7.keepsake` (it matches the public GitHub identity, so it needs no domain), and the code package and namespace stay `app.keepsake.gallery` (database version 5 is the baseline). Core browse, tag, and auth flows are built and stable. Slideshow and settings are present. No network code exists anywhere. If IMPROVEMENTS.md is present, it tracks tech debt, accepted-risk decisions, and what's already been cleaned up — check it before assuming something listed there is still broken.
 
 ## private journal
 

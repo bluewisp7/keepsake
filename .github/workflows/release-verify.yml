@@ -50,6 +50,8 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" "platforms;android-37.0"
+          # up to v0.4.1 the published APK holds libraries stripped with this NDK; later ones are not stripped
+          "$sdkmanager" "ndk;28.2.13676358"
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:

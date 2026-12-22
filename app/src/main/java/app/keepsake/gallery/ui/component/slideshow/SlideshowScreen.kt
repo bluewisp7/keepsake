@@ -269,21 +269,14 @@ fun SlideshowScreen(
         } else ""
 
         val extension = currentUri.substringAfterLast('.', "").lowercase()
-        val isCurrentImage = AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)
         val isCurrentVideo = AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension)
         val currentPauseState = isCurrentSlidePaused
 
-        // second line of the overlay: what the slideshow timer does on this slide
-        val statusText = when {
-            isVideoPaused -> stringResource(R.string.slideshow_status_video_paused)
-            currentPauseState && isCurrentVideo -> stringResource(R.string.slideshow_status_paused_video_plays)
-            currentPauseState -> stringResource(R.string.slideshow_status_paused)
-            isCurrentImage -> stringResource(R.string.slideshow_status_photo, PHOTO_SLIDE_SECONDS)
-            isCurrentVideo && autoSkipEnabled ->
-                stringResource(R.string.slideshow_status_auto_skip, autoSkipTimer.toInt())
-            isCurrentVideo -> stringResource(R.string.slideshow_status_to_end)
-            else -> null
-        }
+        // second line of the overlay: only whether this slide is paused or playing
+        val statusText = stringResource(
+            if (isVideoPaused || currentPauseState) R.string.slideshow_status_paused
+            else R.string.slideshow_status_playing
+        )
 
         SlideshowImagePrefetch(
             mediaUris = filteredMediaUris,

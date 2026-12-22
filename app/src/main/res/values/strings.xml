@@ -487,12 +487,8 @@
         <item quantity="other">The %1$d files with these names already in \"%2$s\" will be deleted from the device, with their tags. This cannot be undone.</item>
     </plurals>
     <!-- slideshow -->
-    <string name="slideshow_status_paused">Slideshow paused</string>
-    <string name="slideshow_status_paused_video_plays">Slideshow paused, video plays on</string>
-    <string name="slideshow_status_video_paused">Video paused</string>
-    <string name="slideshow_status_photo">Next slide in %1$d s</string>
-    <string name="slideshow_status_auto_skip">Auto-skip after %1$d s</string>
-    <string name="slideshow_status_to_end">Plays to the end</string>
+    <string name="slideshow_status_paused">Paused</string>
+    <string name="slideshow_status_playing">Playing</string>
     <string name="slideshow_empty_title">Nothing to play</string>
     <string name="slideshow_empty_none">There are no photos or videos to show.</string>
     <string name="slideshow_empty_filtered">None of these files match the media types chosen for this slideshow.</string>

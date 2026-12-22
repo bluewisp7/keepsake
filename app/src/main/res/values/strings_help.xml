@@ -108,7 +108,7 @@
     <string name="help_gestures_slideshow_1">Tap the screen to show the controls: position, previous, next, pause slideshow and add tag. They hide again after a few seconds.</string>
     <string name="help_gestures_slideshow_2">Long press a photo to stay on it. Long press again to move on.</string>
     <string name="help_gestures_slideshow_3">To watch more of a video than the auto-skip allows, press the Slideshow button at the top: the video plays on and the slideshow stays there until you press it again. The pause button on the video itself stops only the video.</string>
-    <string name="help_gestures_slideshow_tip">The line under the position counter says what happens next, for example Next slide in 5 s or Plays to the end.</string>
+    <string name="help_gestures_slideshow_tip">The line under the position counter says Playing or Paused.</string>
 
     <!-- selecting many files -->
     <string name="help_select_title">Selecting many files</string>

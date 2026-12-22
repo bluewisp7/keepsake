@@ -32,7 +32,7 @@ import app.keepsake.gallery.utils.AppConstants
 
 /**
  * Slideshow controls shown over the current slide: position counter, a quiet [statusText] line
- * (paused, when the slide moves on), previous / next, pause / resume and add tag. Pause is a
+ * (Paused or Playing), previous / next, pause / resume and add tag. Pause is a
  * labelled pill, because it pauses the slideshow and not the video, which has its own button.
  * Only the buttons take pointer input, so touches elsewhere on the overlay fall through to the
  * slide underneath.
@@ -41,7 +41,7 @@ import app.keepsake.gallery.utils.AppConstants
 fun SlideshowControlsOverlay(
     position: Int,
     total: Int,
-    statusText: String?,
+    statusText: String,
     isPaused: Boolean,
     onPrevious: () -> Unit,
     onTogglePause: () -> Unit,
@@ -63,13 +63,11 @@ fun SlideshowControlsOverlay(
             color = Color.White,
             style = MaterialTheme.typography.labelMedium
         )
-        if (statusText != null) {
-            Text(
-                text = statusText,
-                color = Color.White.copy(alpha = 0.75f),
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
+        Text(
+            text = statusText,
+            color = Color.White.copy(alpha = 0.75f),
+            style = MaterialTheme.typography.labelSmall
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             OverlayIconButton(KeepsakeIcons.Previous, stringResource(R.string.previous), onPrevious)
             SlideshowPausePill(isPaused = isPaused, onClick = onTogglePause)

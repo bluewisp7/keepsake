@@ -2,7 +2,7 @@
 
 What changed in each Keepsake release, newest first. The same notes are in the app (Settings → Help and tips → Changelog) and on each release page, which also lists every commit.
 
-## 0.4.1 · 2026-12-21
+## 0.4.1 · 2026-12-22
 
 - Folders and Folder tree are one screen now. A button at the top right switches the files between grid and list; open folders, the selection and your place stay as they are. Audio files show in both views.
 - Folders draws only the rows on screen, so large folders open and scroll smoothly. The Library loads further ahead, tagging many files is faster, and switching screens is quicker.

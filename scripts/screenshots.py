@@ -218,12 +218,16 @@ def capture(number, settle=2.0):
 
 # ---------------------------------------------------------------- setup
 
+def build_apk():
+    print("building the release apk")
+    subprocess.run([str(ROOT / "gradlew"), "-q", "assembleRelease"], cwd=ROOT, check=True)
+
+
 def prepare_device(build):
     if not MEDIA.is_dir():
         sys.exit(f"demo photos not found in {MEDIA} (set SHOTS_MEDIA, see docs/SCREENSHOTS.md)")
     if build:
-        print("building the release apk")
-        subprocess.run([str(ROOT / "gradlew"), "-q", "assembleRelease"], cwd=ROOT, check=True)
+        build_apk()
     adb("root")
     time.sleep(3)
     adb("wait-for-device")
@@ -444,6 +448,11 @@ def main():
         # a fresh install lists the library; the shots use the grid (the choice is remembered)
         if present("Switch to grid view"):
             tap("Switch to grid view")
+    else:
+        # the current app over the old one, so the demo library stays
+        if not options.no_build:
+            build_apk()
+        adb("install", "-r", str(APK))
 
     done = set()
     for number in sorted(wanted - {11}):

@@ -12,7 +12,7 @@ emulator, installs the app with no data, copies the demo photos, goes through th
 the demo tags and takes every shot. Then look over `build/screenshots/sheet.jpg` and commit what
 changed.
 
-To retake only some shots on the library the last full run left behind:
+To retake only some shots, installing the current build over the library the last full run left behind:
 
 ```bash
 scripts/screenshots.py --only 4 7

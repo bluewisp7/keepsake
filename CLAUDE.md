@@ -111,6 +111,8 @@ If a `JOURNAL.md` exists in the repo root, it is the maintainer's private, untra
 ./gradlew assembleDebug
 ```
 
+Store screenshots are taken by `scripts/screenshots.py` on a dedicated emulator, never by hand (docs/SCREENSHOTS.md). It finds controls by label, so renaming one that it taps means updating the script.
+
 ## ci and releases
 
 - CI runs on GitHub only (`.github/workflows/ci.yml`): `./gradlew test assembleRelease` on every pull request and every push to main, with the actions pinned to a commit. Dependabot (`.github/dependabot.yml`) opens weekly Gradle and actions updates, with Room held back on purpose. GitLab is a mirror for downloads and has no CI (its shared runners need an account verification the maintainer chose not to do), and no Dependabot.

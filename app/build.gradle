@@ -51,6 +51,14 @@ android {
         includeInBundle = false
     }
 
+    // Native libraries (all from androidx) go in as they are. The Gradle plugin strips them only where
+    // its default NDK is installed, so the same commit gave different APKs on different machines.
+    packaging {
+        jniLibs {
+            keepDebugSymbols += "**/*.so"
+        }
+    }
+
     buildTypes {
         release {
             if (hasReleaseKeystore) {

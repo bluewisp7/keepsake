@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -151,6 +153,9 @@ fun VideoSlide(params: VideoSlideParams) {
         exoPlayer.volume = if (isSoundEnabled) 1f else 0f
         onDispose {}
     }
+
+    // leaving the app stops the video, as in the viewer; the listener below reports it as a pause
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { exoPlayer.pause() }
 
     // Control playback based on whether this is the current page and pause state
     LaunchedEffect(isCurrentPage, isPaused) {

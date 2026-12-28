@@ -8,9 +8,11 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 // Robolectric: ThreadSafeLruCache wraps android.util.LruCache
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class CacheManagerTest {
 
     private val capacity = CacheManager.DIRECTORY_FILES_CACHE_SIZE

@@ -19,7 +19,7 @@ android {
         // The install identity. The code package and namespace above stay app.keepsake.gallery.
         applicationId "io.github.bluewisp7.keepsake"
         minSdk = 34
-        targetSdk = 35
+        targetSdk = 37
         versionName = "0.4.1"
         // Derived from versionName (X.Y.Z -> X*10000 + Y*100 + Z), so a version bump stays three lines
         // and every release gets a higher code, which F-Droid and in-place updates need.

@@ -226,4 +226,34 @@ class EncryptedKeyFileTest {
             }
         }
     }
+
+    @Test fun `a damaged file is mended from an intact copy, wherever the damage is`() {
+        val intact = create().bytes
+        val everyField = prefixBytes.filter { it > versionAt } +
+            slotBytes.map { prefixSize + it } + slotBytes.map { prefixSize + slotSize + it }
+        for (index in everyField) {
+            assertArrayEquals("byte $index", intact, EncryptedKeyFile.repair(flip(intact, index), intact))
+        }
+        val zeroedSlot = intact.copyOf().also { it.fill(0, prefixSize, prefixSize + slotSize) }
+        assertArrayEquals(intact, EncryptedKeyFile.repair(zeroedSlot, intact))
+    }
+
+    @Test fun `mending never brings back an older password`() {
+        val created = create()
+        val changed = EncryptedKeyFile.changePassword(created.bytes, created.masterKey, "a newer one".toCharArray(), fast)
+        assertArrayEquals(changed, EncryptedKeyFile.repair(changed, created.bytes))
+
+        // damage in the slot both share is still mended
+        val damaged = flip(changed, prefixSize + slotSize + 70)
+        assertArrayEquals(changed, EncryptedKeyFile.repair(damaged, created.bytes))
+    }
+
+    @Test fun `another vault's copy mends nothing`() {
+        assertNull(EncryptedKeyFile.repair(create().bytes, create().bytes))
+    }
+
+    @Test fun `the key id is the same in the file and from the key`() {
+        val created = create()
+        assertEquals(EncryptedKeyFile.keyIdOf(created.bytes), EncryptedKeyFile.keyIdOf(created.masterKey))
+    }
 }

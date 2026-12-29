@@ -167,6 +167,53 @@ object EncryptedKeyFile {
         return RecoveryKeyReplaced(replaced, recoveryKey)
     }
 
+    /** Which master key the file is for, as hex. Not a secret: it opens nothing. */
+    fun keyIdOf(bytes: ByteArray): String {
+        checkReadable(bytes)
+        return bytes.copyOfRange(MAGIC.size + 1, PREFIX_BYTES).toHexId()
+    }
+
+    fun keyIdOf(masterKey: SecretKey): String = keyId(masterKey).toHexId()
+
+    /**
+     * [bytes] with every damaged part taken from [intact], an undamaged copy of the same key file;
+     * null when the two are not for the same master key.
+     *
+     * A slot counts as damaged only when it can't be a newer one: writing a slot draws a new salt and
+     * nonce, so two different slots that share either of them began as the same. A slot that shares
+     * nothing holds another password, which an older copy must never undo.
+     */
+    fun repair(bytes: ByteArray, intact: ByteArray): ByteArray? {
+        checkReadable(bytes)
+        checkReadable(intact)
+        val slots = listOf(PASSWORD_SLOT, RECOVERY_SLOT)
+        val isSameKey = keyIdOf(bytes) == keyIdOf(intact) || slots.any { sharesSealing(bytes, intact, it) }
+        if (!isSameKey) return null
+        val repaired = bytes.copyOf()
+        intact.copyInto(repaired, 0, 0, PREFIX_BYTES)
+        for (slot in slots) {
+            val offset = slotOffset(slot)
+            if (!hasValidFields(bytes, slot) || sharesSealing(bytes, intact, slot)) {
+                intact.copyInto(repaired, offset, offset, offset + SLOT_BYTES)
+            }
+        }
+        return repaired
+    }
+
+    private fun hasValidFields(bytes: ByteArray, slot: Byte): Boolean {
+        val offset = slotOffset(slot)
+        return bytes[offset] == slot && ByteBuffer.wrap(bytes).getInt(offset + 1) in MIN_ITERATIONS..MAX_ITERATIONS
+    }
+
+    private fun sharesSealing(bytes: ByteArray, other: ByteArray, slot: Byte): Boolean {
+        val salt = slotOffset(slot) + 1 + 4
+        val nonce = salt + SALT_BYTES
+        val sealed = nonce + NONCE_BYTES
+        return listOf(salt to SALT_BYTES, nonce to NONCE_BYTES, sealed to KEY_BYTES + TAG_BYTES).any { (start, size) ->
+            (start until start + size).all { bytes[it] == other[it] }
+        }
+    }
+
     private fun requireUsable(password: CharArray, iterations: Int) {
         require(isValidPassword(password)) { "The password is too short" }
         require(iterations in MIN_ITERATIONS..MAX_ITERATIONS) { "Iterations out of range" }

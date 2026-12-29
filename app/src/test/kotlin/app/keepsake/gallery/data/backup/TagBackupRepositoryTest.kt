@@ -1,20 +1,34 @@
 package app.keepsake.gallery.data.backup
 
 import android.content.Context
+import androidx.documentfile.provider.DocumentFile
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.keepsake.gallery.data.database.AppDatabase
 import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.encrypted.EncryptedFolder
+import app.keepsake.gallery.data.encrypted.EncryptedKeyFile
+import app.keepsake.gallery.data.repository.ScanFolderResolver
 import app.keepsake.gallery.data.repository.TagRepository
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -27,6 +41,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TagBackupRepositoryTest {
 
+    @get:Rule val temp = TemporaryFolder()
+
     private lateinit var db: AppDatabase
     private lateinit var tags: TagRepository
     private lateinit var backups: TagBackupRepository
@@ -36,7 +52,7 @@ class TagBackupRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         tags = TagRepository(db.fileDao(), db.tagDao(), db.fileTagCrossRefDao(), db.tagGroupDao())
-        backups = TagBackupRepository(context, db.tagBackupDao())
+        backups = TagBackupRepository(context, db.tagBackupDao(), mockk())
         runBlocking {
             db.fileDao().insertFiles(listOf("a", "b", "c").map { id ->
                 FileEntity(id, "/r/$id.jpg", "$id.jpg", "image/jpeg", "/r", "$id.jpg", 1, 1, 1)
@@ -133,5 +149,43 @@ class TagBackupRepositoryTest {
         assertEquals(snapshot.tags.toSet(), restored.tags.toSet())
         assertEquals(snapshot.fileTagCrossRefs.toSet(), restored.fileTagCrossRefs.toSet())
         assertTrue(restored.tagGroupCrossRefs.isEmpty())
+    }
+
+    @Test fun `each backup keeps one copy of the encrypted folders' key file, and none is needed`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val backupFolder = temp.newFolder("backups")
+        val scanFolder = temp.newFolder("scan")
+        val resolver = mockk<ScanFolderResolver> { coEvery { getScanFolderPath() } returns scanFolder.path }
+        val repository = TagBackupRepository(context, db.tagBackupDao(), resolver)
+        // with a PIN, because a folder given as a plain File adds ".json" to a name that already has it
+        suspend fun backUp() = repository.backup("content://backups", "1234".toCharArray())
+        fun keyCopies() = backupFolder.listFiles().orEmpty().filter { TagBackupFormat.isKeyFileName(it.name) }
+        mockkStatic(DocumentFile::class)
+        try {
+            every { DocumentFile.fromTreeUri(any(), any()) } answers { DocumentFile.fromFile(backupFolder) }
+            backUp()
+            assertEquals(0, keyCopies().size)
+
+            val keyFile = File(scanFolder, EncryptedFolder.DIR_NAME).apply { mkdir() }.resolve(EncryptedFolder.KEY_FILE_NAME)
+            val first = EncryptedKeyFile.create("first password".toCharArray(), 100_000)
+            keyFile.writeBytes(first.bytes)
+            repeat(2) { backUp() }
+            assertArrayEquals(first.bytes, keyCopies().single().readBytes())
+
+            // a changed password makes another copy, and the older one stays
+            keyFile.writeBytes(
+                EncryptedKeyFile.changePassword(first.bytes, first.masterKey, "second password".toCharArray(), 100_000)
+            )
+            backUp()
+            assertEquals(2, keyCopies().size)
+
+            keyFile.writeBytes(ByteArray(20))
+            backUp()
+            assertEquals(2, keyCopies().size)
+            // the key files are never offered as tag backups
+            assertNull(TagBackupFormat.parseFileName(TagBackupFormat.keyFileNameFor(now)))
+        } finally {
+            unmockkStatic(DocumentFile::class)
+        }
     }
 }

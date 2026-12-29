@@ -58,6 +58,7 @@ object TagBackupFormat {
     const val ENCRYPTED_MIME_TYPE = "application/octet-stream"
 
     private const val FILE_PREFIX = "keepsake-tags-"
+    private const val KEY_FILE_PREFIX = "keepsake-encrypted-folders-"
     private const val PLAIN_EXTENSION = ".json"
     private const val ENCRYPTED_EXTENSION = ".enc"
     private val nameTimeFormat = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
@@ -70,6 +71,12 @@ object TagBackupFormat {
         val stamp = LocalDateTime.ofInstant(createdAt, zone).format(nameTimeFormat)
         return FILE_PREFIX + stamp + if (isEncrypted) ENCRYPTED_EXTENSION else PLAIN_EXTENSION
     }
+
+    /** The encrypted folders' key file, kept beside the backup of [createdAt]. */
+    fun keyFileNameFor(createdAt: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
+        KEY_FILE_PREFIX + LocalDateTime.ofInstant(createdAt, zone).format(nameTimeFormat) + ".key"
+
+    fun isKeyFileName(name: String): Boolean = name.startsWith(KEY_FILE_PREFIX)
 
     /** Null for anything that isn't a backup this app wrote (including .tmp leftovers). */
     fun parseFileName(name: String, zone: ZoneId = ZoneId.systemDefault()): TagBackupFileName? {

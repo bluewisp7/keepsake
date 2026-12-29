@@ -5,8 +5,12 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import app.keepsake.gallery.data.database.dao.TagBackupDao
+import app.keepsake.gallery.data.encrypted.EncryptedFolder
+import app.keepsake.gallery.data.encrypted.EncryptedKeyFile
+import app.keepsake.gallery.data.repository.ScanFolderResolver
 import app.keepsake.gallery.utils.AppLog as Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.time.Instant
@@ -40,6 +44,8 @@ data class TagBackupEntry(
  *   database is touched, then replaces all tag data in one transaction, so any failure
  *   changes nothing.
  *
+ * - every backup also keeps a copy of the encrypted folders' key file beside it, see [backUpKeyFile].
+ *
  * PINs arrive as char arrays owned by the caller, who clears them. Never log a PIN, a file
  * name, a URI or decoded content.
  *
@@ -51,6 +57,7 @@ data class TagBackupEntry(
 class TagBackupRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val tagBackupDao: TagBackupDao,
+    private val scanFolderResolver: ScanFolderResolver,
 ) {
     private val logTag = "TagBackupRepository"
     private val mutex = Mutex()
@@ -77,13 +84,51 @@ class TagBackupRepository @Inject constructor(
      * Returns only after the file was read back and decoded to the same data.
      */
     suspend fun backup(backupDirUri: String?, pin: CharArray?): TagBackupEntry = mutex.withLock {
+        writeBackup(backupDirUri, pin).also { backUpKeyFile(backupDirUri, it.createdAt) }
+    }
+
+    /**
+     * Without its key file nothing in the encrypted folder can be opened, so a copy goes where the
+     * backups are. It opens nothing without the password or recovery key of that day. The tag backup
+     * is done by now and stands whatever happens here; the next backup tries again.
+     */
+    private suspend fun backUpKeyFile(backupDirUri: String?, createdAt: Instant) = withContext(Dispatchers.IO) {
+        try {
+            val scanFolder = scanFolderResolver.getScanFolderPath() ?: return@withContext
+            val keyFile = File(File(scanFolder, EncryptedFolder.DIR_NAME), EncryptedFolder.KEY_FILE_NAME)
+            if (!keyFile.isFile) return@withContext
+            val bytes = keyFile.readBytes()
+            // a damaged one is not worth keeping
+            EncryptedKeyFile.keyIdOf(bytes)
+
+            val folder = openFolder(backupDirUri, needsWrite = true)
+            val hasCopy = folder.listFiles().any {
+                it.isFile && it.length() == bytes.size.toLong() && TagBackupFormat.isKeyFileName(it.name.orEmpty()) &&
+                    readAll(it.uri).contentEquals(bytes)
+            }
+            if (hasCopy) return@withContext
+            val name = uniqueName(folder, TagBackupFormat.keyFileNameFor(createdAt))
+            val copy = folder.createFile(TagBackupFormat.ENCRYPTED_MIME_TYPE, name) ?: return@withContext
+            val isWritten = runCatching {
+                writeAll(copy.uri, bytes)
+                readAll(copy.uri).contentEquals(bytes)
+            }.getOrDefault(false)
+            if (!isWritten) copy.delete()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(logTag, "Key file copy failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private suspend fun writeBackup(backupDirUri: String?, pin: CharArray?): TagBackupEntry {
         val folder = withContext(Dispatchers.IO) { openFolder(backupDirUri, needsWrite = true) }
         val createdAt = Instant.now()
         val data = tagBackupDao.snapshot()
         val bytes = withContext(Dispatchers.Default) { TagBackupFormat.encodeFile(data, createdAt, pin) }
         val isEncrypted = pin != null
 
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val name = uniqueName(folder, TagBackupFormat.fileNameFor(createdAt, isEncrypted))
             val mimeType = if (isEncrypted) TagBackupFormat.ENCRYPTED_MIME_TYPE else TagBackupFormat.PLAIN_MIME_TYPE
             val file = folder.createFile(mimeType, name)

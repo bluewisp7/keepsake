@@ -14,6 +14,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.spyk
 import io.mockk.unmockkStatic
 import java.io.File
 import java.time.Instant
@@ -157,12 +158,17 @@ class TagBackupRepositoryTest {
         val scanFolder = temp.newFolder("scan")
         val resolver = mockk<ScanFolderResolver> { coEvery { getScanFolderPath() } returns scanFolder.path }
         val repository = TagBackupRepository(context, db.tagBackupDao(), resolver)
-        // with a PIN, because a folder given as a plain File adds ".json" to a name that already has it
-        suspend fun backUp() = repository.backup("content://backups", "1234".toCharArray())
+        // a plain File folder adds an extension to every name; the system's picker keeps names, so this one does too
+        val folder = spyk(DocumentFile.fromFile(backupFolder)) {
+            every { createFile(any(), any()) } answers {
+                DocumentFile.fromFile(File(backupFolder, secondArg<String>()).apply { check(createNewFile()) })
+            }
+        }
+        suspend fun backUp() = repository.backup("content://backups", pin = null)
         fun keyCopies() = backupFolder.listFiles().orEmpty().filter { TagBackupFormat.isKeyFileName(it.name) }
         mockkStatic(DocumentFile::class)
         try {
-            every { DocumentFile.fromTreeUri(any(), any()) } answers { DocumentFile.fromFile(backupFolder) }
+            every { DocumentFile.fromTreeUri(any(), any()) } returns folder
             backUp()
             assertEquals(0, keyCopies().size)
 
@@ -182,6 +188,7 @@ class TagBackupRepositoryTest {
             keyFile.writeBytes(ByteArray(20))
             backUp()
             assertEquals(2, keyCopies().size)
+            assertEquals(5, backupFolder.list()!!.count { TagBackupFormat.parseFileName(it) != null })
             // the key files are never offered as tag backups
             assertNull(TagBackupFormat.parseFileName(TagBackupFormat.keyFileNameFor(now)))
         } finally {

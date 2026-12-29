@@ -6,6 +6,7 @@ Point it at a folder on the phone or on removable storage. Keepsake scans that f
 • No internet permission, no accounts, no ads, no analytics, no crash reporting
 • Android auto-backup is off, so the library database never leaves the device
 • App lock with fingerprint or PIN; the app switcher preview can be hidden
+• Encrypted folders with a password of their own, for any kind of file
 
 <b>Library</b>
 • Tags instead of albums: search by tag, hide files behind a hidden tag, group, merge and bulk-edit tags in the tag manager

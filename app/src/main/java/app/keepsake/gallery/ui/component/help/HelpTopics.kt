@@ -245,6 +245,7 @@ object HelpTopics {
             icon = KeepsakeIcons.WhatsNew,
             category = HelpCategory.ABOUT,
             blocks = listOf(
+                Release("0.5.0", R.string.help_changelog_500, R.string.whats_new_500),
                 Release("0.4.1", R.string.help_changelog_401, R.string.whats_new_401),
                 Release("0.4.0", R.string.help_changelog_400, R.string.whats_new_400),
                 Release("0.3.0", R.string.help_changelog_300, R.string.whats_new_300),

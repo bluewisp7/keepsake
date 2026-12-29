@@ -23,6 +23,7 @@ More in [the screenshots folder](fastlane/metadata/android/en-US/images/phoneScr
 - **Tags**: tag many files at once, search with includes and excludes, saved searches on the Menu, tag groups, and hidden tags.
 - **Moves and renames keep tags**, and a name clash asks before anything is replaced.
 - **Lock** with fingerprint or PIN, a lock timeout and an option to hide the preview in recent apps.
+- **Encrypted folders** with a password of their own, for any kind of file. While unlocked, their files show up in the library, search and slideshows too.
 - **Tag backups**, optionally protected with a PIN.
 - **Share** to other apps, and **Help** in Settings that explains it all.
 

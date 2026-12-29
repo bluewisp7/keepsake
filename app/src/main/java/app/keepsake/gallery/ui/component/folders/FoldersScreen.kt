@@ -1,6 +1,10 @@
 package app.keepsake.gallery.ui.component.folders
 
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
+import app.keepsake.gallery.ui.component.common.LockEncryptedButton
+import app.keepsake.gallery.ui.component.common.MoveBackToLibraryDialog
+import app.keepsake.gallery.ui.component.common.OnEncryptedFoldersLocked
+import app.keepsake.gallery.ui.component.common.openOutsideViewer
 import app.keepsake.gallery.ui.component.common.rememberFolderDragToSelectModifier
 import app.keepsake.gallery.ui.component.common.EmptyState
 import app.keepsake.gallery.ui.component.common.FOLDER_GRID_COLUMNS
@@ -27,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import app.keepsake.gallery.R
@@ -46,9 +49,9 @@ import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
 import app.keepsake.gallery.ui.navigation.navigateToEncrypt
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.toMediaUris
-import app.keepsake.gallery.utils.FileOpenUtils
-import app.keepsake.gallery.utils.FilePathUtils
-import java.io.File
+import app.keepsake.gallery.utils.actualMimeType
+import app.keepsake.gallery.utils.isEncrypted
+import app.keepsake.gallery.utils.plainFiles
 
 /**
  * Project: Keepsake
@@ -89,6 +92,16 @@ fun FoldersScreen(
 
     val isSelectionModeActive = selectedFiles.isNotEmpty() || selectedDirectories.isNotEmpty()
 
+    val encryptedCount = remember(selectedFiles) { selectedFiles.count { it.isEncrypted } }
+    var showMoveBackDialog by remember { mutableStateOf(false) }
+    OnEncryptedFoldersLocked {
+        showAddTagDialog = false
+        showAddTagDialogForSingleFile = false
+        fileForSingleTagAdd = null
+        showDeleteConfirmation = false
+        showMoveBackDialog = false
+    }
+
     // Handle back button press when in selection mode
     SelectionBackHandler(
         isSelectionModeActive = isSelectionModeActive,
@@ -118,6 +131,7 @@ fun FoldersScreen(
                     }
                 },
                 actions = {
+                    LockEncryptedButton()
                     FolderSelectionActions(
                         isGridView = isGridView,
                         onToggleGridView = { isGridView?.let { foldersViewModel.setGridView(!it) } },
@@ -152,9 +166,10 @@ fun FoldersScreen(
                 },
                 onAddTagClick = { showAddTagDialog = true },
                 onEncryptClick = {
-                    navController.navigateToEncrypt(selectedFiles, selectedDirectories)
+                    navController.navigateToEncrypt(selectedFiles.plainFiles(), selectedDirectories)
                     foldersViewModel.clearSelection()
-                }
+                },
+                onMoveBackClick = { showMoveBackDialog = true }
             )
         }
     ) { innerPadding ->
@@ -198,14 +213,13 @@ fun FoldersScreen(
                     onFolderSelectedChange = foldersViewModel::toggleDirectorySelection,
                     onSectionClick = foldersViewModel::toggleSectionFolded,
                     onFileClick = { file ->
-                        val mimeType = FilePathUtils.getMimeType(File(file.uri))
-                        if (isViewableInViewer(mimeType)) {
+                        if (isViewableInViewer(file.actualMimeType)) {
                             val folderFiles = foldersViewModel
                                 .getFilesWithTagsForDirectory(file.parentUri)
                                 .map { it.file }
                             openInViewer(photosThenVideos(folderFiles), file)
                         } else {
-                            FileOpenUtils.openExternally(context, file.uri, mimeType)
+                            openOutsideViewer(context, file)
                         }
                     },
                     onFilesSelectedChange = foldersViewModel::setFilesSelected,
@@ -280,6 +294,7 @@ fun FoldersScreen(
             DeleteConfirmationDialog(
                 fileCount = selectedFiles.size,
                 folderCount = selectedDirectories.size,
+                encryptedCount = encryptedCount,
                 onConfirm = {
                     foldersViewModel.deleteSelection()
                     showDeleteConfirmation = false
@@ -300,6 +315,14 @@ fun FoldersScreen(
             )
         }
         MoveConflictDialogHost(foldersViewModel)
+
+        if (showMoveBackDialog) {
+            MoveBackToLibraryDialog(
+                fileCount = selectedFiles.size,
+                onConfirm = foldersViewModel::moveSelectionBackToLibrary,
+                onDismiss = { showMoveBackDialog = false }
+            )
+        }
 
         if (showAddTagDialog) {
             AddTagDialog(

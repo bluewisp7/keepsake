@@ -1,5 +1,7 @@
 package app.keepsake.gallery.ui.component.tags.tagger
 
+import app.keepsake.gallery.data.repository.LibraryFiles
+import app.keepsake.gallery.utils.actualMimeType
 import app.keepsake.gallery.utils.dataOrDefaults
 import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.AppStrings
@@ -11,6 +13,7 @@ import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.ui.base.BaseFileSelectionViewModel
 import app.keepsake.gallery.utils.AppConstants
+import app.keepsake.gallery.utils.listId
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import app.keepsake.gallery.data.database.entity.FileWithTags
@@ -18,7 +21,6 @@ import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.utils.AppLog as Log
-import app.keepsake.gallery.utils.FilePathUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -45,19 +47,21 @@ class TaggerViewModel internal constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
+    libraryFiles: LibraryFiles,
     appStrings: AppStrings,
     private val dataStore: DataStore<Preferences>,
     ioDispatcher: CoroutineDispatcher
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings, ioDispatcher) {
 
     // ioDispatcher is a seam for tests (its init loads at once); Hilt uses this one
     @Inject constructor(
         fileRepository: FileRepository,
         directoryRepository: DirectoryRepository,
         tagRepository: TagRepository,
-        appStrings: AppStrings,
+        libraryFiles: LibraryFiles,
+    appStrings: AppStrings,
         dataStore: DataStore<Preferences>
-    ) : this(fileRepository, directoryRepository, tagRepository, appStrings, dataStore, Dispatchers.IO)
+    ) : this(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings, dataStore, Dispatchers.IO)
 
     private val TAG = "TaggerViewModel"
 
@@ -76,12 +80,12 @@ class TaggerViewModel internal constructor(
         viewModelScope.launch { dataStore.editOrLog(TAG) { it[gridViewKey] = enabled } }
     }
 
-    /** Shows [fileId] in the one-file view, keeping next/previous in step with the list. */
-    fun openFile(fileId: String) {
-        val index = fileIds.indexOf(fileId)
+    /** Shows [file] in the one-file view, keeping next/previous in step with the list. */
+    fun openFile(file: FileEntity) {
+        val index = _files.value.indexOfFirst { it.listId == file.listId }
         if (index < 0) return
         currentIndex = index
-        loadFileById(fileId)
+        loadCurrentFile()
     }
 
     // grid-mode tag and delete actions come from the base; reload so filters (e.g. only untagged) apply again
@@ -91,7 +95,6 @@ class TaggerViewModel internal constructor(
     private val _currentFile = MutableStateFlow<FileWithTags?>(null)
     val currentFile: StateFlow<FileWithTags?> = _currentFile
 
-    private val fileIds = mutableListOf<String>()
     private var currentIndex = 0
 
     // Added state variables for filters
@@ -125,13 +128,13 @@ class TaggerViewModel internal constructor(
         launchDataLoad(
             execution = {
                 val baseFiles = if (_onlyUntagged.value) {
-                    fileRepository.getAllUntaggedFiles()
+                    libraryFiles.getUntaggedFiles()
                 } else {
-                    fileRepository.getAllFilesExcludingHidden()
+                    libraryFiles.getAllFiles()
                 }
                 // Filter files based on the photo/video filters
                 val mimeFiltered = baseFiles.filter { file ->
-                    val mimeType = FilePathUtils.getMimeType(File(file.uri))
+                    val mimeType = file.actualMimeType
                     (_showPhotos.value && mimeType.startsWith("image")) ||
                             (_showVideos.value && mimeType.startsWith("video"))
                 }
@@ -141,7 +144,7 @@ class TaggerViewModel internal constructor(
                 if (wantedTags.isEmpty() || _onlyUntagged.value) {
                     mimeFiltered
                 } else {
-                    val matchingIds = tagRepository.searchFilesByTags(
+                    val matchingIds = libraryFiles.searchFilesByTags(
                         includeTerms = wantedTags,
                         matchAllIncluded = false
                     ).map { it.fileId }.toSet()
@@ -149,21 +152,8 @@ class TaggerViewModel internal constructor(
                 }
             },
             onSuccess = { filteredFiles ->
-                // Clear and update fileIds list
-                fileIds.clear()
-                fileIds.addAll(filteredFiles.map { it.fileId })
                 _files.value = filteredFiles
-
-                // Reset currentIndex if necessary
-                if (currentIndex >= fileIds.size) {
-                    currentIndex = 0
-                }
-
-                if (fileIds.isNotEmpty()) {
-                    loadFileById(fileIds[currentIndex])
-                } else {
-                    _currentFile.value = null
-                }
+                showCurrentIndex()
             },
             onFailure = { e ->
                 Log.e(TAG, "Error loading file IDs: ${e.message}")
@@ -172,14 +162,19 @@ class TaggerViewModel internal constructor(
         )
     }
 
-    private fun loadFileById(fileId: String) {
+    private fun showCurrentIndex() {
+        if (currentIndex >= _files.value.size) currentIndex = 0
+        if (_files.value.isEmpty()) _currentFile.value = null else loadCurrentFile()
+    }
+
+    // read again instead of taken from the list, for its tags
+    private suspend fun currentFileWithTags(): FileWithTags? =
+        _files.value.getOrNull(currentIndex)?.let { getFileWithTags(it) }
+
+    private fun loadCurrentFile() {
         launchDataLoad(
-            execution = {
-                fileRepository.getFileWithTagsById(fileId)
-            },
-            onSuccess = { fileWithTags ->
-                _currentFile.value = fileWithTags
-            },
+            execution = { currentFileWithTags() },
+            onSuccess = { fileWithTags -> _currentFile.value = fileWithTags },
             onFailure = { e ->
                 Log.e(TAG, "Error loading file: ${e.message}")
                 _currentFile.value = null
@@ -187,55 +182,31 @@ class TaggerViewModel internal constructor(
         )
     }
 
-    fun nextFile() {
-        launchDataLoad(
-            execution = {
-                if (fileIds.isNotEmpty()) {
-                    currentIndex = (currentIndex + 1) % fileIds.size
-                    fileRepository.getFileWithTagsById(fileIds[currentIndex])
-                } else null
-            },
-            onSuccess = { fileWithTags ->
-                _currentFile.value = fileWithTags
-            },
-            onFailure = { e ->
-                Log.e(TAG, "Error loading next file: ${e.message}")
-            }
-        )
+    /** Drops locked files at once; the file in view gives way to its neighbour. */
+    override fun removeFromView(isGone: (FileEntity) -> Boolean) {
+        super.removeFromView(isGone)
+        val files = _files.value
+        if (files.none(isGone)) return
+        val goneBefore = files.take(currentIndex).count(isGone)
+        _files.value = files.filterNot(isGone)
+        currentIndex -= goneBefore
+        if (_currentFile.value?.file?.let(isGone) == true) {
+            _currentFile.value = null
+            showCurrentIndex()
+        }
     }
 
-    fun previousFile() {
-        launchDataLoad(
-            execution = {
-                if (fileIds.isNotEmpty()) {
-                    currentIndex = if (currentIndex - 1 < 0) fileIds.size - 1 else currentIndex - 1
-                    fileRepository.getFileWithTagsById(fileIds[currentIndex])
-                } else null
-            },
-            onSuccess = { fileWithTags ->
-                _currentFile.value = fileWithTags
-            },
-            onFailure = { e ->
-                Log.e(TAG, "Error loading previous file: ${e.message}")
-            }
-        )
-    }
+    fun nextFile() = showIndex { index, size -> (index + 1) % size }
 
-    fun randomFile() {
-        launchDataLoad(
-            execution = {
-                if (fileIds.isNotEmpty()) {
-                    currentIndex = (fileIds.indices).random()
-                    fileRepository.getFileWithTagsById(fileIds[currentIndex])
-                } else null
-            },
-            onSuccess = { fileWithTags ->
-                _currentFile.value = fileWithTags
-            },
-            onFailure = { e ->
-                Log.e(TAG, "Error loading random file: ${e.message}")
-            }
-        )
+    fun previousFile() = showIndex { index, size -> if (index == 0) size - 1 else index - 1 }
+
+    fun randomFile() = showIndex { _, size -> (0 until size).random() }
+
+    private fun showIndex(next: (index: Int, size: Int) -> Int) {
+        val size = _files.value.size
+        if (size == 0) return
+        currentIndex = next(currentIndex.coerceIn(0, size - 1), size)
+        loadCurrentFile()
     }
 
     /**
@@ -251,7 +222,7 @@ class TaggerViewModel internal constructor(
                         tagRepository.addTagToFile(fileWithTags.file.fileId, tagName)
                     }
                     // Fetch the updated file with tags
-                    fileRepository.getFileWithTagsById(fileWithTags.file.fileId)
+                    getFileWithTags(fileWithTags.file)
                 },
                 onSuccess = { updatedFileWithTags ->
                     _currentFile.value = updatedFileWithTags
@@ -271,7 +242,7 @@ class TaggerViewModel internal constructor(
                         fileWithTags.file.fileId,
                         tag.tagId
                     )
-                    fileRepository.getFileWithTagsById(fileWithTags.file.fileId)
+                    getFileWithTags(fileWithTags.file)
                 },
                 onSuccess = { updatedFileWithTags ->
                     _currentFile.value = updatedFileWithTags
@@ -289,37 +260,16 @@ class TaggerViewModel internal constructor(
     fun deleteCurrentFile() {
         currentFile.value?.let { fileWithTags ->
             launchDataLoad(
-                execution = {
-                    // Delete the file using the FileRepository
-                    val remainingCopy = fileRepository.deleteFile(fileWithTags.file)
-
-                    // Remove the deleted fileId from our list
-                    fileIds.remove(fileWithTags.file.fileId)
-                    _files.value = _files.value.filterNot { it.fileId == fileWithTags.file.fileId }
-
-                    // Load the next file if available
-                    val nextFile = if (fileIds.isNotEmpty()) {
-                        // Adjust currentIndex if needed
-                        if (currentIndex >= fileIds.size) {
-                            currentIndex = 0
-                        }
-                        fileRepository.getFileWithTagsById(fileIds[currentIndex])
-                    } else {
-                        null
-                    }
-                    nextFile to remainingCopy
-                },
-                onSuccess = { (nextFileWithTags, remainingCopy) ->
-                    reportRemainingCopies(listOfNotNull(remainingCopy))
-                    _currentFile.value = nextFileWithTags
-
-                    // If all files have been deleted, refresh the fileIds list
-                    if (fileIds.isEmpty()) {
-                        loadAllFileIds()
-                    }
+                execution = { libraryFiles.deleteFiles(listOf(fileWithTags.file)) },
+                onSuccess = { remainingCopies ->
+                    _files.value = _files.value.filterNot { it.listId == fileWithTags.file.listId }
+                    reportRemainingCopies(remainingCopies)
+                    // when that was the last one, others may match the filters by now
+                    if (_files.value.isEmpty()) loadAllFileIds() else showCurrentIndex()
                 },
                 onFailure = { e ->
-                    Log.e(TAG, "Error deleting file: ${e.message}")
+                    Log.e(TAG, "Error deleting file")
+                    reportDeleteFailure(e)
                 }
             )
         }

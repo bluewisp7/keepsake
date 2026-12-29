@@ -37,7 +37,7 @@ private enum class AccessDialog { CHANGE_PASSWORD, NEW_RECOVERY_KEY }
  * Project: Keepsake
  * File: EncryptedFoldersSettingsSection
  *
- * Password, recovery key, fingerprint and "Lock now" of the open encrypted folders, with their
+ * Password, recovery key, fingerprint, showing in the lists and "Lock now" of the open encrypted folders, with their
  * dialogs. Goes inside the content of an [EncryptedFoldersGate], on the same navigation entry; the
  * caller gives the 16dp side margins.
  *
@@ -49,6 +49,7 @@ private enum class AccessDialog { CHANGE_PASSWORD, NEW_RECOVERY_KEY }
 fun EncryptedFoldersSettingsSection(modifier: Modifier = Modifier) {
     val viewModel: EncryptedFoldersAccessViewModel = hiltViewModel()
     val form by viewModel.form.collectAsState()
+    val showsEncrypted by viewModel.showsEncrypted.collectAsState()
     val activity = LocalActivity.current as? FragmentActivity
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<AccessDialog?>(null) }
@@ -94,6 +95,16 @@ fun EncryptedFoldersSettingsSection(modifier: Modifier = Modifier) {
                 icon = KeepsakeIcons.Fingerprint,
                 onClick = ::toggleFingerprint,
                 trailing = { GroupedSwitch(form.isFingerprintOn) { toggleFingerprint() } }
+            )
+        }
+        showsEncrypted?.let { isShown ->
+            GroupedDivider()
+            GroupedRow(
+                title = stringResource(R.string.encrypted_show_in_library),
+                supportingText = stringResource(R.string.encrypted_show_in_library_desc),
+                icon = KeepsakeIcons.Library,
+                onClick = { viewModel.setShowsEncrypted(!isShown) },
+                trailing = { GroupedSwitch(isShown, viewModel::setShowsEncrypted) }
             )
         }
         GroupedDivider()

@@ -1,12 +1,14 @@
 package app.keepsake.gallery.ui.component.tags.tagger
 
+import androidx.compose.ui.res.pluralStringResource
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
+import app.keepsake.gallery.ui.component.common.LockEncryptedButton
+import app.keepsake.gallery.ui.component.common.MoveBackToLibraryDialog
+import app.keepsake.gallery.ui.component.common.OnEncryptedFoldersLocked
+import app.keepsake.gallery.ui.component.common.openOutsideViewer
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
-import app.keepsake.gallery.ui.component.viewer.ViewerThumbnailScale
-import app.keepsake.gallery.ui.component.viewer.viewerThumbnail
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,14 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
 import app.keepsake.gallery.R
 import app.keepsake.gallery.ui.component.common.AppBarWithOptionalBackButton
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
@@ -48,10 +48,10 @@ import app.keepsake.gallery.ui.component.common.dialogs.FilterDialog
 import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 import app.keepsake.gallery.ui.component.common.items.AddTagChip
 import app.keepsake.gallery.ui.component.common.items.ClickableChip
-import app.keepsake.gallery.ui.component.common.items.VideoIndicatorBadge
-import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.FileOpenUtils
-import app.keepsake.gallery.utils.FilePathUtils
+import app.keepsake.gallery.utils.actualMimeType
+import app.keepsake.gallery.utils.isEncrypted
+import app.keepsake.gallery.utils.plainFiles
 import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.FabPosition
@@ -126,6 +126,20 @@ fun TaggerScreen(
     var showFilterDialog      by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
+    val encryptedCount = remember(selectedFiles) { selectedFiles.count { it.isEncrypted } }
+    val hasEncrypted = encryptedCount > 0
+    val allEncrypted = hasEncrypted && encryptedCount == selectedFiles.size
+    var showMoveBackDialog by remember { mutableStateOf(false) }
+    OnEncryptedFoldersLocked {
+        showAddTagDialog = false
+        showRemoveTagDialog = false
+        showDeleteConfirmation = false
+        showBulkAddTagDialog = false
+        showBulkDeleteConfirmation = false
+        showMoveBackDialog = false
+        bulkRemovableTags = null
+    }
+
     /* ---------- scaffold ---------- */
     Scaffold(
         snackbarHost = { BottomNavSnackbarHost(snackbarHostState) },
@@ -138,6 +152,7 @@ fun TaggerScreen(
                 },
                 onBackClick = { navController.popBackStack() },
                 actions = {
+                    LockEncryptedButton()
                     if (isSelectionModeActive) {
                         IconButton(onClick = { taggerViewModel.clearSelection() }) {
                             Icon(
@@ -204,13 +219,21 @@ fun TaggerScreen(
                     },
                     SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete) { showBulkDeleteConfirmation = true },
                 ),
-                overflowActions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
+                overflowActions = listOfNotNull(
+                    // an encrypted file has no path another app could be given
+                    if (hasEncrypted) null
+                    else SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                     },
-                    SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
-                        navController.navigateToEncrypt(selectedFiles)
-                        taggerViewModel.clearSelection()
+                    if (allEncrypted) {
+                        SelectionToolbarAction(stringResource(R.string.encrypted_move_back), KeepsakeIcons.Library) {
+                            showMoveBackDialog = true
+                        }
+                    } else {
+                        SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
+                            navController.navigateToEncrypt(selectedFiles.plainFiles())
+                            taggerViewModel.clearSelection()
+                        }
                     },
                     SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         taggerViewModel.selectAllFiles(files)
@@ -226,7 +249,7 @@ fun TaggerScreen(
                 selectedFiles = selectedFiles,
                 isSelectionModeActive = isSelectionModeActive,
                 onOpenFile = { file ->
-                    taggerViewModel.openFile(file.fileId)
+                    taggerViewModel.openFile(file)
                     openedFromGrid = true
                     taggerViewModel.setGridView(false)
                 },
@@ -286,62 +309,17 @@ fun TaggerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     currentFile?.let { fileWithTags ->
-                        // Try to display HD image first, fallback to thumbnail
-                        val originalFile = File(fileWithTags.file.uri)
-
-                        // Updated to use fileId-based WebP thumbnails
-                        val thumbnailFile = File(
-                            context.filesDir,
-                            "${AppConstants.THUMBNAIL_DIRECTORY}/${fileWithTags.file.fileId}-thumbnail.webp"
-                        )
-
-                        // Use original image if it exists and is an image, otherwise use thumbnail
-                        val imageSource = if (originalFile.exists() &&
-                            FilePathUtils.getMimeType(originalFile).startsWith("image")) {
-                            originalFile.absolutePath
-                        } else if (thumbnailFile.exists()) {
-                            thumbnailFile.absolutePath
-                        } else {
-                            null
-                        }
-
-                        if (imageSource != null) {
-                            AsyncImage(
-                                model = imageSource,
-                                contentDescription = stringResource(R.string.thumbnail_of, fileWithTags.file.name),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(
-                                        // the viewer opens out of (and closes into) the full image;
-                                        // the square thumbnail fallback keeps the fade instead
-                                        if (imageSource == originalFile.absolutePath) {
-                                            Modifier.viewerThumbnail(fileWithTags.file.fileId, ViewerThumbnailScale.FitMedia)
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                                    .clickable {
-                                        val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))
-                                        if (isViewableInViewer(mimeType)) {
-                                            // the Tagger shows one file at a time, so the viewer opens on it alone
-                                            openInViewer(listOf(fileWithTags.file), fileWithTags.file)
-                                        } else {
-                                            FileOpenUtils.openExternally(context, fileWithTags.file.uri, mimeType)
-                                        }
-                                    },
-                                contentScale = ContentScale.Fit
-                            )
-                            if (fileWithTags.file.mimeType.startsWith("video")) {
-                                VideoIndicatorBadge()
+                        TaggerPreview(
+                            file = fileWithTags.file,
+                            onClick = {
+                                if (isViewableInViewer(fileWithTags.file.actualMimeType)) {
+                                    // the Tagger shows one file at a time, so the viewer opens on it alone
+                                    openInViewer(listOf(fileWithTags.file), fileWithTags.file)
+                                } else {
+                                    openOutsideViewer(context, fileWithTags.file)
+                                }
                             }
-                        } else {
-                            Text(
-                                text = stringResource(R.string.no_thumbnail_available),
-                                modifier = Modifier.padding(16.dp),
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        )
                     } ?: run {
                         Text(
                             text = stringResource(R.string.no_file_selected),
@@ -454,6 +432,7 @@ fun TaggerScreen(
     if (showBulkDeleteConfirmation) {
         DeleteConfirmationDialog(
             fileCount = selectedFiles.size,
+            encryptedCount = encryptedCount,
             onConfirm = {
                 taggerViewModel.deleteSelectedFiles()
                 showBulkDeleteConfirmation = false
@@ -462,11 +441,23 @@ fun TaggerScreen(
         )
     }
 
+    if (showMoveBackDialog) {
+        MoveBackToLibraryDialog(
+            fileCount = selectedFiles.size,
+            onConfirm = taggerViewModel::moveSelectionBackToLibrary,
+            onDismiss = { showMoveBackDialog = false }
+        )
+    }
+
     // Delete confirmation dialog
     if (showDeleteConfirmation) {
         ConfirmationDialog(
             title = stringResource(R.string.delete_file_title),
-            message = stringResource(R.string.delete_file_confirm),
+            message = if (currentFile?.file?.isEncrypted == true) {
+                pluralStringResource(R.plurals.encrypted_delete_message, 1, 1)
+            } else {
+                stringResource(R.string.delete_file_confirm)
+            },
             confirmLabel = stringResource(R.string.delete),
             onConfirm = {
                 taggerViewModel.deleteCurrentFile()

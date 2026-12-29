@@ -7,6 +7,7 @@ import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.testing.FakePreferencesDataStore
+import app.keepsake.gallery.testing.testLibraryFiles
 import app.keepsake.gallery.ui.component.viewer.ViewerController
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -39,6 +40,7 @@ class TagsSearchScreenViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val tagRepository = mockk<TagRepository>(relaxed = true)
+    private val fileRepository = mockk<FileRepository>(relaxed = true)
     private val handOver = SavedSearchHandOver()
 
     private fun file(id: String) = FileEntity(id, "/r/$id.jpg", "$id.jpg", "image/jpeg", "/r", "$id.jpg", 1, id.length.toLong(), 1)
@@ -51,8 +53,8 @@ class TagsSearchScreenViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = TagsSearchScreenViewModel(
-        mockk<FileRepository>(relaxed = true), mockk<DirectoryRepository>(relaxed = true), tagRepository,
-        mockk(relaxed = true), SavedStateHandle(), FakePreferencesDataStore(), ViewerController(), handOver
+        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository,
+        testLibraryFiles(fileRepository, tagRepository), mockk(relaxed = true), SavedStateHandle(), FakePreferencesDataStore(), ViewerController(), handOver
     ).apply { searchQuery = "trip" }
 
     @Test fun `tagging the selection re-runs the search and scrolls back to the first file`() {

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
 import app.keepsake.gallery.ui.component.slideshow.RotateLandscapeTransformation
+import app.keepsake.gallery.ui.component.slideshow.SlideshowMedia
 import app.keepsake.gallery.utils.AppConstants
 import coil.imageLoader
 import coil.request.Disposable
@@ -22,7 +23,8 @@ import coil.request.ImageRequest
  * on screen, so the next slide shows without a visible load. Kept small on purpose: at most
  * [AppConstants.SLIDESHOW_PREFETCH_IMAGES] photos ahead, each decoded no larger than the screen
  * (see [slideshowImageRequest]), none on low-RAM devices, and every request still running is
- * cancelled once it falls out of the window or the slideshow leaves. Videos are skipped.
+ * cancelled once it falls out of the window or the slideshow leaves. Videos are skipped, and
+ * encrypted photos too: nothing decrypted may stay in Coil's cache (see EncryptedSlidePhoto).
  *
  * License:
  * This code is licensed under MIT License. You may not use this file except
@@ -79,7 +81,7 @@ fun upcomingImageIndices(
 /** Keeps the photos after [currentPage] of [mediaUris] decoded in memory; see the file comment. */
 @Composable
 fun SlideshowImagePrefetch(
-    mediaUris: List<String>,
+    mediaUris: List<SlideshowMedia>,
     currentPage: Int,
     rotateLandscapeMedia: Boolean,
     rotateClockwise: Boolean,
@@ -98,8 +100,8 @@ fun SlideshowImagePrefetch(
             count = AppConstants.SLIDESHOW_PREFETCH_IMAGES,
             lookAhead = AppConstants.SLIDESHOW_PREFETCH_LOOK_AHEAD,
         ) { index ->
-            AppConstants.SUPPORTED_IMAGE_FORMATS.contains(mediaUris[index].substringAfterLast('.', "").lowercase())
-        }.map { mediaUris[it] }.toSet()
+            !mediaUris[index].isVideo && !mediaUris[index].isEncrypted
+        }.map { mediaUris[it].uri }.toSet()
 
         // drop what fell out of the window; the current slide's own request is the slide's job
         inFlight.keys.filter { it !in wanted }.forEach { inFlight.remove(it)?.dispose() }

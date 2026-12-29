@@ -1,5 +1,8 @@
 package app.keepsake.gallery.ui.component.tags.search
 
+import app.keepsake.gallery.ui.component.common.LockEncryptedButton
+import app.keepsake.gallery.ui.component.common.MoveBackToLibraryDialog
+import app.keepsake.gallery.ui.component.common.OnEncryptedFoldersLocked
 import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +49,9 @@ import app.keepsake.gallery.data.repository.SaveSearchResult
 import app.keepsake.gallery.data.repository.SavedSearch
 import app.keepsake.gallery.data.repository.SavedSearches
 import app.keepsake.gallery.utils.FileOpenUtils
+import app.keepsake.gallery.utils.isEncrypted
+import app.keepsake.gallery.utils.listId
+import app.keepsake.gallery.utils.plainFiles
 import app.keepsake.gallery.utils.splitIncludeExcludeTerms
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,7 +121,7 @@ fun TagsSearchScreen(
     LaunchedEffect(scrollToFileId, searchResults, isGridView) {
         if (isGridView == null) return@LaunchedEffect
         scrollToFileId?.let { fileId ->
-            val index = searchResults.indexOfFirst { it.fileId == fileId }
+            val index = searchResults.indexOfFirst { it.listId == fileId }
             if (index >= 0) {
                 if (isGridView) {
                     // Grid: scroll to ~2 rows above so item appears in upper area (not cut off at top)
@@ -131,7 +137,7 @@ fun TagsSearchScreen(
 
     // while the viewer pages through the results, keep the one in view on screen behind it
     FollowViewerScroll(isGridView = isGridView == true, gridState = gridState, listState = listState) { fileId ->
-        searchResults.indexOfFirst { it.fileId == fileId }
+        searchResults.indexOfFirst { it.listId == fileId }
     }
 
     // Handle back button press when in selection mode
@@ -151,6 +157,19 @@ fun TagsSearchScreen(
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var showDirectoryChooser by remember { mutableStateOf(false) }
     var tagsForCurrentFile by remember { mutableStateOf<List<TagEntity>>(emptyList()) }
+    val encryptedCount = remember(selectedFiles) { selectedFiles.count { it.isEncrypted } }
+    val hasEncrypted = encryptedCount > 0
+    val allEncrypted = hasEncrypted && encryptedCount == selectedFiles.size
+    var showMoveBackDialog by remember { mutableStateOf(false) }
+    OnEncryptedFoldersLocked {
+        showAddTagDialog = false
+        showAddTagDialogForSingleFile = false
+        fileForSingleTagAdd = null
+        showRemoveTagDialog = false
+        tagToRemoveFromFile = null
+        showDeleteConfirmation = false
+        showMoveBackDialog = false
+    }
 
     LaunchedEffect(showDirectoryChooser) {
         if (showDirectoryChooser) {
@@ -227,6 +246,7 @@ fun TagsSearchScreen(
                 title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size) else stringResource(R.string.search_title),
                 onBackClick = null,
                 actions = {
+                    LockEncryptedButton()
                     TagSearchTopBarActions(
                         isExclusiveSearch = isExclusiveSearch,
                         onToggleSearchMode = { tagsSearchScreenViewModel.toggleSearchMode() },
@@ -257,18 +277,27 @@ fun TagsSearchScreen(
                 playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play) {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
                 },
-                actions = listOf(
+                actions = listOfNotNull(
                     SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd) { showAddTagDialog = true },
-                    SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove) { showDirectoryChooser = true },
+                    if (hasEncrypted) null
+                    else SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove) { showDirectoryChooser = true },
                     SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete) { showDeleteConfirmation = true },
                 ),
-                overflowActions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
+                overflowActions = listOfNotNull(
+                    // an encrypted file has no path another app could be given
+                    if (hasEncrypted) null
+                    else SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                     },
-                    SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
-                        navController.navigateToEncrypt(selectedFiles)
-                        tagsSearchScreenViewModel.clearSelection()
+                    if (allEncrypted) {
+                        SelectionToolbarAction(stringResource(R.string.encrypted_move_back), KeepsakeIcons.Library) {
+                            showMoveBackDialog = true
+                        }
+                    } else {
+                        SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
+                            navController.navigateToEncrypt(selectedFiles.plainFiles())
+                            tagsSearchScreenViewModel.clearSelection()
+                        }
                     },
                     SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         tagsSearchScreenViewModel.selectAllFiles()
@@ -327,7 +356,7 @@ fun TagsSearchScreen(
                             tagsSearchScreenViewModel.toggleFileSelection(file, isChecked)
                         },
                         onOpenInViewer = { file -> openInViewer(searchResults, file) },
-                        getFileWithTags = { fileId -> tagsSearchScreenViewModel.getFileWithTagsByFileName(fileId) },
+                        getFileWithTags = tagsSearchScreenViewModel::getFileWithTags,
                         onTagClick = { addTagToSearchBar(it) },
                         onTagLongClick = { file, tags ->
                             tagToRemoveFromFile = file
@@ -399,10 +428,19 @@ fun TagsSearchScreen(
 
         showDeleteConfirmation = showDeleteConfirmation,
         selectedFileCount = selectedFiles.size,
+        selectedEncryptedCount = encryptedCount,
         onDeleteDialogDismiss = { showDeleteConfirmation = false },
         onDeleteConfirm = { tagsSearchScreenViewModel.deleteSelectedFiles() }
     )
     MoveConflictDialogHost(tagsSearchScreenViewModel)
+
+    if (showMoveBackDialog) {
+        MoveBackToLibraryDialog(
+            fileCount = selectedFiles.size,
+            onConfirm = tagsSearchScreenViewModel::moveSelectionBackToLibrary,
+            onDismiss = { showMoveBackDialog = false }
+        )
+    }
 
     saveSearchQuery?.let { query ->
         SavedSearchNameDialog(

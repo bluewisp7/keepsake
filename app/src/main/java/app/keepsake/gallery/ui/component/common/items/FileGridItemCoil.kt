@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.ui.component.common.EncryptedBadge
+import app.keepsake.gallery.utils.isEncrypted
 import java.io.File
 
 
@@ -62,7 +64,7 @@ fun FileGridItemCoil(
             )
         } else {
             ThumbnailImage(
-                fileId = file.fileId,
+                file = file,
                 contentDescription = stringResource(R.string.thumbnail_of, file.name),
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -87,6 +89,8 @@ fun FileGridItemCoil(
         } else if (isAudio) {
             AudioIndicatorBadge()
         }
+
+        if (file.isEncrypted) EncryptedBadge()
 
         // Selection circle (selection mode only)
         if (isSelectionModeActive) {

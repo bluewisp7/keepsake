@@ -1,5 +1,8 @@
 package app.keepsake.gallery.ui.component.slideshow.slides
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.asImageBitmap
 import app.keepsake.gallery.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import app.keepsake.gallery.data.encrypted.EncryptedMediaUri
 import coil.compose.AsyncImage
 
 /**
@@ -71,60 +75,79 @@ fun ImageSlide(
 
     val context = LocalContext.current
     val maxSide = remember(context) { slideshowImageMaxSide(context) }
+    val slideModifier = Modifier
+        .fillMaxSize()
+        .graphicsLayer(
+            scaleX = scale,
+            scaleY = scale,
+            translationX = offsetX,
+            translationY = offsetY
+        )
+        // Handle zoom and pan when paused
+        .pointerInput(isPaused) {
+            if (isPaused) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    val newScale = (scale * zoom).coerceIn(1.05f, 5f) // Min is now 1.05f (5%)
+                    scale = newScale
+
+                    // Better boundary calculations
+                    val maxOffsetX = (size.width * (newScale - 1f)) / 2f
+                    val maxOffsetY = (size.height * (newScale - 1f)) / 2f
+
+                    offsetX = (offsetX + pan.x).coerceIn(-maxOffsetX, maxOffsetX)
+                    offsetY = (offsetY + pan.y).coerceIn(-maxOffsetY, maxOffsetY)
+                }
+            }
+        }
+        // Handle long press for pause/unpause toggle
+        .pointerInput(hasTapHandler) {
+            detectTapGestures(
+                onTap = if (hasTapHandler) { _ -> currentOnTap?.invoke() } else null,
+                onLongPress = {
+                    onTogglePause()
+                }
+            )
+        }
+        // innermost so its double tap sees the down before the long-press detector above consumes it
+        .then(
+            if (zoomableWithoutPause) {
+                Modifier.viewerZoomGestures(
+                    readTransform = { ZoomTransform(scale, offsetX, offsetY) },
+                    applyTransform = {
+                        scale = it.scale
+                        offsetX = it.offsetX
+                        offsetY = it.offsetY
+                    }
+                )
+            } else {
+                Modifier
+            }
+        )
+
+    val encryptedId = EncryptedMediaUri.idOf(uri)
+    if (encryptedId != null) {
+        val photo by rememberEncryptedSlidePhoto(encryptedId, rotateLandscapeMedia, rotateClockwise, maxSide)
+        val bitmap = photo
+        if (bitmap == null) {
+            // still takes taps and the long press
+            Box(slideModifier)
+        } else {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.slideshow_photo),
+                modifier = slideModifier,
+                contentScale = ContentScale.Fit
+            )
+        }
+        return
+    }
     AsyncImage(
         // the same request SlideshowImagePrefetch builds, so a prefetched photo comes from memory
         model = remember(uri, rotateLandscapeMedia, rotateClockwise, maxSide) {
             slideshowImageRequest(context, uri, rotateLandscapeMedia, rotateClockwise, maxSide)
         },
         contentDescription = stringResource(R.string.slideshow_photo),
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer(
-                scaleX = scale,
-                scaleY = scale,
-                translationX = offsetX,
-                translationY = offsetY
-            )
-            // Handle zoom and pan when paused
-            .pointerInput(isPaused) {
-                if (isPaused) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        val newScale = (scale * zoom).coerceIn(1.05f, 5f) // Min is now 1.05f (5%)
-                        scale = newScale
-
-                        // Better boundary calculations
-                        val maxOffsetX = (size.width * (newScale - 1f)) / 2f
-                        val maxOffsetY = (size.height * (newScale - 1f)) / 2f
-
-                        offsetX = (offsetX + pan.x).coerceIn(-maxOffsetX, maxOffsetX)
-                        offsetY = (offsetY + pan.y).coerceIn(-maxOffsetY, maxOffsetY)
-                    }
-                }
-            }
-            // Handle long press for pause/unpause toggle
-            .pointerInput(hasTapHandler) {
-                detectTapGestures(
-                    onTap = if (hasTapHandler) { _ -> currentOnTap?.invoke() } else null,
-                    onLongPress = {
-                        onTogglePause()
-                    }
-                )
-            }
-            // innermost so its double tap sees the down before the long-press detector above consumes it
-            .then(
-                if (zoomableWithoutPause) {
-                    Modifier.viewerZoomGestures(
-                        readTransform = { ZoomTransform(scale, offsetX, offsetY) },
-                        applyTransform = {
-                            scale = it.scale
-                            offsetX = it.offsetX
-                            offsetY = it.offsetY
-                        }
-                    )
-                } else {
-                    Modifier
-                }
-            ),
+        modifier = slideModifier,
         contentScale = ContentScale.Fit
     )
 }

@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.slideshow
 
+import androidx.compose.runtime.key
 import app.keepsake.gallery.ui.component.common.EmptyState
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,7 +24,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SlideshowScreen(
-    mediaUris: List<String>,        // Mix of images and videos
+    mediaUris: List<SlideshowMedia>,        // Mix of images and videos
     navController: NavController,
     viewModel: SlideshowViewModel = hiltViewModel()
 ) {
@@ -88,6 +88,7 @@ fun SlideshowScreen(
     val tagDialogState by viewModel.tagDialogState.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val showPhotoGuide by viewModel.showPhotoGuide.collectAsState()
+    val isWithoutEncrypted by viewModel.isWithoutEncrypted.collectAsState()
 
     // Keep screen on while in slideshow
     DisposableEffect(activity) {
@@ -98,8 +99,9 @@ fun SlideshowScreen(
     }
 
     // nothing came in (an empty library, or a slideshow restored after process death, whose list
-    // lived only in memory): say so straight away instead of asking for settings first
-    if (mediaUris.isEmpty()) {
+    // lived only in memory), or everything was encrypted and is locked by now: say so straight away
+    // instead of asking for settings first
+    if (mediaUris.isEmpty() || (isWithoutEncrypted && mediaUris.all { it.isEncrypted })) {
         SlideshowEmptyState(
             body = stringResource(R.string.slideshow_empty_none),
             onBack = { navController.popBackStack() }
@@ -146,15 +148,16 @@ fun SlideshowScreen(
     }
 
     // Filter media based on selected types; shuffled, or kept in the order the caller passed them
-    val filteredMediaUris = remember(showPhotos, showVideos, shuffle) {
-        mediaUris.filter { uri ->
-            val extension = uri.substringAfterLast('.', "").lowercase()
-            (showPhotos && AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)) ||
-                (showVideos && AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension))
-        }.let { if (shuffle) it.shuffled() else it }
+    val orderedMedia = remember(showPhotos, showVideos, shuffle) {
+        mediaUris.filter { if (it.isVideo) showVideos else showPhotos }
+            .let { if (shuffle) it.shuffled() else it }
+    }
+    // locking takes the encrypted slides out and leaves the others in their order
+    val filteredMedia = remember(orderedMedia, isWithoutEncrypted) {
+        if (isWithoutEncrypted) orderedMedia.filterNot { it.isEncrypted } else orderedMedia
     }
 
-    if (filteredMediaUris.isEmpty()) {
+    if (filteredMedia.isEmpty()) {
         SlideshowEmptyState(
             body = stringResource(R.string.slideshow_empty_filtered),
             onBack = { navController.popBackStack() }
@@ -176,15 +179,25 @@ fun SlideshowScreen(
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    val pagerState = rememberPagerState(
-        pageCount = { filteredMediaUris.size },
-        initialPage = currentPageIndex.coerceIn(0, (filteredMediaUris.size - 1).coerceAtLeast(0))
-    )
+    // a new pager when the encrypted slides go, so it starts on the right slide of the shorter list
+    val wasWithoutEncryptedAtStart = remember { isWithoutEncrypted }
+    val pagerState = key(isWithoutEncrypted) {
+        val initialPage = remember {
+            if (isWithoutEncrypted && !wasWithoutEncryptedAtStart) pageWithoutEncrypted(orderedMedia, currentPageIndex)
+            else currentPageIndex
+        }
+        rememberPagerState(
+            pageCount = { filteredMedia.size },
+            initialPage = initialPage.coerceIn(0, filteredMedia.lastIndex)
+        )
+    }
+    // a restored page can lie past the end of a list that has become shorter
+    fun mediaAt(page: Int): SlideshowMedia = filteredMedia[page.coerceIn(0, filteredMedia.lastIndex)]
     val coroutineScope = rememberCoroutineScope()
 
     // the player's own pause button: stops this one video, and is forgotten on the next slide. The
     // overlay's pause (isSlideshowPaused) is the other one: it stays on the slide, the video plays on
-    var isVideoPaused by remember(pagerState.currentPage) { mutableStateOf(false) }
+    var isVideoPaused by remember(pagerState, pagerState.currentPage) { mutableStateOf(false) }
     // no moving on while the slideshow or the video is paused, or while the add-tag dialog is up
     val isTimerHeld = isSlideshowPaused || isVideoPaused || tagDialogState != SlideshowTagDialogState.Closed
 
@@ -194,9 +207,7 @@ fun SlideshowScreen(
     var isOverlayVisible by remember { mutableStateOf(false) }
     var overlayInteractionCount by remember { mutableIntStateOf(0) }
     val snackbarHostState = rememberErrorSnackbarState(errorMessage) { viewModel.clearError() }
-    val isCurrentSlideImage = AppConstants.SUPPORTED_IMAGE_FORMATS.contains(
-        filteredMediaUris[pagerState.currentPage].substringAfterLast('.', "").lowercase()
-    )
+    val isCurrentSlideImage = !mediaAt(pagerState.currentPage).isVideo
     val isCurrentSlidePaused = isSlideshowPaused || (isCurrentSlideImage && isImagesPaused)
     val isPictureStill = isVideoPaused || (isCurrentSlideImage && isCurrentSlidePaused)
 
@@ -209,10 +220,9 @@ fun SlideshowScreen(
 
     // Update current page index when pager state changes; a photo on screen counts this
     // slideshow for the long-press guide
-    LaunchedEffect(pagerState.currentPage) {
+    LaunchedEffect(pagerState, pagerState.currentPage) {
         viewModel.setCurrentPageIndex(pagerState.currentPage)
-        val extension = filteredMediaUris[pagerState.currentPage].substringAfterLast('.', "").lowercase()
-        if (AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)) viewModel.onPhotoShown()
+        if (!mediaAt(pagerState.currentPage).isVideo) viewModel.onPhotoShown()
     }
 
     // the guide steps aside on its own after a while; only "Got it" stops it for good
@@ -226,15 +236,13 @@ fun SlideshowScreen(
     // Auto-skip logic for images (ALWAYS auto-advance after 5 seconds when not paused).
     // Launch scroll in coroutineScope so it's not cancelled when currentPage changes during
     // the animation — LaunchedEffect(currentPage) would restart and cancel mid-scroll.
-    LaunchedEffect(pagerState.currentPage, isImagesPaused, isTimerHeld) {
+    LaunchedEffect(pagerState, pagerState.currentPage, isImagesPaused, isTimerHeld) {
         val page = pagerState.currentPage
-        val currentUri = filteredMediaUris[page]
-        val extension = currentUri.substringAfterLast('.', "").lowercase()
-        val isImage = AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)
+        val isImage = !mediaAt(page).isVideo
 
         if (isImage && !isImagesPaused && !isTimerHeld) {
             delay(PHOTO_SLIDE_SECONDS * 1000L)
-            val nextPage = (page + 1) % filteredMediaUris.size
+            val nextPage = (page + 1) % filteredMedia.size
             coroutineScope.launch {
                 pagerState.animateScrollToPage(nextPage)
             }
@@ -243,18 +251,16 @@ fun SlideshowScreen(
 
     // Auto-skip timer for videos (only when autoskip is enabled).
     // Same pattern: launch scroll in coroutineScope so animation isn't cancelled mid-way.
-    LaunchedEffect(pagerState.currentPage, autoSkipEnabled, autoSkipTimer, isTimerHeld) {
+    LaunchedEffect(pagerState, pagerState.currentPage, autoSkipEnabled, autoSkipTimer, isTimerHeld) {
         val startPage = pagerState.currentPage
-        val currentUri = filteredMediaUris[startPage]
-        val extension = currentUri.substringAfterLast('.', "").lowercase()
-        val isVideo = AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension)
+        val isVideo = mediaAt(startPage).isVideo
 
         if (isVideo && autoSkipEnabled && !isTimerHeld) {
             val delayInMillis = (autoSkipTimer * 1000L).toLong()
             delay(delayInMillis)
 
             if (pagerState.currentPage == startPage) {
-                val nextPage = (startPage + 1) % filteredMediaUris.size
+                val nextPage = (startPage + 1) % filteredMedia.size
                 coroutineScope.launch {
                     pagerState.animateScrollToPage(nextPage)
                 }
@@ -264,12 +270,8 @@ fun SlideshowScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         // Status Indicator
-        val currentUri = if (filteredMediaUris.isNotEmpty()) {
-            filteredMediaUris[pagerState.currentPage]
-        } else ""
-
-        val extension = currentUri.substringAfterLast('.', "").lowercase()
-        val isCurrentVideo = AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension)
+        val currentMedia = mediaAt(pagerState.currentPage)
+        val isCurrentVideo = currentMedia.isVideo
         val currentPauseState = isCurrentSlidePaused
 
         // second line of the overlay: only whether this slide is paused or playing
@@ -279,80 +281,67 @@ fun SlideshowScreen(
         )
 
         SlideshowImagePrefetch(
-            mediaUris = filteredMediaUris,
+            mediaUris = filteredMedia,
             currentPage = pagerState.currentPage,
             rotateLandscapeMedia = rotateLandscapeMedia,
             rotateClockwise = rotateClockwise,
         )
 
         // Main pager with mixed content
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize()
-        ) { pageIndex ->
-            val uri = filteredMediaUris[pageIndex]
-            val extension = uri.substringAfterLast('.', "").lowercase()
-
-            val isImage = AppConstants.SUPPORTED_IMAGE_FORMATS.contains(extension)
-            val isVideo = AppConstants.SUPPORTED_VIDEO_FORMATS.contains(extension)
-
-            when {
-                isImage -> {
-                    ImageSlide(
-                        uri = uri,
-                        isPaused = isImagesPaused,
-                        onTogglePause = { viewModel.toggleImagesPaused() },
-                        rotateLandscapeMedia = rotateLandscapeMedia,
-                        rotateClockwise = rotateClockwise,
-                        onTap = {
-                            isOverlayVisible = !isOverlayVisible
-                            overlayInteractionCount++
-                        }
-                    )
-                }
-                isVideo -> {
-                    val isCurrentPage = pagerState.currentPage == pageIndex
-
-                    VideoSlide(
-                        params = VideoSlideParams(
-                            uri = uri,
-                            isCurrentPage = isCurrentPage,
-                            // only the player's own button pauses the video; a paused slideshow and
-                            // the add-tag dialog hold the timer, and the video plays on a loop
-                            isPaused = isCurrentPage && isVideoPaused,
-                            togglePause = {
-                                isVideoPaused = !isVideoPaused
-                                isOverlayVisible = true
-                                overlayInteractionCount++
-                            },
-                            coroutineScope = coroutineScope,
-                            mediaUris = filteredMediaUris,
-                            pagerState = pagerState,
-                            currentPage = pageIndex,
-                            isSoundEnabled = allowVideoSound,
+        key(pagerState) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { pageIndex ->
+                val media = mediaAt(pageIndex)
+                when (media.isVideo) {
+                    false -> {
+                        ImageSlide(
+                            uri = media.uri,
+                            isPaused = isImagesPaused,
+                            onTogglePause = { viewModel.toggleImagesPaused() },
                             rotateLandscapeMedia = rotateLandscapeMedia,
                             rotateClockwise = rotateClockwise,
-                            autoSkipEnabled = autoSkipEnabled,
-                            autoSkipTimerSeconds = autoSkipTimer,
-                            randomStartEnabled = randomVideoStart,
-                            autoAdvanceEnabled = !isTimerHeld,
-                            loopPlayback = isTimerHeld,
-                            controlsVisible = isCurrentPage && isOverlayVisible,
                             onTap = {
                                 isOverlayVisible = !isOverlayVisible
                                 overlayInteractionCount++
                             }
                         )
-                    )
-                }
-                else -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = stringResource(R.string.unsupported_format), color = Color.White)
+                    }
+                    true -> {
+                        val isCurrentPage = pagerState.currentPage == pageIndex
+
+                        VideoSlide(
+                            params = VideoSlideParams(
+                                uri = media.uri,
+                                isCurrentPage = isCurrentPage,
+                                // only the player's own button pauses the video; a paused slideshow and
+                                // the add-tag dialog hold the timer, and the video plays on a loop
+                                isPaused = isCurrentPage && isVideoPaused,
+                                togglePause = {
+                                    isVideoPaused = !isVideoPaused
+                                    isOverlayVisible = true
+                                    overlayInteractionCount++
+                                },
+                                coroutineScope = coroutineScope,
+                                mediaUris = filteredMedia,
+                                pagerState = pagerState,
+                                currentPage = pageIndex,
+                                isSoundEnabled = allowVideoSound,
+                                rotateLandscapeMedia = rotateLandscapeMedia,
+                                rotateClockwise = rotateClockwise,
+                                autoSkipEnabled = autoSkipEnabled,
+                                autoSkipTimerSeconds = autoSkipTimer,
+                                randomStartEnabled = randomVideoStart,
+                                autoAdvanceEnabled = !isTimerHeld,
+                                loopPlayback = isTimerHeld,
+                                controlsVisible = isCurrentPage && isOverlayVisible,
+                                onTap = {
+                                    isOverlayVisible = !isOverlayVisible
+                                    overlayInteractionCount++
+                                }
+                            )
+                        )
                     }
                 }
             }
@@ -392,12 +381,12 @@ fun SlideshowScreen(
         ) {
             SlideshowControlsOverlay(
                 position = pagerState.currentPage + 1,
-                total = filteredMediaUris.size,
+                total = filteredMedia.size,
                 statusText = statusText,
                 isPaused = currentPauseState,
                 onPrevious = {
                     keepOverlayShown()
-                    val previousPage = (pagerState.currentPage - 1 + filteredMediaUris.size) % filteredMediaUris.size
+                    val previousPage = (pagerState.currentPage - 1 + filteredMedia.size) % filteredMedia.size
                     coroutineScope.launch { pagerState.animateScrollToPage(previousPage) }
                 },
                 onTogglePause = {
@@ -406,12 +395,12 @@ fun SlideshowScreen(
                 },
                 onNext = {
                     keepOverlayShown()
-                    val nextPage = (pagerState.currentPage + 1) % filteredMediaUris.size
+                    val nextPage = (pagerState.currentPage + 1) % filteredMedia.size
                     coroutineScope.launch { pagerState.animateScrollToPage(nextPage) }
                 },
                 onAddTag = {
                     keepOverlayShown()
-                    viewModel.openTagDialog(currentUri)
+                    viewModel.openTagDialog(currentMedia.uri)
                 }
             )
         }

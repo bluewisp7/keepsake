@@ -4,6 +4,7 @@ import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.testing.testLibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import io.mockk.coEvery
 import io.mockk.every
@@ -47,7 +48,7 @@ class ViewerViewModelTest {
             listOf(FileWithTags(file("a"), emptyList()), FileWithTags(copy, emptyList()))
         coEvery { fileRepository.deleteFiles(listOf(file("a"))) } returns listOf(copy)
         controller.open(buildViewerMediaList(listOf(file("a"), file("b")), file("a")))
-        val viewModel = ViewerViewModel(fileRepository, mockk(), tagRepository, appStrings, controller)
+        val viewModel = ViewerViewModel(fileRepository, mockk(), tagRepository, testLibraryFiles(fileRepository, tagRepository), appStrings, controller)
 
         viewModel.delete(controller.session.value!!.items.first())
 

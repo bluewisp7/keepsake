@@ -20,10 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -35,12 +33,18 @@ import androidx.media3.exoplayer.analytics.DefaultAnalyticsCollector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.keepsake.gallery.R
+import app.keepsake.gallery.data.encrypted.EncryptedMediaUri
+import app.keepsake.gallery.ui.component.slideshow.SlideshowMedia
+import app.keepsake.gallery.ui.component.viewer.rememberEncryptedFolderSession
+import app.keepsake.gallery.ui.component.viewer.setVideo
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 // extra time kept after a random start so the video does not run out right away (or before autoskip fires)
 private const val RANDOM_START_MARGIN_MS = 2000L
+private const val FAILED_VIDEO_SKIP_MS = 1000L
 
 /**
  * Parameters for [VideoSlide]. Groups related configuration to reduce parameter count.
@@ -51,7 +55,7 @@ data class VideoSlideParams(
     val isPaused: Boolean,
     val togglePause: () -> Unit,
     val coroutineScope: CoroutineScope,
-    val mediaUris: List<String>,
+    val mediaUris: List<SlideshowMedia>,
     val pagerState: PagerState,
     val currentPage: Int,
     val isSoundEnabled: Boolean = false,
@@ -107,6 +111,7 @@ fun VideoSlide(params: VideoSlideParams) {
     val autoAdvanceEnabled = params.autoAdvanceEnabled
     val loopPlayback = params.loopPlayback
     val context = LocalContext.current
+    val encryptedFolderSession = rememberEncryptedFolderSession()
     var videoSize by remember { mutableStateOf<VideoSize?>(null) }
     // Guards the one-time random seek per video load (reset whenever a new uri is composed).
     var hasAppliedRandomStart by remember(uri) { mutableStateOf(false) }
@@ -131,7 +136,7 @@ fun VideoSlide(params: VideoSlideParams) {
         ExoPlayer.Builder(context, renderersFactory)
             .setAnalyticsCollector(DefaultAnalyticsCollector(Clock.DEFAULT))
             .build().apply {
-                setMediaItem(MediaItem.fromUri(uri.toUri()))
+                setVideo(uri, encryptedFolderSession)
                 playWhenReady = false
                 prepare()
             }
@@ -167,6 +172,16 @@ fun VideoSlide(params: VideoSlideParams) {
             exoPlayer.playWhenReady = true
         } else {
             exoPlayer.playWhenReady = false
+        }
+    }
+
+    // an unreadable encrypted video can fail while its page is still sliding in, before the listener
+    // below may move on, and without the auto-skip nothing else would
+    LaunchedEffect(exoPlayer, isCurrentPage, autoAdvanceEnabled) {
+        if (EncryptedMediaUri.idOf(uri) == null || !isCurrentPage || !autoAdvanceEnabled) return@LaunchedEffect
+        delay(FAILED_VIDEO_SKIP_MS)
+        if (exoPlayer.playerError != null) {
+            coroutineScope.launch { pagerState.animateScrollToPage((currentPage + 1) % mediaUris.size) }
         }
     }
 

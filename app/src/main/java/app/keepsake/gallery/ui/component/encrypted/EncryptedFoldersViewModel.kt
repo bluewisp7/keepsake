@@ -269,7 +269,8 @@ class EncryptedFoldersViewModel @Inject constructor(
         name = metadata.name,
         modifiedTime = metadata.modifiedTime,
         isVideo = isVideo,
-        aspectRatio = metadata.width?.let { width -> metadata.height?.let { height -> width.toFloat() / height } }
+        aspectRatio = metadata.width?.let { width -> metadata.height?.let { height -> width.toFloat() / height } },
+        contentId = metadata.fileId
     )
 }
 

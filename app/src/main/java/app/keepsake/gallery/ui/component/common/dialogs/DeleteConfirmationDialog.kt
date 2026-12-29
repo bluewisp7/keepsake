@@ -20,6 +20,8 @@ import app.keepsake.gallery.R
 fun DeleteConfirmationDialog(
     fileCount: Int,
     folderCount: Int = 0,
+    /** How many of the files are encrypted; they are gone for good, with no other copy to fall back on. */
+    encryptedCount: Int = 0,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -45,7 +47,11 @@ fun DeleteConfirmationDialog(
     }
     ConfirmationDialog(
         title = title,
-        message = message,
+        message = when {
+            encryptedCount == 0 -> message
+            encryptedCount == fileCount && folderCount == 0 -> pluralStringResource(R.plurals.encrypted_delete_message, fileCount, fileCount)
+            else -> message + "\n\n" + pluralStringResource(R.plurals.encrypted_among_deleted, encryptedCount, encryptedCount)
+        },
         confirmLabel = stringResource(R.string.delete),
         onConfirm = onConfirm,
         onDismiss = onDismiss

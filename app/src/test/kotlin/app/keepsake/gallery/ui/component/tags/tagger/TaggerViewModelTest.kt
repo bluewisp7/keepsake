@@ -10,6 +10,7 @@ import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.testing.FakePreferencesDataStore
+import app.keepsake.gallery.testing.testLibraryFiles
 import app.keepsake.gallery.utils.AppConstants
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -55,8 +56,8 @@ class TaggerViewModelTest {
         Dispatchers.setMain(dispatcher)
         every { tagRepository.getVisibleTagsWithFiles() } returns flowOf(emptyList())
         coEvery { fileRepository.getAllFilesExcludingHidden() } returns listOf(photo1, video, photo2, notes)
-        coEvery { fileRepository.deleteFile(any()) } returns null
-        coEvery { fileRepository.getFileWithTagsById(any()) } answers {
+        coEvery { fileRepository.deleteFiles(any()) } returns emptyList()
+        coEvery { tagRepository.getFileWithTagsById(any()) } answers {
             val id = firstArg<String>()
             listOf(photo1, video, photo2, notes).firstOrNull { it.fileId == id }?.let { FileWithTags(it, emptyList()) }
         }
@@ -67,7 +68,8 @@ class TaggerViewModelTest {
     }
 
     private fun viewModel(dataStore: DataStore<Preferences> = FakePreferencesDataStore()) = TaggerViewModel(
-        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository, mockk(relaxed = true), dataStore, dispatcher
+        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository,
+        testLibraryFiles(fileRepository, tagRepository), mockk(relaxed = true), dataStore, dispatcher
     )
 
     private fun TaggerViewModel.currentName() = currentFile.value?.file?.name
@@ -101,11 +103,11 @@ class TaggerViewModelTest {
 
     @Test fun `opening a file from the grid keeps next in step`() {
         val vm = viewModel()
-        vm.openFile(video.fileId)
+        vm.openFile(video)
         assertEquals("b.mp4", vm.currentName())
         vm.nextFile()
         assertEquals("c.png", vm.currentName())
-        vm.openFile("not-in-rotation")
+        vm.openFile(file("not-in-rotation.jpg"))
         assertEquals("c.png", vm.currentName())
     }
 
@@ -142,7 +144,7 @@ class TaggerViewModelTest {
     @Test fun `deleting the current file drops it and shows the next`() {
         val vm = viewModel()
         vm.deleteCurrentFile()
-        coVerify { fileRepository.deleteFile(photo1) }
+        coVerify { fileRepository.deleteFiles(listOf(photo1)) }
         assertEquals(listOf(video, photo2), vm.files.value)
         assertEquals("b.mp4", vm.currentName())
     }
@@ -151,7 +153,7 @@ class TaggerViewModelTest {
         val vm = viewModel()
         vm.addTagsToCurrentFile(listOf("trip"))
         coVerify { tagRepository.addTagToFile(photo1.fileId, "trip") }
-        coVerify(atLeast = 2) { fileRepository.getFileWithTagsById(photo1.fileId) }
+        coVerify(atLeast = 2) { tagRepository.getFileWithTagsById(photo1.fileId) }
     }
 
     @Test fun `the view mode is unknown until the stored choice is read`() {

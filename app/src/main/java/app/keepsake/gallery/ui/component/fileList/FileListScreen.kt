@@ -8,6 +8,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.platform.LocalContext
 import app.keepsake.gallery.ui.component.common.BottomNavSnackbarHost
+import app.keepsake.gallery.ui.component.common.LockEncryptedButton
+import app.keepsake.gallery.ui.component.common.MoveBackToLibraryDialog
+import app.keepsake.gallery.ui.component.common.OnEncryptedFoldersLocked
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.FileOpenUtils
 import androidx.compose.material3.FabPosition
@@ -47,6 +50,9 @@ import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
 import app.keepsake.gallery.ui.navigation.toMediaUris
 import app.keepsake.gallery.ui.component.common.dialogs.RemoveTagDialog
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.utils.isEncrypted
+import app.keepsake.gallery.utils.listId
+import app.keepsake.gallery.utils.plainFiles
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
@@ -74,6 +80,19 @@ fun FileListScreen(
     var showDirectoryChooser by remember { mutableStateOf(false) }
     val isSelectionModeActive by remember {
         derivedStateOf { selectedFiles.isNotEmpty() }
+    }
+
+    val encryptedCount = remember(selectedFiles) { selectedFiles.count { it.isEncrypted } }
+    val hasEncrypted = encryptedCount > 0
+    val allEncrypted = hasEncrypted && encryptedCount == selectedFiles.size
+    var showMoveBackDialog by remember { mutableStateOf(false) }
+    OnEncryptedFoldersLocked {
+        showAddTagDialog = false
+        showAddTagDialogForSingleFile = false
+        fileForSingleTagAdd = null
+        showDeleteConfirmation = false
+        showMoveBackDialog = false
+        bulkRemovableTags = null
     }
 
     // Handle back button press when in selection mode
@@ -127,9 +146,9 @@ fun FileListScreen(
             // the full list has the grid's order, so it finds the file even where paging hasn't loaded;
             // until it matches the grid (first query, or a change in flight) fall back to loaded rows
             val index = if (allFiles.size == fileList.itemCount) {
-                allFiles.indexOfFirst { it.fileId == fileId }
+                allFiles.indexOfFirst { it.listId == fileId }
             } else {
-                (0 until fileList.itemCount).firstOrNull { fileList.peek(it)?.file?.fileId == fileId } ?: -1
+                (0 until fileList.itemCount).firstOrNull { fileList.peek(it)?.file?.listId == fileId } ?: -1
             }
             if (index >= 0) {
                 if (isGridView) {
@@ -147,9 +166,9 @@ fun FileListScreen(
     // while the viewer pages through the files, keep the one in view on screen behind it
     FollowViewerScroll(isGridView = isGridView == true, gridState = gridState, listState = listState) { fileId ->
         if (allFiles.size == fileList.itemCount) {
-            allFiles.indexOfFirst { it.fileId == fileId }
+            allFiles.indexOfFirst { it.listId == fileId }
         } else {
-            (0 until fileList.itemCount).firstOrNull { fileList.peek(it)?.file?.fileId == fileId } ?: -1
+            (0 until fileList.itemCount).firstOrNull { fileList.peek(it)?.file?.listId == fileId } ?: -1
         }
     }
 
@@ -176,6 +195,7 @@ fun FileListScreen(
                 title = if (isSelectionModeActive) stringResource(R.string.bulk_selected_count, selectedFiles.size) else stringResource(R.string.newest),
                 onBackClick = null,
                 actions = {
+                    LockEncryptedButton()
                     FileListToolbarActions(
                         onSortOrderSelected = { fileListViewModel.setSortOrder(it) },
                         isGridView = isGridView,
@@ -201,21 +221,30 @@ fun FileListScreen(
                 playSelected = SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play) {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
                 },
-                actions = listOf(
+                actions = listOfNotNull(
                     SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd) { showAddTagDialog = true },
                     SelectionToolbarAction(stringResource(R.string.remove_tag), KeepsakeIcons.TagRemove) {
                         coroutineScope.launch { bulkRemovableTags = fileListViewModel.tagsOfSelectedFiles() }
                     },
-                    SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove) { showDirectoryChooser = true },
+                    if (hasEncrypted) null
+                    else SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove) { showDirectoryChooser = true },
                     SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete) { showDeleteConfirmation = true },
                 ),
-                overflowActions = listOf(
-                    SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
+                overflowActions = listOfNotNull(
+                    // an encrypted file has no path another app could be given
+                    if (hasEncrypted) null
+                    else SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                     },
-                    SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
-                        navController.navigateToEncrypt(selectedFiles)
-                        fileListViewModel.clearSelection()
+                    if (allEncrypted) {
+                        SelectionToolbarAction(stringResource(R.string.encrypted_move_back), KeepsakeIcons.Library) {
+                            showMoveBackDialog = true
+                        }
+                    } else {
+                        SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
+                            navController.navigateToEncrypt(selectedFiles.plainFiles())
+                            fileListViewModel.clearSelection()
+                        }
                     },
                     // every file, not just the paged window
                     SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
@@ -307,6 +336,14 @@ fun FileListScreen(
     }
     MoveConflictDialogHost(fileListViewModel)
 
+    if (showMoveBackDialog) {
+        MoveBackToLibraryDialog(
+            fileCount = selectedFiles.size,
+            onConfirm = fileListViewModel::moveSelectionBackToLibrary,
+            onDismiss = { showMoveBackDialog = false }
+        )
+    }
+
     bulkRemovableTags?.let { tags ->
         RemoveTagDialog(
             tags = tags,
@@ -326,6 +363,7 @@ fun FileListScreen(
     if (showDeleteConfirmation) {
         DeleteConfirmationDialog(
             fileCount = selectedFiles.size,
+            encryptedCount = encryptedCount,
             onConfirm = {
                 fileListViewModel.deleteSelectedFiles()
             },

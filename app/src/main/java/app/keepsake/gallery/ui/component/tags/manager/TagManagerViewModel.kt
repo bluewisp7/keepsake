@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.database.entity.TagGroupCrossRef
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.data.repository.RecentTagsRepository
 import app.keepsake.gallery.data.repository.SavedSearchRepository
 import app.keepsake.gallery.data.repository.TagRepository
@@ -38,6 +39,7 @@ enum class TagSortOrder { NAME_ASC, NAME_DESC, COUNT_DESC, COUNT_ASC }
 @HiltViewModel
 class TagManagerViewModel @Inject constructor(
     private val tagRepository: TagRepository,
+    libraryFiles: LibraryFiles,
     private val recentTagsRepository: RecentTagsRepository,
     private val savedSearchRepository: SavedSearchRepository,
     private val dataStore: DataStore<Preferences>,
@@ -67,14 +69,14 @@ class TagManagerViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Files in the library per tag; no entry for a tag without any link. */
-    val fileCountPerTag: StateFlow<Map<Long, Int>> = tagRepository.getFileCountPerTag()
+    val fileCountPerTag: StateFlow<Map<Long, Int>> = libraryFiles.fileCountPerTag()
         .combine(allTagsFlow) { counts, _ ->
             counts.associate { it.tagId to it.fileCount }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** Linked files that are not in the library; deleting a tag takes it from them too. */
-    val absentFileCountPerTag: StateFlow<Map<Long, Int>> = tagRepository.getFileCountPerTag()
+    val absentFileCountPerTag: StateFlow<Map<Long, Int>> = libraryFiles.fileCountPerTag()
         .map { counts -> counts.associate { it.tagId to it.absentFileCount } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 

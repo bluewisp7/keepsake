@@ -17,7 +17,7 @@ class SelectedMediaSlideshowViewModel @Inject constructor(
     private val session: SlideshowMediaSession? = mediaHolder.session
 
     /** Empty after process death: the holder starts empty and nothing hands a list over again. */
-    val mediaUris: List<String> = session?.mediaUris.orEmpty()
+    val mediaUris: List<SlideshowMedia> = session?.mediaUris.orEmpty()
 
     override fun onCleared() {
         session?.let { mediaHolder.clear(it.id) }

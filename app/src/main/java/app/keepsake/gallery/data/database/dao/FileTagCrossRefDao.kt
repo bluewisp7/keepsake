@@ -40,6 +40,10 @@ interface FileTagCrossRefDao {
     @Query("SELECT tagId FROM file_tag_cross_ref WHERE fileId = :fileId")
     suspend fun getTagIdsByFileId(fileId: String): List<Long>
 
+    /** At most a few hundred ids at a time: SQLite caps the number of bound variables. */
+    @Query("SELECT * FROM file_tag_cross_ref WHERE fileId IN (:fileIds)")
+    suspend fun getLinksOfFiles(fileIds: List<String>): List<FileTagCrossRef>
+
     @Query("SELECT fileId FROM file_tag_cross_ref WHERE tagId = :tagId")
     suspend fun getFileIdsByTagId(tagId: Long): List<String>
 

@@ -23,7 +23,7 @@ import javax.inject.Singleton
  */
 
 /** One hand-over; [id] tells a newer hand-over apart from the one a leaving slideshow clears. */
-data class SlideshowMediaSession(val id: Long, val mediaUris: List<String>)
+data class SlideshowMediaSession(val id: Long, val mediaUris: List<SlideshowMedia>)
 
 @Singleton
 class SlideshowMediaHolder @Inject constructor() {
@@ -36,7 +36,7 @@ class SlideshowMediaHolder @Inject constructor() {
 
     /** Stores [mediaUris] in the caller's order; the slideshow shuffles only if its setting says so. */
     @Synchronized
-    fun handOver(mediaUris: List<String>): SlideshowMediaSession =
+    fun handOver(mediaUris: List<SlideshowMedia>): SlideshowMediaSession =
         SlideshowMediaSession(nextSessionId++, mediaUris.toList()).also { session = it }
 
     /**

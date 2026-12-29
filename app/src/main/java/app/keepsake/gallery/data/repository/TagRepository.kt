@@ -299,12 +299,22 @@ class TagRepository @Inject constructor(
         excludeTerms: List<String> = emptyList(),
         matchAllIncluded: Boolean
     ): List<FileEntity> = withContext(Dispatchers.IO) {
-        if (includeTerms.isEmpty()) return@withContext emptyList()
+        val fileIds = searchFileIdsByTags(includeTerms, excludeTerms, matchAllIncluded)
+        if (fileIds.isEmpty()) emptyList() else fileDao.getFilesByIds(fileIds.toList())
+    }
+
+    /** The fileIds [searchFilesByTags] finds, also those of files without a row (encrypted, or on a card that is out). */
+    suspend fun searchFileIdsByTags(
+        includeTerms: List<String>,
+        excludeTerms: List<String> = emptyList(),
+        matchAllIncluded: Boolean
+    ): Set<String> = withContext(Dispatchers.IO) {
+        if (includeTerms.isEmpty()) return@withContext emptySet()
 
         val includeGroups = includeTerms.map { expandTermToTagIds(it) }
         // AND mode: a term that matches no known tag can never be satisfied, so the
         // whole search is empty. OR mode: it simply contributes nothing.
-        if (matchAllIncluded && includeGroups.any { it.isEmpty() }) return@withContext emptyList()
+        if (matchAllIncluded && includeGroups.any { it.isEmpty() }) return@withContext emptySet()
 
         val perGroupFileIds = includeGroups.map { fileIdsForTagIds(it) }
         val includedFileIds: Set<String> = if (matchAllIncluded) {
@@ -312,7 +322,7 @@ class TagRepository @Inject constructor(
         } else {
             perGroupFileIds.fold(emptySet()) { acc, ids -> acc + ids }
         }
-        if (includedFileIds.isEmpty()) return@withContext emptyList()
+        if (includedFileIds.isEmpty()) return@withContext emptySet()
 
         val excludedTagIds = excludeTerms.flatMap { expandTermToTagIds(it) }.toSet()
         val excludedFileIds = if (excludedTagIds.isEmpty()) emptySet() else fileIdsForTagIds(excludedTagIds)
@@ -323,8 +333,7 @@ class TagRepository @Inject constructor(
             .filter { tagDao.getTagById(it)?.isHidden == true }.toSet()
         val hiddenFileIds = fileTagCrossRefDao.getFileIdsWithHiddenTagsExcept(searchedHiddenTagIds).toSet()
 
-        val finalIds = includedFileIds - excludedFileIds - hiddenFileIds
-        if (finalIds.isEmpty()) emptyList() else fileDao.getFilesByIds(finalIds.toList())
+        includedFileIds - excludedFileIds - hiddenFileIds
     }
 
     /**

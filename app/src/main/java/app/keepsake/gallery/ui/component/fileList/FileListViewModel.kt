@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.fileList
 
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.dataOrDefaults
 import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.AppStrings
@@ -36,9 +37,10 @@ class FileListViewModel @Inject constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
+    libraryFiles: LibraryFiles,
     appStrings: AppStrings,
     private val dataStore: DataStore<Preferences>
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings) {
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.FILE_LIST_GRID_VIEW)
 
@@ -65,7 +67,7 @@ class FileListViewModel @Inject constructor(
 
     val fileList: Flow<PagingData<FileWithTags>> = _sortOrder
         .flatMapLatest { sortOrder ->
-            fileRepository.getFileWithTagsListExcludingHidden(sortOrder)
+            libraryFiles.pagedFiles(sortOrder)
         }
         .cachedIn(viewModelScope)
 
@@ -74,7 +76,7 @@ class FileListViewModel @Inject constructor(
      * which must reach files paging hasn't loaded yet. Empty until the first query returns.
      */
     val allFiles: StateFlow<List<FileEntity>> = _sortOrder
-        .flatMapLatest { sortOrder -> fileRepository.observeFilesExcludingHidden(sortOrder) }
+        .flatMapLatest { sortOrder -> libraryFiles.observeFiles(sortOrder) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_SHARING_TIMEOUT_MS), emptyList())
 
     fun setSortOrder(sortOrder: SortOrder) {

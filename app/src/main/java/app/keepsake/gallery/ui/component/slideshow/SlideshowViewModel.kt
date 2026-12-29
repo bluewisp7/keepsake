@@ -1,5 +1,8 @@
 package app.keepsake.gallery.ui.component.slideshow
 
+import app.keepsake.gallery.data.encrypted.EncryptedFolderSession
+import app.keepsake.gallery.data.encrypted.EncryptedMediaUri
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import app.keepsake.gallery.R
 import androidx.datastore.core.DataStore
@@ -44,6 +47,8 @@ sealed class SlideshowTagDialogState {
 class SlideshowViewModel @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val tagRepository: TagRepository,
+    private val libraryFiles: LibraryFiles,
+    encryptedFolderSession: EncryptedFolderSession,
     private val appStrings: AppStrings,
 ) : ViewModel() {
 
@@ -201,6 +206,24 @@ class SlideshowViewModel @Inject constructor(
         _currentPageIndex.value = index
     }
 
+    private val _isWithoutEncrypted = MutableStateFlow(!encryptedFolderSession.isOpen.value)
+
+    /**
+     * True once the encrypted folders locked: their slides are gone for the rest of this slideshow,
+     * even when the folders are opened again, so the slides don't shift a second time.
+     */
+    val isWithoutEncrypted: StateFlow<Boolean> = _isWithoutEncrypted.asStateFlow()
+
+    private var isTagDialogForEncrypted = false
+
+    init {
+        viewModelScope.launch {
+            encryptedFolderSession.isOpen.first { !it }
+            _isWithoutEncrypted.value = true
+            if (isTagDialogForEncrypted) closeTagDialog()
+        }
+    }
+
     /**
      * Opens the add-tag dialog for the file shown at [mediaUri]. The target is fixed here, so a
      * page change while the dialog is up cannot redirect the tags to another file.
@@ -208,9 +231,12 @@ class SlideshowViewModel @Inject constructor(
     fun openTagDialog(mediaUri: String) {
         if (_tagDialogState.value != SlideshowTagDialogState.Closed) return
         _tagDialogState.value = SlideshowTagDialogState.Loading
+        isTagDialogForEncrypted = EncryptedMediaUri.idOf(mediaUri) != null
         viewModelScope.launch {
-            runCatching { tagRepository.getFileWithTagsByUri(mediaUri) }
+            runCatching { libraryFiles.getFileWithTagsByUri(mediaUri) }
                 .onSuccess { fileWithTags ->
+                    // locked while it was looked up: the dialog is closed already
+                    if (isTagDialogForEncrypted && _isWithoutEncrypted.value) return@onSuccess
                     if (fileWithTags == null) {
                         _tagDialogState.value = SlideshowTagDialogState.Closed
                         _errorMessage.value = appStrings.get(R.string.error_file_not_in_library)

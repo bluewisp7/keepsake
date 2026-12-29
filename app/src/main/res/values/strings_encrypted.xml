@@ -21,7 +21,7 @@
         <item quantity="other">Encrypt %d folders?</item>
     </plurals>
     <string name="encrypt_selection_title">Encrypt the selection?</string>
-    <string name="encrypt_message">Each file leaves the library and can only be opened here, with your password. The readable original is deleted once its encrypted copy has been checked. Tags stay with the file.</string>
+    <string name="encrypt_message">Afterwards each file can only be opened in Keepsake, with your password. The readable original is deleted once its encrypted copy has been checked. Tags stay with the file.</string>
     <string name="encrypt_folders_note">The emptied folders stay where they are, and their names stay visible.</string>
     <string name="encrypted_choose_folder">Move to encrypted folder</string>
     <string name="encrypted_folder_label">Encrypted folder</string>
@@ -168,4 +168,22 @@
     <string name="encrypted_fingerprint_desc">Any fingerprint set up on this phone now opens the folders. Adding one later turns this off.</string>
     <string name="encrypted_fingerprint_prompt_on">Confirm to turn on fingerprint unlock</string>
     <string name="encrypted_lock_now_desc">They also lock when you leave the app or the screen turns off</string>
+    <!-- encrypted files among the others while unlocked -->
+    <string name="encrypted_mark">Encrypted</string>
+    <string name="encrypted_lock">Lock encrypted folders</string>
+    <string name="encrypted_show_in_library">Show in the library while unlocked</string>
+    <string name="encrypted_show_in_library_desc">Encrypted files appear in the library, folders, tag search and slideshows, with a lock mark</string>
+    <plurals name="encrypted_delete_failed">
+        <item quantity="one">%d encrypted file could not be deleted</item>
+        <item quantity="other">%d encrypted files could not be deleted</item>
+    </plurals>
+    <plurals name="encrypted_among_deleted">
+        <item quantity="one">%d of them is encrypted. This can\'t be undone.</item>
+        <item quantity="other">%d of them are encrypted. This can\'t be undone.</item>
+    </plurals>
+    <string name="encrypted_moving_back">Moving back to the library. Keep Keepsake open.</string>
+    <plurals name="encrypted_not_moved_back">
+        <item quantity="one">%d file could not be moved back. It is still encrypted.</item>
+        <item quantity="other">%d files could not be moved back. They are still encrypted.</item>
+    </plurals>
 </resources>

@@ -10,6 +10,7 @@ import app.keepsake.gallery.data.encrypted.EncryptedFolderState
 import app.keepsake.gallery.data.encrypted.FingerprintPrompt
 import app.keepsake.gallery.data.encrypted.FingerprintUnlock
 import app.keepsake.gallery.data.encrypted.RecoveryKeyToConfirm
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Arrays
@@ -18,8 +19,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -52,6 +55,7 @@ data class EncryptedAccessForm(
 class EncryptedFoldersAccessViewModel @Inject constructor(
     private val access: EncryptedFolderAccess,
     private val fingerprint: FingerprintUnlock,
+    private val libraryFiles: LibraryFiles,
     private val strings: AppStrings
 ) : ViewModel() {
 
@@ -61,6 +65,14 @@ class EncryptedFoldersAccessViewModel @Inject constructor(
 
     private val _form = MutableStateFlow(EncryptedAccessForm())
     val form: StateFlow<EncryptedAccessForm> = _form.asStateFlow()
+
+    /** Whether the lists show encrypted files while these are open; null until it is read. */
+    val showsEncrypted: StateFlow<Boolean?> =
+        libraryFiles.showsEncrypted.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setShowsEncrypted(isShown: Boolean) {
+        viewModelScope.launch { libraryFiles.setShowsEncrypted(isShown) }
+    }
 
     private var countdown: Job? = null
 

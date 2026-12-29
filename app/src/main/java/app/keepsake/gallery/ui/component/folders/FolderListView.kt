@@ -119,8 +119,7 @@ fun FolderListView(
                     val isSelected = file in selectedFiles
                     val canSelect = isSelectionModeActive && entry.section.directoryUri !in selectedDirectoryUris
                     FolderFileLineCoil(
-                        fileName = file.name,
-                        fileId = file.fileId,
+                        file = file,
                         isSelected = isSelected,
                         isSelectionModeActive = canSelect,
                         onClick = {
@@ -190,7 +189,7 @@ private fun FileCellsRow(
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         row.files.forEach { file ->
-            key(file.fileId) {
+            key(file.uri) {
                 val isSelected = file in selectedFiles
                 Box(modifier = Modifier.weight(1f)) {
                     FileGridItemCoil(

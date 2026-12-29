@@ -13,6 +13,7 @@ import app.keepsake.gallery.ui.component.common.SelectionToolbar
 import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.FileOpenUtils
+import app.keepsake.gallery.utils.isEncrypted
 
 /**
  * Project: Keepsake
@@ -66,12 +67,16 @@ fun FolderSelectionToolbar(
     onSlideshowClick: () -> Unit,
     onAddTagClick: () -> Unit,
     onEncryptClick: () -> Unit,
+    onMoveBackClick: () -> Unit,
 ) {
     // the slideshow only ever played files, so it is offered when no folder is selected
     val canPlay = selectedDirectories.isEmpty() && selectedFiles.isNotEmpty()
     // a rename gives files one base name or one folder its name; for any other mix it would leave
     // part of the selection out
-    val canRename = canPlay || (selectedDirectories.size == 1 && selectedFiles.isEmpty())
+    // encrypted files can't be moved, renamed or shared while they are
+    val hasEncrypted = selectedFiles.any { it.isEncrypted }
+    val allEncrypted = canPlay && selectedFiles.all { it.isEncrypted }
+    val canRename = (canPlay && !hasEncrypted) || (selectedDirectories.size == 1 && selectedFiles.isEmpty())
     val context = LocalContext.current
     SelectionToolbar(
         visible = isSelectionModeActive,
@@ -79,19 +84,24 @@ fun FolderSelectionToolbar(
         playSelected = if (canPlay) {
             SelectionToolbarAction(stringResource(R.string.play_selected), KeepsakeIcons.Play, onSlideshowClick)
         } else null,
-        actions = listOf(
+        actions = listOfNotNull(
             SelectionToolbarAction(stringResource(R.string.add_tag), KeepsakeIcons.TagAdd, onAddTagClick),
-            SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove, onMoveClick),
+            if (hasEncrypted) null
+            else SelectionToolbarAction(stringResource(R.string.move), KeepsakeIcons.FolderMove, onMoveClick),
             SelectionToolbarAction(stringResource(R.string.delete), KeepsakeIcons.Delete, onDeleteClick),
         ),
         overflowActions = listOfNotNull(
             // a folder cannot be shared, so share is offered for files only, like play
-            if (canPlay) {
+            if (canPlay && !hasEncrypted) {
                 SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                     FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                 }
             } else null,
-            SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted, onEncryptClick),
+            if (allEncrypted) {
+                SelectionToolbarAction(stringResource(R.string.encrypted_move_back), KeepsakeIcons.Library, onMoveBackClick)
+            } else {
+                SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted, onEncryptClick)
+            },
             if (canRename) {
                 SelectionToolbarAction(stringResource(R.string.rename), KeepsakeIcons.Rename, onRenameClick)
             } else null,

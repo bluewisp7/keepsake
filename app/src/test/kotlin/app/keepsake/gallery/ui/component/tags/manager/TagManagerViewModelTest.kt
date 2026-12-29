@@ -6,6 +6,7 @@ import app.keepsake.gallery.data.repository.RecentTagsRepository
 import app.keepsake.gallery.data.repository.SavedSearchRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.testing.FakePreferencesDataStore
+import app.keepsake.gallery.testing.testLibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -55,7 +56,8 @@ class TagManagerViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = TagManagerViewModel(
-        tagRepository, recentTags, mockk<SavedSearchRepository>(relaxed = true), FakePreferencesDataStore(), appStrings
+        tagRepository, testLibraryFiles(mockk(relaxed = true), tagRepository), recentTags,
+        mockk<SavedSearchRepository>(relaxed = true), FakePreferencesDataStore(), appStrings
     )
 
     @Test fun `a bulk merge is one repository call`() {

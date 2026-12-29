@@ -57,7 +57,7 @@ fun TaggerGrid(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        items(files, key = { it.fileId }) { file ->
+        items(files, key = { it.uri }) { file ->
             val isSelected = file in selectedFiles
             FileGridItemCoil(
                 file = file,

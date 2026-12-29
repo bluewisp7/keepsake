@@ -6,12 +6,19 @@ import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.encrypted.EncryptedFolder
 import app.keepsake.gallery.data.repository.DirectoryRepository
+import app.keepsake.gallery.data.repository.EncryptedBatchResult
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.HoldsEncryptedFilesException
+import app.keepsake.gallery.data.repository.LibraryFiles
+import app.keepsake.gallery.data.repository.NotMoved
+import app.keepsake.gallery.data.repository.NotMovedReason
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.data.repository.move.ConflictChoice
 import app.keepsake.gallery.data.repository.move.DestinationEntry
 import app.keepsake.gallery.data.repository.move.MoveStep
+import app.keepsake.gallery.testing.TestEncryptedItems
+import app.keepsake.gallery.testing.encryptedItem
+import app.keepsake.gallery.testing.testLibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -48,15 +55,18 @@ class BaseFileSelectionViewModelTest {
     private val directoryRepository = mockk<DirectoryRepository>(relaxed = true)
     private val tagRepository = mockk<TagRepository>(relaxed = true)
     private val appStrings = mockk<AppStrings>()
+    private val encrypted = TestEncryptedItems()
+    private lateinit var libraryFiles: LibraryFiles
     private lateinit var viewModel: TestViewModel
 
     private class TestViewModel(
         fileRepository: FileRepository,
         directoryRepository: DirectoryRepository,
         tagRepository: TagRepository,
+        libraryFiles: LibraryFiles,
         appStrings: AppStrings,
         ioDispatcher: kotlinx.coroutines.CoroutineDispatcher
-    ) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
+    ) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings, ioDispatcher) {
         var fileOperations = 0
         var dirOperations = 0
         var tagOperations = 0
@@ -81,7 +91,8 @@ class BaseFileSelectionViewModelTest {
         coEvery { directoryRepository.getDestinationEntries(any()) } returns emptyList()
         coEvery { fileRepository.deleteFiles(any()) } returns emptyList()
         coEvery { directoryRepository.deleteDirectory(any()) } returns emptyList()
-        viewModel = TestViewModel(fileRepository, directoryRepository, tagRepository, appStrings, dispatcher)
+        libraryFiles = testLibraryFiles(fileRepository, tagRepository, encrypted)
+        viewModel = TestViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings, dispatcher)
     }
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -586,5 +597,89 @@ class BaseFileSelectionViewModelTest {
         viewModel.renameFilesWithChecks("b.jpg")
         assertEquals("File rename failed", viewModel.errorMessage.value)
         assertEquals(0, viewModel.fileOperations)
+    }
+
+    // ====== encrypted files among the others ======
+
+    private fun unlockOne(originalFolder: String = "src"): FileEntity {
+        encrypted.unlock(encryptedItem("one", originalFolder = originalFolder, fileId = "secret"))
+        return libraryFiles.encryptedFiles.value.single()
+    }
+
+    @Test fun `a move takes only the plain files`() {
+        val locked = unlockOne()
+        val a = file("a.jpg")
+        viewModel.selectAllFiles(listOf(a, locked))
+        viewModel.moveSelectedFiles(dest)
+        coVerify(exactly = 1) { fileRepository.moveFiles(match { moves -> moves.map { it.first } == listOf(a) }, dest) }
+
+        viewModel.selectAllFiles(listOf(locked))
+        viewModel.moveSelectedFiles(dest)
+        coVerify(exactly = 1) { fileRepository.moveFiles(any(), any()) }
+    }
+
+    @Test fun `moving a folder does not take an encrypted file selected with it`() {
+        val locked = unlockOne()
+        coEvery { directoryRepository.getAllDirectories() } returns emptyList()
+        viewModel.selectAllFiles(listOf(locked))
+        viewModel.toggleDirectorySelection(folder("trip"), true)
+        viewModel.moveSelection(dest)
+        coVerify(exactly = 1) { directoryRepository.moveDirectory(folder("trip"), dest, "trip") }
+        coVerify(exactly = 0) { fileRepository.moveFiles(any(), any()) }
+    }
+
+    @Test fun `a rename takes only the plain files`() {
+        val locked = unlockOne()
+        coEvery { fileRepository.isFileNameExists(any(), any()) } returns false
+        viewModel.selectAllFiles(listOf(locked))
+        viewModel.renameFilesWithChecks("b.jpg")
+        coVerify(exactly = 0) { fileRepository.renameFile(any(), any()) }
+
+        val a = file("a.jpg")
+        viewModel.selectAllFiles(listOf(locked, a))
+        viewModel.renameFilesWithChecks("b.jpg")
+        coVerify(exactly = 1) { fileRepository.renameFile(a, "b.jpg") }
+    }
+
+    @Test fun `tagging a folder tags the encrypted files that came from it too`() {
+        unlockOne(originalFolder = "src/top/sub")
+        val top = folder("top")
+        coEvery { directoryRepository.getAllDirectories() } returns listOf(top, folder("sub", parent = top.uri))
+        coEvery { directoryRepository.getFilesInDirectory(any()) } returns emptyList()
+        coEvery { directoryRepository.getFilesInDirectory(top.uri) } returns listOf(file("a.jpg", top.uri, "a"))
+        viewModel.toggleDirectorySelection(top, true)
+        viewModel.addTagToSelectedDirectories(listOf("trip"))
+        coVerify(exactly = 1) { tagRepository.addTagsToFiles(match { it.toSet() == setOf("a", "secret") }, listOf("trip")) }
+    }
+
+    @Test fun `locking takes encrypted files out of the selection and the open folders at once`() {
+        val locked = unlockOne()
+        val a = file("a.jpg")
+        coEvery { fileRepository.getFilesWithTagsByDirectoryUri("/r/src") } returns listOf(FileWithTags(a, emptyList()))
+        viewModel.toggleDirectoryExpanded("/r/src")
+        assertEquals(listOf(a, locked), viewModel.getFilesWithTagsForDirectory("/r/src").map { it.file })
+        viewModel.selectAllFiles(listOf(a, locked))
+
+        encrypted.lock()
+
+        assertEquals(listOf(a), viewModel.selectedFiles.value)
+        assertEquals(listOf(a), viewModel.getFilesWithTagsForDirectory("/r/src").map { it.file })
+    }
+
+    @Test fun `moving back takes the encrypted files of the selection and says how many`() {
+        val locked = unlockOne()
+        val item = encrypted.items.value.single()
+        coEvery { encrypted.repository.moveOut(any(), any()) } returns EncryptedBatchResult(listOf(item), emptyList(), emptyList())
+        viewModel.selectAllFiles(listOf(file("a.jpg"), locked))
+        viewModel.moveSelectionBackToLibrary()
+        coVerify(exactly = 1) { encrypted.repository.moveOut(listOf("one"), any()) }
+        assertTrue(viewModel.selectedFiles.value.isEmpty())
+        assertEquals("plural-${app.keepsake.gallery.R.plurals.decrypted_done}-1", viewModel.errorMessage.value)
+
+        coEvery { encrypted.repository.moveOut(any(), any()) } returns
+            EncryptedBatchResult(emptyList(), emptyList(), listOf(NotMoved("one.jpg", NotMovedReason.NO_SPACE)))
+        viewModel.selectAllFiles(listOf(locked))
+        viewModel.moveSelectionBackToLibrary()
+        assertEquals("plural-${app.keepsake.gallery.R.plurals.encrypted_not_moved_back}-1", viewModel.errorMessage.value)
     }
 }

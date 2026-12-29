@@ -9,6 +9,7 @@ import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.testing.FakePreferencesDataStore
+import app.keepsake.gallery.testing.testLibraryFiles
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -52,7 +53,8 @@ class FileListViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(dataStore: FakePreferencesDataStore = FakePreferencesDataStore()) = FileListViewModel(
-        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository, mockk(relaxed = true), dataStore
+        fileRepository, mockk<DirectoryRepository>(relaxed = true), tagRepository,
+        testLibraryFiles(fileRepository, tagRepository), mockk(relaxed = true), dataStore
     )
 
     @Test fun `sort order defaults to newest first and a stored one is read back`() {

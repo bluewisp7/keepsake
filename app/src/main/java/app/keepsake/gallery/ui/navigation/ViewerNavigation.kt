@@ -3,10 +3,16 @@ package app.keepsake.gallery.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.ui.component.viewer.MediaAspectRatios
 import app.keepsake.gallery.ui.component.viewer.buildViewerMediaList
 import app.keepsake.gallery.ui.component.viewer.rememberViewerController
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.launch
 
 /**
@@ -28,9 +34,15 @@ import kotlinx.coroutines.launch
 fun rememberViewerLauncher(): (files: List<FileEntity>, startFile: FileEntity) -> Unit {
     val viewerController = rememberViewerController()
     val coroutineScope = rememberCoroutineScope()
+    val applicationContext = LocalContext.current.applicationContext
+    val libraryFiles = remember(applicationContext) {
+        EntryPointAccessors
+            .fromApplication(applicationContext, LibraryFilesEntryPoint::class.java)
+            .libraryFiles()
+    }
     return remember(viewerController, coroutineScope) {
         val launcher: (List<FileEntity>, FileEntity) -> Unit = { files, startFile ->
-            val viewerMediaList = buildViewerMediaList(files, startFile)
+            val viewerMediaList = buildViewerMediaList(files, startFile, libraryFiles.encryptedAspectRatios())
             viewerMediaList.items.getOrNull(viewerMediaList.startIndex)?.let { startItem ->
                 coroutineScope.launch {
                     MediaAspectRatios.resolve(startItem)
@@ -40,4 +52,10 @@ fun rememberViewerLauncher(): (files: List<FileEntity>, startFile: FileEntity) -
         }
         launcher
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface LibraryFilesEntryPoint {
+    fun libraryFiles(): LibraryFiles
 }

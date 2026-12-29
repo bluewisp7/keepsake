@@ -2,6 +2,7 @@ package app.keepsake.gallery.ui.component.tags.search
 
 import androidx.compose.foundation.layout.padding
 import app.keepsake.gallery.ui.component.common.EmptyState
+import app.keepsake.gallery.ui.component.common.openOutsideViewer
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,9 +38,7 @@ import app.keepsake.gallery.ui.component.common.rememberLazyGridFastScrollModifi
 import app.keepsake.gallery.ui.component.common.rememberLazyListFastScrollModifier
 import app.keepsake.gallery.ui.component.common.items.FileListItemCoil
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
-import app.keepsake.gallery.utils.FileOpenUtils
-import app.keepsake.gallery.utils.FilePathUtils
-import java.io.File
+import app.keepsake.gallery.utils.actualMimeType
 
 /**
  * Project: Keepsake
@@ -69,7 +68,7 @@ fun TagSearchResultsGrid(
     tagsRefreshToken: Int,
     onToggleFileSelection: (FileEntity, Boolean) -> Unit,
     onOpenInViewer: (FileEntity) -> Unit,
-    getFileWithTags: suspend (fileId: String) -> FileWithTags?,
+    getFileWithTags: suspend (FileEntity) -> FileWithTags?,
     onTagClick: (TagEntity) -> Unit,
     onTagLongClick: (file: FileEntity, tags: List<TagEntity>) -> Unit,
     onAddTagForFile: (FileEntity) -> Unit,
@@ -77,13 +76,13 @@ fun TagSearchResultsGrid(
 ) {
     val context = LocalContext.current
 
-    fun handleFileClick(file: FileEntity, mimeType: String) {
+    fun handleFileClick(file: FileEntity) {
         if (isSelectionModeActive) {
             onToggleFileSelection(file, !selectedFiles.contains(file))
-        } else if (isViewableInViewer(mimeType)) {
+        } else if (isViewableInViewer(file.actualMimeType)) {
             onOpenInViewer(file)
         } else {
-            FileOpenUtils.openExternally(context, file.uri, mimeType)
+            openOutsideViewer(context, file)
         }
     }
 
@@ -125,14 +124,12 @@ fun TagSearchResultsGrid(
                     ) {
                         items(
                             searchResults,
-                            key = { file -> "${file.parentUri}_${file.name}" }) { file ->
-                            val mimeType = FilePathUtils.getMimeType(File(file.uri))
-
+                            key = { file -> file.uri }) { file ->
                             FileGridItemCoil(
                                 file = file,
                                 isSelected = selectedFiles.contains(file),
                                 isSelectionModeActive = isSelectionModeActive,
-                                onClick = { handleFileClick(file, mimeType) },
+                                onClick = { handleFileClick(file) },
                                 // long press is handled by the grid's drag-to-select modifier
                                 onLongClick = null,
                                 onCheckedChange = { isChecked ->
@@ -169,21 +166,19 @@ fun TagSearchResultsGrid(
                     ) {
                         items(
                             searchResults,
-                            key = { file -> "${file.parentUri}_${file.name}" }) { file ->
-                            val mimeType = FilePathUtils.getMimeType(File(file.uri))
-
-                            // Fetch tags based on fileId. Keyed on tagsRefreshToken too — file.fileId
+                            key = { file -> file.uri }) { file ->
+                            // Fetch the file's tags. Keyed on tagsRefreshToken too — the uri
                             // alone never changes after a tag add/remove, so without this the item
                             // would keep showing its pre-edit tags until the screen recomposed fresh.
-                            val fileWithTags by produceState<FileWithTags?>(null, file.fileId, tagsRefreshToken) {
-                                value = getFileWithTags(file.fileId)
+                            val fileWithTags by produceState<FileWithTags?>(null, file.uri, tagsRefreshToken) {
+                                value = getFileWithTags(file)
                             }
 
                             FileListItemCoil(
                                 file = file,
                                 isSelected = selectedFiles.contains(file),
                                 isSelectionModeActive = isSelectionModeActive,
-                                onClick = { handleFileClick(file, mimeType) },
+                                onClick = { handleFileClick(file) },
                                 // long press is handled by the list's drag-to-select modifier
                                 onLongClick = null,
                                 onCheckedChange = { isChecked ->

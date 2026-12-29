@@ -69,8 +69,8 @@ fun ViewerTopBar(
     onDelete: () -> Unit,
     onSpeedChosen: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    /** False for an encrypted item: sharing, opening elsewhere and deleting need a plain file. */
-    hasFileActions: Boolean = true
+    /** False for an encrypted item: sharing and opening elsewhere need a plain file. */
+    isPlainFile: Boolean = true
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     Row(
@@ -98,8 +98,7 @@ fun ViewerTopBar(
                 .weight(1f)
                 .padding(start = 8.dp)
         )
-        // a photo without file actions would open an empty menu
-        if (hasFileActions || isVideo) Box {
+        Box {
             IconButton(onClick = { isMenuExpanded = true }) {
                 Icon(
                     imageVector = KeepsakeIcons.More,
@@ -108,7 +107,7 @@ fun ViewerTopBar(
                 )
             }
             DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
-                if (hasFileActions) {
+                if (isPlainFile) {
                     CompactDropdownMenuItem(
                         text = { Text(stringResource(R.string.share)) },
                         leadingIcon = { Icon(KeepsakeIcons.Share, contentDescription = null) },
@@ -125,17 +124,17 @@ fun ViewerTopBar(
                             onOpenExternally()
                         }
                     )
-                    CompactDropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete)) },
-                        leadingIcon = { Icon(KeepsakeIcons.Delete, contentDescription = null) },
-                        onClick = {
-                            isMenuExpanded = false
-                            onDelete()
-                        }
-                    )
                 }
+                CompactDropdownMenuItem(
+                    text = { Text(stringResource(R.string.delete)) },
+                    leadingIcon = { Icon(KeepsakeIcons.Delete, contentDescription = null) },
+                    onClick = {
+                        isMenuExpanded = false
+                        onDelete()
+                    }
+                )
                 if (isVideo) {
-                    if (hasFileActions) HorizontalDivider()
+                    HorizontalDivider()
                     AppConstants.VIEWER_PLAYBACK_SPEEDS.forEach { speed ->
                         CompactDropdownMenuItem(
                             text = { Text(stringResource(R.string.viewer_speed_option, speed.formatSpeed())) },
@@ -162,8 +161,7 @@ fun ViewerTopBar(
 @Composable
 fun ViewerBottomBar(
     item: ViewerItem,
-    /** Null when the item can't be tagged here. */
-    onAddTag: (() -> Unit)?,
+    onAddTag: () -> Unit,
     modifier: Modifier = Modifier,
     aboveInfo: @Composable () -> Unit = {}
 ) {
@@ -194,7 +192,7 @@ fun ViewerBottomBar(
                     fontSize = 13.sp
                 )
             }
-            if (onAddTag != null) IconButton(onClick = onAddTag) {
+            IconButton(onClick = onAddTag) {
                 Icon(
                     imageVector = KeepsakeIcons.TagAdd,
                     contentDescription = stringResource(R.string.add_tag),

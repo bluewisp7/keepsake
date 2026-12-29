@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -441,7 +442,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
                     FileOpenUtils.shareFiles(context, listOf(currentItem.uri))
                 },
                 onSpeedChosen = { player.chooseSpeed(it) },
-                hasFileActions = currentItem.encryptedId == null
+                isPlainFile = currentItem.encryptedId == null
             )
         }
 
@@ -453,7 +454,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
         ) {
             ViewerBottomBar(
                 item = currentItem,
-                onAddTag = if (currentItem.encryptedId == null) ({ itemToTag = currentItem }) else null
+                onAddTag = { itemToTag = currentItem }
             ) {
                 if (isVideoActive && currentItem == settledItem) {
                     ViewerSeekBar(player = player, onInteraction = { chromeInteraction++ })
@@ -484,7 +485,8 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
     itemPendingDelete?.let { item ->
         ConfirmationDialog(
             title = stringResource(R.string.viewer_delete_title),
-            message = stringResource(R.string.viewer_delete_message, item.name),
+            message = if (item.encryptedId == null) stringResource(R.string.viewer_delete_message, item.name)
+                else pluralStringResource(R.plurals.encrypted_delete_message, 1, 1),
             confirmLabel = stringResource(R.string.delete),
             onConfirm = {
                 itemPendingDelete = null
@@ -502,7 +504,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
                 itemToTag = null
                 viewModel.addTags(item, tagNames)
             },
-            targetFileIds = setOf(item.fileId)
+            targetFileIds = setOf(item.contentId)
         )
     }
 }

@@ -105,7 +105,6 @@
     <string name="delete_tag_entirely">Delete tag entirely</string>
     <string name="error_loading_more_files">Error loading more files</string>
     <string name="no_file_selected">No file selected</string>
-    <string name="unsupported_format">Unsupported format</string>
     <string name="slideshow_position">%1$d / %2$d</string>
     <string name="slideshow_pause">Pause slideshow</string>
     <!-- next to a pause or play icon -->

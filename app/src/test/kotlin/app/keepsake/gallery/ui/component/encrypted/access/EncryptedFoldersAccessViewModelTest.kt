@@ -4,6 +4,7 @@ import app.keepsake.gallery.data.encrypted.EncryptedFolderAccess
 import app.keepsake.gallery.data.encrypted.EncryptedFolderResult
 import app.keepsake.gallery.data.encrypted.EncryptedFolderState
 import app.keepsake.gallery.data.encrypted.FingerprintUnlock
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -42,11 +43,16 @@ class EncryptedFoldersAccessViewModelTest {
         coEvery { isSupported() } returns true
         coEvery { isOn() } answers { state.value == EncryptedFolderState.Open }
     }
+    private val showsEncrypted = MutableStateFlow(true)
+    private val libraryFiles = mockk<LibraryFiles> {
+        every { showsEncrypted } returns this@EncryptedFoldersAccessViewModelTest.showsEncrypted
+        coEvery { setShowsEncrypted(any()) } answers { this@EncryptedFoldersAccessViewModelTest.showsEncrypted.value = firstArg() }
+    }
     private lateinit var viewModel: EncryptedFoldersAccessViewModel
 
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = EncryptedFoldersAccessViewModel(access, fingerprint, mockk<AppStrings>(relaxed = true))
+        viewModel = EncryptedFoldersAccessViewModel(access, fingerprint, libraryFiles, mockk<AppStrings>(relaxed = true))
     }
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -67,6 +73,15 @@ class EncryptedFoldersAccessViewModelTest {
         assertFalse(viewModel.form.value.isWorking)
         assertNull(viewModel.form.value.problem)
         coVerify(exactly = 1) { access.unlock(any()) }
+    }
+
+    @Test fun `showing encrypted files in the library is switched and remembered`() = runTest(dispatcher) {
+        runCurrent()
+        assertEquals(true, viewModel.showsEncrypted.value)
+        viewModel.setShowsEncrypted(false)
+        runCurrent()
+        assertEquals(false, viewModel.showsEncrypted.value)
+        coVerify(exactly = 1) { libraryFiles.setShowsEncrypted(false) }
     }
 
     @Test fun `the wait counts down to nothing`() = runTest(dispatcher) {

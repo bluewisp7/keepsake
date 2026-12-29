@@ -3,7 +3,8 @@ package app.keepsake.gallery.ui.component.common
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
-import app.keepsake.gallery.utils.AppConstants
+import app.keepsake.gallery.utils.actualMimeType
+import app.keepsake.gallery.utils.listId
 import java.io.File
 
 /**
@@ -76,7 +77,7 @@ sealed class FolderEntry(val key: String) {
         val level: Int,
         val fileWithTags: FileWithTags,
         val isFirst: Boolean,
-    ) : FolderEntry("file:${fileWithTags.file.fileId}:${section.directoryUri}") {
+    ) : FolderEntry("file:${fileWithTags.file.listId}:${section.directoryUri}") {
         override val files: List<FileEntity> = listOf(fileWithTags.file)
     }
 }
@@ -133,11 +134,14 @@ data class FolderAnchor(val rowKey: String, val fileUri: String?) {
     }.takeIf { it >= 0 }
 }
 
-private fun mediaKindOf(file: FileEntity): MediaKind? = when (File(file.uri).extension.lowercase()) {
-    in AppConstants.SUPPORTED_IMAGE_FORMATS -> MediaKind.Photo
-    in AppConstants.SUPPORTED_VIDEO_FORMATS -> MediaKind.Video
-    in AppConstants.SUPPORTED_AUDIO_FORMATS -> MediaKind.Audio
-    else -> null
+private fun mediaKindOf(file: FileEntity): MediaKind? {
+    val mimeType = file.actualMimeType
+    return when {
+        mimeType.startsWith("image/") -> MediaKind.Photo
+        mimeType.startsWith("video/") -> MediaKind.Video
+        mimeType.startsWith("audio/") -> MediaKind.Audio
+        else -> null
+    }
 }
 
 private class FolderMedia(files: List<FileWithTags>) {

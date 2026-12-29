@@ -1,9 +1,6 @@
 package app.keepsake.gallery.ui.component.tags.search
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.TagEntity
@@ -49,6 +46,7 @@ fun TagSearchDialogs(
 
     showDeleteConfirmation: Boolean,
     selectedFileCount: Int,
+    selectedEncryptedCount: Int,
     onDeleteDialogDismiss: () -> Unit,
     onDeleteConfirm: () -> Unit,
 ) {
@@ -88,6 +86,7 @@ fun TagSearchDialogs(
     if (showDeleteConfirmation) {
         DeleteConfirmationDialog(
             fileCount = selectedFileCount,
+            encryptedCount = selectedEncryptedCount,
             onConfirm = onDeleteConfirm,
             onDismiss = onDeleteDialogDismiss
         )

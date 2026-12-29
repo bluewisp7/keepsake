@@ -1,6 +1,10 @@
 package app.keepsake.gallery.ui.base
 
 import app.keepsake.gallery.R
+import app.keepsake.gallery.data.encrypted.EncryptedFolderLockedException
+import app.keepsake.gallery.data.repository.EncryptedDeleteFailedException
+import app.keepsake.gallery.data.repository.LibraryBusyException
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import app.keepsake.gallery.ui.component.viewer.ViewerController
 import app.keepsake.gallery.ui.component.viewer.ViewerFileChange
@@ -26,13 +30,18 @@ import app.keepsake.gallery.data.repository.move.MovePlan
 import app.keepsake.gallery.data.repository.move.MoveStep
 import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.FilePathUtils
+import app.keepsake.gallery.utils.isEncrypted
+import app.keepsake.gallery.utils.listId
+import app.keepsake.gallery.utils.plainFiles
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -51,10 +60,12 @@ private const val logTag = "BaseFileSelectionVM"
  * Error messages from failed operations are exposed via [errorMessage]. Screens can
  * observe this and show a Snackbar, then call [clearErrorMessage] to reset.
  */
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 abstract class BaseFileSelectionViewModel(
     protected val fileRepository: FileRepository,
     protected val directoryRepository: DirectoryRepository,
     protected val tagRepository: TagRepository,
+    protected val libraryFiles: LibraryFiles,
     private val appStrings: AppStrings,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : BaseViewModel(ioDispatcher) {
@@ -99,7 +110,7 @@ abstract class BaseFileSelectionViewModel(
 
     private fun loadDirectoryFiles(uri: String) {
         viewModelScope.launch {
-            runCatching { fileRepository.getFilesWithTagsByDirectoryUri(uri) }
+            runCatching { libraryFiles.getFilesWithTagsInDirectory(uri) }
                 .onSuccess { files -> if (isDirectoryExpanded(uri)) _directoryFilesMap[uri] = files }
                 .onFailure { e -> Log.e(logTag, "Failed to load directory files: ${e.message}") }
         }
@@ -172,6 +183,9 @@ abstract class BaseFileSelectionViewModel(
         )
     }
 
+    protected fun reportDeleteFailure(e: Exception) =
+        emitError(encryptedFolderMessage(e) ?: e.message ?: appStrings.get(R.string.error_delete))
+
     // ====== Selection operations ======
 
     fun toggleFileSelection(file: FileEntity, isSelected: Boolean) {
@@ -239,8 +253,7 @@ abstract class BaseFileSelectionViewModel(
 
     // ====== Shared query ======
 
-    suspend fun getFileWithTagsByFileName(fileId: String): FileWithTags? =
-        tagRepository.getFileWithTagsById(fileId)
+    suspend fun getFileWithTags(file: FileEntity): FileWithTags? = libraryFiles.getFileWithTags(file)
 
     // ====== Tag operations ======
 
@@ -255,7 +268,7 @@ abstract class BaseFileSelectionViewModel(
     /** Every tag carried by at least one selected file, by name: what a bulk remove can offer. */
     suspend fun tagsOfSelectedFiles(): List<TagEntity> =
         selectedFiles.value
-            .flatMap { tagRepository.getFileWithTagsById(it.fileId)?.tags.orEmpty() }
+            .flatMap { getFileWithTags(it)?.tags.orEmpty() }
             .distinctBy { it.tagId }
             .sortedBy { it.tagName }
 
@@ -278,12 +291,13 @@ abstract class BaseFileSelectionViewModel(
     }
 
     open fun addTagToSelectedFiles(tagNames: List<String>) {
-        val fileIds = selectedFiles.value.map { it.fileId }
+        val files = selectedFiles.value
+        val fileIds = files.map { it.fileId }
         viewModelScope.launch {
             runCatching { tagRepository.addTagsToFiles(fileIds, tagNames) }.onSuccess {
                 clearSelection()
                 onAfterTagOperation()
-                fileIds.firstOrNull()?.let(::onFilesTagged)
+                files.firstOrNull()?.let { onFilesTagged(it.listId) }
             }.onFailure { e -> emitError(appStrings.get(R.string.error_add_tags, e.message.orEmpty())) }
         }
     }
@@ -293,7 +307,7 @@ abstract class BaseFileSelectionViewModel(
             runCatching { tagRepository.addTagsToFiles(listOf(file.fileId), tagNames) }
                 .onSuccess {
                     onAfterTagOperation()
-                    onFilesTagged(file.fileId)
+                    onFilesTagged(file.listId)
                 }
                 .onFailure { e -> emitError(appStrings.get(R.string.error_add_tags, e.message.orEmpty())) }
         }
@@ -314,7 +328,8 @@ abstract class BaseFileSelectionViewModel(
                 val subtreeUris = directories
                     .flatMap { collectDirectorySubtreeUris(it.uri, allDirectories) }
                     .distinct()
-                val files = (filesSelectedToo + subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) })
+                val files = (filesSelectedToo + libraryFiles.encryptedFilesIn(subtreeUris) +
+                    subtreeUris.flatMap { uri -> directoryRepository.getFilesInDirectory(uri) })
                     .distinctBy { it.fileId }
                 tagRepository.addTagsToFiles(files.map { it.fileId }, tagNames)
             },
@@ -339,14 +354,14 @@ abstract class BaseFileSelectionViewModel(
 
     open fun deleteSelectedFiles() {
         launchDataLoad(
-            execution = { fileRepository.deleteFiles(selectedFiles.value) },
+            execution = { libraryFiles.deleteFiles(selectedFiles.value) },
             onSuccess = { remainingCopies ->
                 clearSelection()
                 onAfterFileOperation()
                 reportRemainingCopies(remainingCopies)
             },
             onFailure = { e ->
-                emitError(e.message ?: appStrings.get(R.string.error_delete))
+                reportDeleteFailure(e)
                 onAfterFileOperation() // some files may have been deleted before the failure
             }
         )
@@ -358,7 +373,7 @@ abstract class BaseFileSelectionViewModel(
      * moves until every clash has an answer.
      */
     open fun moveSelectedFiles(destinationUri: String) {
-        val files = selectedFiles.value
+        val files = selectedFiles.value.plainFiles()
         startMove(
             destinationUri,
             files.map { MoveCandidate(it.uri, it.name, it.parentUri, isDirectory = false) },
@@ -380,8 +395,10 @@ abstract class BaseFileSelectionViewModel(
         launchDataLoad(
             execution = {
                 val filesFailure = if (files.isEmpty()) null
-                else failureMessageOf(R.string.error_delete) { remember(fileRepository.deleteFiles(files)) }
-                runForEachDirectory(directories, filesFailure) { remember(directoryRepository.deleteDirectory(it)) }
+                else failureMessageOf(R.string.error_delete) { remember(libraryFiles.deleteFiles(files)) }
+                runForEachDirectory(directories, filesFailure) { directory ->
+                    remember(libraryFiles.keepingEncryptedTags { directoryRepository.deleteDirectory(directory) })
+                }
             },
             onSuccess = { result ->
                 result.succeeded.forEach { forgetExpandedDirectories(it.uri) }
@@ -401,11 +418,12 @@ abstract class BaseFileSelectionViewModel(
     fun moveSelection(destinationUri: String) {
         val (files, directories) = topLevelSelection()
         if (directories.isEmpty()) return moveSelectedFiles(destinationUri)
+        val plainFiles = files.plainFiles()
         startMove(
             destinationUri,
-            files.map { MoveCandidate(it.uri, it.name, it.parentUri, isDirectory = false) } +
+            plainFiles.map { MoveCandidate(it.uri, it.name, it.parentUri, isDirectory = false) } +
                 directories.map { MoveCandidate(it.uri, File(it.uri).name, it.parentUri, isDirectory = true) },
-            files = files.associateBy { it.uri },
+            files = plainFiles.associateBy { it.uri },
             directories = directories.associateBy { it.uri }
         )
     }
@@ -521,7 +539,7 @@ abstract class BaseFileSelectionViewModel(
     private fun executeFileMove(move: PendingMove, steps: List<MoveStep>) {
         val planned = plannedFileMoves(move, steps)
         launchDataLoad(
-            execution = { fileRepository.moveFiles(planned, move.destinationUri) },
+            execution = { libraryFiles.keepingEncryptedTags { fileRepository.moveFiles(planned, move.destinationUri) } },
             onSuccess = {
                 clearSelection()
                 _expandedStateMap[move.destinationUri] = true // show where the files went
@@ -543,7 +561,9 @@ abstract class BaseFileSelectionViewModel(
         launchDataLoad(
             execution = {
                 val filesFailure = if (plannedFiles.isEmpty()) null
-                else failureMessageOf(R.string.error_move) { fileRepository.moveFiles(plannedFiles, move.destinationUri) }
+                else failureMessageOf(R.string.error_move) {
+                    libraryFiles.keepingEncryptedTags { fileRepository.moveFiles(plannedFiles, move.destinationUri) }
+                }
                 runForEachDirectory(directories, filesFailure) {
                     directoryRepository.moveDirectory(it, move.destinationUri, targetNames.getValue(it.uri))
                 }
@@ -572,7 +592,7 @@ abstract class BaseFileSelectionViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            e.message ?: appStrings.get(fallbackMessage)
+            encryptedFolderMessage(e) ?: e.message ?: appStrings.get(fallbackMessage)
         }
 
     private suspend fun runForEachDirectory(
@@ -593,10 +613,13 @@ abstract class BaseFileSelectionViewModel(
         return DirectoryBatchResult(succeeded, failureMessages)
     }
 
-    /** The text for a refusal that protects the encrypted folder, or null for any other failure. */
+    /** The text for a refusal or failure that has to do with the encrypted folder, or null for any other. */
     private fun encryptedFolderMessage(e: Exception): String? = when (e) {
         is HoldsEncryptedFilesException -> appStrings.get(R.string.error_folder_holds_encrypted_files)
         is ReservedNameException -> appStrings.get(R.string.error_reserved_name, e.reservedName)
+        is EncryptedDeleteFailedException -> appStrings.getQuantity(R.plurals.encrypted_delete_failed, e.count, e.count)
+        is LibraryBusyException -> appStrings.get(R.string.encrypted_busy)
+        is EncryptedFolderLockedException -> appStrings.get(R.string.encrypted_locked_meanwhile)
         else -> null
     }
 
@@ -611,9 +634,10 @@ abstract class BaseFileSelectionViewModel(
     // ====== Rename operations ======
 
     fun renameFilesWithChecks(baseNewName: String) {
-        if (selectedFiles.value.isEmpty()) return
-        if (selectedFiles.value.size == 1) renameSingleFile(selectedFiles.value.first(), baseNewName)
-        else renameMultipleFiles(selectedFiles.value, baseNewName)
+        val files = selectedFiles.value.plainFiles()
+        if (files.isEmpty()) return
+        if (files.size == 1) renameSingleFile(files.first(), baseNewName)
+        else renameMultipleFiles(files, baseNewName)
     }
 
     fun renameDirectoryWithChecks(directory: DirectoryEntity, newName: String) {
@@ -719,17 +743,81 @@ abstract class BaseFileSelectionViewModel(
         }
     }
 
-    /** Reloads this screen after files moved in or out of the encrypted folders, which happens on another screen. */
+    /**
+     * Reloads this screen after files moved in or out of the encrypted folders, which happens on
+     * another screen, and after those were unlocked, locked or switched off for the lists.
+     */
     protected fun reloadAfterEncryptedMoves() {
         viewModelScope.launch {
             fileRepository.encryptedMoves.drop(1).collect { onAfterFileOperation() }
         }
+        viewModelScope.launch {
+            // a batch changes the list once per file; a lock is not to wait
+            libraryFiles.encryptedFiles.drop(1).debounce { if (it.isEmpty()) 0L else ENCRYPTED_RELOAD_DELAY_MS }
+                .collect { onAfterFileOperation() }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            libraryFiles.encryptedFiles.drop(1).collect { listed ->
+                val uris = listed.mapTo(HashSet()) { it.uri }
+                removeFromView { it.isEncrypted && it.uri !in uris }
+            }
+        }
+    }
+
+    /**
+     * Takes files that were locked or are gone out of everything held here at once, without waiting
+     * for a reload. Screens with a list of their own add it.
+     */
+    protected open fun removeFromView(isGone: (FileEntity) -> Boolean) {
+        if (_selectedFiles.value.any(isGone)) _selectedFiles.value = _selectedFiles.value.filterNot(isGone)
+        selectionBeforeRangeGesture = selectionBeforeRangeGesture?.filterNot(isGone)
+        _directoryFilesMap.toMap().forEach { (uri, files) ->
+            if (files.any { isGone(it.file) }) _directoryFilesMap[uri] = files.filterNot { isGone(it.file) }
+        }
+    }
+
+    // ====== Encrypted files ======
+
+    /** Makes the selected encrypted files ordinary ones again, where they came from. */
+    fun moveSelectionBackToLibrary() {
+        val files = selectedFiles.value.filter { it.isEncrypted }
+        if (files.isEmpty()) return
+        clearSelection()
+        viewModelScope.launch {
+            // a long video takes a while, and nothing else on the screen says that it is under way
+            val slowNotice = launch {
+                delay(SLOW_MOVE_NOTICE_MS)
+                showNotice(appStrings.get(R.string.encrypted_moving_back))
+            }
+            try {
+                val result = libraryFiles.moveBackToLibrary(files)
+                slowNotice.cancel()
+                val notMoved = result.skipped.size + result.failed.size
+                showNotice(
+                    if (notMoved == 0) appStrings.getQuantity(R.plurals.decrypted_done, result.done.size, result.done.size)
+                    else appStrings.getQuantity(R.plurals.encrypted_not_moved_back, notMoved, notMoved)
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                slowNotice.cancel()
+                emitError(encryptedFolderMessage(e) ?: appStrings.get(R.string.encrypted_change_failed))
+            }
+        }
+    }
+
+    protected companion object {
+        private const val ENCRYPTED_RELOAD_DELAY_MS = 300L
+        private const val SLOW_MOVE_NOTICE_MS = 1_500L
     }
 
     protected open fun onAfterFileOperation() {}
     protected open fun onAfterDirOperation() {}
     protected open fun onAfterTagOperation() {}
 
-    /** After tags were added, with the (first) tagged file; the file lists scroll back to it. */
+    /** After tags were added, with the listId of the (first) tagged file; the file lists scroll back to it. */
     protected open fun onFilesTagged(firstFileId: String) {}
 }

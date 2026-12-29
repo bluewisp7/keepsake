@@ -29,9 +29,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
+import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.ui.component.common.EncryptedBadge
 import app.keepsake.gallery.ui.component.common.MediaKind
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
+import app.keepsake.gallery.utils.isEncrypted
 
 /**
  * Project: Keepsake
@@ -48,8 +51,7 @@ import app.keepsake.gallery.ui.icons.KeepsakeIcons
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun FolderFileLineCoil(
-    fileName: String,
-    fileId: String,
+    file: FileEntity,
     isSelected: Boolean,
     isSelectionModeActive: Boolean,
     onClick: () -> Unit,
@@ -86,8 +88,8 @@ fun FolderFileLineCoil(
                 )
             } else {
                 ThumbnailImage(
-                    fileId = fileId,
-                    contentDescription = stringResource(R.string.thumbnail_of, fileName),
+                    file = file,
+                    contentDescription = stringResource(R.string.thumbnail_of, file.name),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Icon(
@@ -103,6 +105,7 @@ fun FolderFileLineCoil(
             if (kind == MediaKind.Video) {
                 VideoIndicatorBadge()
             }
+            if (file.isEncrypted) EncryptedBadge()
             if (isSelectionModeActive) {
                 SelectionIndicator(isSelected = isSelected, onCheckedChange = onCheckedChange)
             }
@@ -115,7 +118,7 @@ fun FolderFileLineCoil(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             FileNameText(
-                name = fileName,
+                name = file.name,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth()

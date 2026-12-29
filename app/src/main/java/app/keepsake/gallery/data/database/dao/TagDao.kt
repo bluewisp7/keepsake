@@ -60,6 +60,14 @@ interface TagDao {
     """)
     suspend fun getVisibleTagLinksForFiles(fileIds: List<String>): List<FileTagLink>
 
+    /** Every tag of the given files, hidden ones too, also for files without a row. At most a few hundred ids at a time. */
+    @Query("""
+        SELECT ftr.fileId AS fileId, t.* FROM tags t
+        INNER JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+        WHERE ftr.fileId IN (:fileIds)
+    """)
+    suspend fun getTagLinksForFiles(fileIds: List<String>): List<FileTagLink>
+
     @Query("DELETE FROM tags")
     suspend fun clearAll()
 

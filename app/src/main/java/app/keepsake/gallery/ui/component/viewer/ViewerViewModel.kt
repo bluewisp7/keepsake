@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.viewer
 
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.AppStrings
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.data.database.entity.FileEntity
@@ -29,18 +30,21 @@ class ViewerViewModel @Inject constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
+    libraryFiles: LibraryFiles,
     appStrings: AppStrings,
     private val viewerController: ViewerController
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings) {
 
-    private var pendingDelete: FileEntity? = null
+    private class PendingDelete(val file: FileEntity, val item: ViewerItem)
+
+    private var pendingDelete: PendingDelete? = null
 
     fun delete(item: ViewerItem) {
         viewModelScope.launch {
-            val file = getFileWithTagsByFileName(item.fileId)?.file ?: return@launch
+            val file = libraryFiles.getFileWithTags(item.contentId, item.uri)?.file ?: return@launch
             clearSelection()
             toggleFileSelection(file, isSelected = true)
-            pendingDelete = file
+            pendingDelete = PendingDelete(file, item)
             deleteSelectedFiles()
         }
     }
@@ -48,20 +52,19 @@ class ViewerViewModel @Inject constructor(
     fun addTags(item: ViewerItem, tagNames: List<String>) {
         if (tagNames.isEmpty()) return
         viewModelScope.launch {
-            val file = getFileWithTagsByFileName(item.fileId)?.file ?: return@launch
+            val file = libraryFiles.getFileWithTags(item.contentId, item.uri)?.file ?: return@launch
             addTagToSingleFile(file, tagNames)
         }
     }
 
-    /** Names of the tags [item] already has, hidden from the add-tag suggestions. */
     // also called after a failed delete, so the item is dropped only if its row is really gone or
     // moved to another identical copy, which is not the file that was in view
     override fun onAfterFileOperation() {
         val deleted = pendingDelete ?: return
         pendingDelete = null
         viewModelScope.launch {
-            val remainingUri = getFileWithTagsByFileName(deleted.fileId)?.file?.uri
-            if (remainingUri != deleted.uri) viewerController.removeItem(deleted.fileId)
+            val remainingUri = getFileWithTags(deleted.file)?.file?.uri
+            if (remainingUri != deleted.file.uri) viewerController.removeItem(deleted.item.fileId)
             viewerController.notifyFileChange(ViewerFileChange.Deleted)
         }
     }

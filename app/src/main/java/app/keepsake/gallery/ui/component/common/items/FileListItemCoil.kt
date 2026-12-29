@@ -8,8 +8,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import app.keepsake.gallery.ui.component.common.EncryptedBadge
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.DateUtils
+import app.keepsake.gallery.utils.isEncrypted
 import java.util.Date
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -89,7 +91,7 @@ fun FileListItemCoil(
                 AudioFilenameThumbnail(fileName = file.name, size = THUMBNAIL_SIZE)
             } else {
                 ThumbnailImage(
-                    fileId = file.fileId,
+                    file = file,
                     contentDescription = stringResource(R.string.thumbnail_of, file.name),
                     modifier = Modifier.size(THUMBNAIL_SIZE)
                 ) {
@@ -116,7 +118,9 @@ fun FileListItemCoil(
                 AudioIndicatorBadge()
             }
 
-            if (isSelectionModeActive) {
+if (file.isEncrypted) EncryptedBadge()
+
+if (isSelectionModeActive) {
                 SelectionIndicator(isSelected = isSelected, onCheckedChange = onCheckedChange)
             }
         }

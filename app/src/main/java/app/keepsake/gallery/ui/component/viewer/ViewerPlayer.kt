@@ -12,9 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -22,12 +20,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import app.keepsake.gallery.data.encrypted.EncryptedFolderSession
-import app.keepsake.gallery.data.encrypted.EncryptedMediaDataSource
-import app.keepsake.gallery.data.encrypted.EncryptedMediaUri
 import app.keepsake.gallery.utils.AppConstants
-import java.io.IOException
 
 /**
  * Project: Keepsake
@@ -43,7 +37,7 @@ import java.io.IOException
  */
 @Stable
 @OptIn(UnstableApi::class)
-class ViewerPlayer(context: Context, encryptedFolderSession: EncryptedFolderSession) {
+class ViewerPlayer(context: Context, private val encryptedFolderSession: EncryptedFolderSession) {
 
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(
         context,
@@ -54,13 +48,6 @@ class ViewerPlayer(context: Context, encryptedFolderSession: EncryptedFolderSess
     ).build().apply {
         repeatMode = Player.REPEAT_MODE_ONE
     }
-
-    private val encryptedSources = ProgressiveMediaSource.Factory(
-        EncryptedMediaDataSource.Factory { uri ->
-            val id = EncryptedMediaUri.idOf(uri.toString()) ?: throw IOException("Not an encrypted item")
-            encryptedFolderSession.openMedia(id)
-        }
-    )
 
     /** Uri of the loaded video, or null. */
     var currentUri: String? by mutableStateOf(null)
@@ -129,12 +116,7 @@ class ViewerPlayer(context: Context, encryptedFolderSession: EncryptedFolderSess
         videoAspectRatio = null
         durationMs = 0L
         hasError = false
-        val mediaItem = MediaItem.fromUri(uri.toUri())
-        if (EncryptedMediaUri.idOf(uri) != null) {
-            exoPlayer.setMediaSource(encryptedSources.createMediaSource(mediaItem))
-        } else {
-            exoPlayer.setMediaItem(mediaItem)
-        }
+        exoPlayer.setVideo(uri, encryptedFolderSession)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
     }

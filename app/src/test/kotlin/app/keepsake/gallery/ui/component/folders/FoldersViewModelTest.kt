@@ -6,6 +6,8 @@ import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.TagRepository
+import app.keepsake.gallery.testing.testLibraryFiles
 import app.keepsake.gallery.ui.component.common.FolderEntry
 import app.keepsake.gallery.ui.component.common.MediaKind
 import app.keepsake.gallery.ui.component.common.MediaSection
@@ -38,6 +40,7 @@ class FoldersViewModelTest {
     private val dataStore = FakePreferencesDataStore()
     private val fileRepository = mockk<FileRepository>(relaxed = true)
     private val directoryRepository = mockk<DirectoryRepository>(relaxed = true)
+    private val tagRepository = mockk<TagRepository>(relaxed = true)
     private val files = listOf("a", "b").map { FileEntity(it, "/r/$it.jpg", "$it.jpg", "image/jpeg", "/r", "$it.jpg", 1, 1, 1) }
 
     // for all work of the view model: a real background thread could outlive the test and race resetMain
@@ -52,7 +55,8 @@ class FoldersViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = FoldersViewModel(
-        fileRepository, directoryRepository, mockk(relaxed = true), mockk(relaxed = true), ViewerController(), dataStore,
+        fileRepository, directoryRepository, tagRepository, testLibraryFiles(fileRepository, tagRepository),
+        mockk(relaxed = true), ViewerController(), dataStore,
         ioDispatcher = testDispatcher, rowsDispatcher = testDispatcher
     )
 

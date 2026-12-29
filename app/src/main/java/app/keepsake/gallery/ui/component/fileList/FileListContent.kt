@@ -1,6 +1,7 @@
 package app.keepsake.gallery.ui.component.fileList
 
 import app.keepsake.gallery.ui.component.common.EmptyState
+import app.keepsake.gallery.ui.component.common.openOutsideViewer
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.utils.AppConstants
 import androidx.compose.foundation.background
@@ -40,10 +41,8 @@ import app.keepsake.gallery.ui.component.common.items.FileGridItemCoil
 import app.keepsake.gallery.ui.component.common.items.FileListItemCoil
 import app.keepsake.gallery.ui.component.common.items.FileListItemPlaceholder
 import app.keepsake.gallery.ui.component.viewer.isViewableInViewer
-import app.keepsake.gallery.utils.FileOpenUtils
-import app.keepsake.gallery.utils.FilePathUtils
 import app.keepsake.gallery.utils.PagingVisibility
-import java.io.File
+import app.keepsake.gallery.utils.actualMimeType
 
 /**
  * Project: Keepsake
@@ -77,13 +76,13 @@ fun FileListContent(
 ) {
     val context = LocalContext.current
 
-    fun handleFileClick(file: FileEntity, mimeType: String) {
+    fun handleFileClick(file: FileEntity) {
         if (isSelectionModeActive) {
             onToggleFileSelection(file, !selectedFiles.contains(file))
-        } else if (isViewableInViewer(mimeType)) {
+        } else if (isViewableInViewer(file.actualMimeType)) {
             onOpenInViewer(file)
         } else {
-            FileOpenUtils.openExternally(context, file.uri, mimeType)
+            openOutsideViewer(context, file)
         }
     }
 
@@ -152,14 +151,13 @@ fun FileListContent(
                     Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainerHigh))
                     return@items
                 }
-                val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))
 
                 // UI Item for each FileWithTags in grid view
                 FileGridItemCoil(
                     file = fileWithTags.file,
                     isSelected = selectedFiles.contains(fileWithTags.file),
                     isSelectionModeActive = isSelectionModeActive,
-                    onClick = { handleFileClick(fileWithTags.file, mimeType) },
+                    onClick = { handleFileClick(fileWithTags.file) },
                     // long press is handled by the grid's drag-to-select modifier
                     onLongClick = null,
                     onCheckedChange = { isChecked ->
@@ -226,14 +224,13 @@ fun FileListContent(
                     FileListItemPlaceholder()
                     return@items
                 }
-                val mimeType = FilePathUtils.getMimeType(File(fileWithTags.file.uri))
 
                 // UI Item for each FileWithTags
                 FileListItemCoil(
                     file = fileWithTags.file,
                     isSelected = selectedFiles.contains(fileWithTags.file),
                     isSelectionModeActive = isSelectionModeActive,
-                    onClick = { handleFileClick(fileWithTags.file, mimeType) },
+                    onClick = { handleFileClick(fileWithTags.file) },
                     // long press is handled by the list's drag-to-select modifier
                     onLongClick = null,
                     onCheckedChange = { isChecked ->

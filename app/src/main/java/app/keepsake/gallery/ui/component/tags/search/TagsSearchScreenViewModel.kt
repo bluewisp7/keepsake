@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.tags.search
 
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.dataOrDefaults
 import app.keepsake.gallery.utils.editOrLog
 import app.keepsake.gallery.utils.AppStrings
@@ -24,7 +25,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,12 +43,13 @@ class TagsSearchScreenViewModel @Inject constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
+    libraryFiles: LibraryFiles,
     appStrings: AppStrings,
     private val savedStateHandle: SavedStateHandle,
     private val dataStore: DataStore<Preferences>,
     viewerController: ViewerController,
     private val savedSearchHandOver: SavedSearchHandOver
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings) {
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings) {
 
     private val gridViewKey = booleanPreferencesKey(AppConstants.FILE_LIST_GRID_VIEW)
 
@@ -121,7 +122,7 @@ class TagsSearchScreenViewModel @Inject constructor(
         viewModelScope.launch { dataStore.editOrLog(logTag) { it[tagPanelSortKey] = order.name } }
     }
 
-    val tagFileCounts: StateFlow<Map<Long, Int>> = tagRepository.getFileCountPerTag()
+    val tagFileCounts: StateFlow<Map<Long, Int>> = libraryFiles.fileCountPerTag()
         .map { counts -> counts.associate { it.tagId to it.fileCount } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -206,7 +207,7 @@ class TagsSearchScreenViewModel @Inject constructor(
         }
         searchJob = viewModelScope.launch {
             try {
-                val files = tagRepository.searchFilesByTags(
+                val files = libraryFiles.searchFilesByTags(
                     includeTerms = includeTerms,
                     excludeTerms = excludeTerms,
                     matchAllIncluded = _isExclusiveSearch.value
@@ -260,6 +261,11 @@ class TagsSearchScreenViewModel @Inject constructor(
     override fun onAfterTagOperation() {
         searchFilesByTags(currentTagNames())
         bumpTagsRefreshToken()
+    }
+
+    override fun removeFromView(isGone: (FileEntity) -> Boolean) {
+        super.removeFromView(isGone)
+        if (_searchResults.value.any(isGone)) _searchResults.value = _searchResults.value.filterNot(isGone)
     }
 
     // deleteSelectedFiles and moveSelectedFiles re-run search via onAfterFileOperation().

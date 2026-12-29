@@ -1,5 +1,6 @@
 package app.keepsake.gallery.ui.component.folders
 
+import app.keepsake.gallery.data.repository.LibraryFiles
 import app.keepsake.gallery.utils.AppConstants
 import app.keepsake.gallery.utils.AppStrings
 import app.keepsake.gallery.data.repository.DirectoryRepository
@@ -40,23 +41,25 @@ class FoldersViewModel internal constructor(
     fileRepository: FileRepository,
     directoryRepository: DirectoryRepository,
     tagRepository: TagRepository,
+    libraryFiles: LibraryFiles,
     appStrings: AppStrings,
     viewerController: ViewerController,
     private val dataStore: DataStore<Preferences>,
     ioDispatcher: CoroutineDispatcher,
     rowsDispatcher: CoroutineDispatcher
-) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, appStrings, ioDispatcher) {
+) : BaseFileSelectionViewModel(fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings, ioDispatcher) {
 
     // the dispatchers are a seam for tests (its init loads at once); Hilt uses these
     @Inject constructor(
         fileRepository: FileRepository,
         directoryRepository: DirectoryRepository,
         tagRepository: TagRepository,
-        appStrings: AppStrings,
+        libraryFiles: LibraryFiles,
+    appStrings: AppStrings,
         viewerController: ViewerController,
         dataStore: DataStore<Preferences>
     ) : this(
-        fileRepository, directoryRepository, tagRepository, appStrings, viewerController, dataStore,
+        fileRepository, directoryRepository, tagRepository, libraryFiles, appStrings, viewerController, dataStore,
         Dispatchers.IO, Dispatchers.Default
     )
 

@@ -68,6 +68,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.component.common.HoldEncryptedIdleLock
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
@@ -205,6 +206,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
     ViewerDarkSystemBarsEffect()
     ViewerImmersiveEffect(areBarsVisible = chromeVisible || isClosing)
     ViewerKeepScreenOnEffect(isEnabled = isVideoActive && player.playWhenReady)
+    HoldEncryptedIdleLock(isPlaying = isVideoActive && player.playWhenReady && !player.hasError)
 
     LaunchedEffect(Unit) {
         if (!controller.hasPlayedOpenAnimation) {

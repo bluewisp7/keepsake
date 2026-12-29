@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.encrypted.EncryptedFolderAccess
+import app.keepsake.gallery.data.encrypted.EncryptedFolderIdleLock
 import app.keepsake.gallery.ui.component.common.dialogs.ConfirmationDialog
 import app.keepsake.gallery.ui.component.viewer.rememberEncryptedFolderSession
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
@@ -70,6 +72,20 @@ fun BoxScope.EncryptedBadge() {
 @InstallIn(SingletonComponent::class)
 interface EncryptedFolderAccessEntryPoint {
     fun encryptedFolderAccess(): EncryptedFolderAccess
+    fun encryptedFolderIdleLock(): EncryptedFolderIdleLock
+}
+
+/** While [isPlaying], an untouched screen doesn't lock the encrypted folders: someone is watching. */
+@Composable
+fun HoldEncryptedIdleLock(isPlaying: Boolean) {
+    val applicationContext = LocalContext.current.applicationContext
+    DisposableEffect(applicationContext, isPlaying) {
+        val release = if (!isPlaying) null else EntryPointAccessors
+            .fromApplication(applicationContext, EncryptedFolderAccessEntryPoint::class.java)
+            .encryptedFolderIdleLock()
+            .hold()
+        onDispose { release?.invoke() }
+    }
 }
 
 /** Locks the encrypted folders; there only while they are open. Unlocking stays in the Menu. */

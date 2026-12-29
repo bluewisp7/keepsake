@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import app.keepsake.gallery.R
+import app.keepsake.gallery.ui.component.common.HoldEncryptedIdleLock
 import app.keepsake.gallery.ui.component.common.dialogs.AddTagDialog
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.component.slideshow.slides.ImageSlide
@@ -210,6 +211,8 @@ fun SlideshowScreen(
     val isCurrentSlideImage = !mediaAt(pagerState.currentPage).isVideo
     val isCurrentSlidePaused = isSlideshowPaused || (isCurrentSlideImage && isImagesPaused)
     val isPictureStill = isVideoPaused || (isCurrentSlideImage && isCurrentSlidePaused)
+
+    HoldEncryptedIdleLock(isPlaying = !isPictureStill)
 
     LaunchedEffect(isOverlayVisible, overlayInteractionCount, isPictureStill) {
         if (isOverlayVisible && !isPictureStill) {

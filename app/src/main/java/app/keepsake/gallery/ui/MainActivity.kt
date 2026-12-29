@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.keepsake.gallery.data.encrypted.EncryptedFolderAccess
+import app.keepsake.gallery.data.encrypted.EncryptedFolderIdleLock
 import app.keepsake.gallery.data.security.AuthRepository
 import app.keepsake.gallery.ui.component.auth.ui.AuthGuardScreen
 import app.keepsake.gallery.ui.component.settings.SettingsViewModel
@@ -39,6 +40,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var authRepository: AuthRepository
 
     @Inject lateinit var encryptedFolderAccess: EncryptedFolderAccess
+
+    @Inject lateinit var encryptedFolderIdleLock: EncryptedFolderIdleLock
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,6 +96,12 @@ class MainActivity : AppCompatActivity() {
             encryptedFolderAccess.onAppStopped()
         }
         super.onStop()
+    }
+
+    // every touch and key press in this window; dialogs have windows of their own and don't count
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        encryptedFolderIdleLock.onUserInteraction()
     }
 
     // pickers, the app chooser and permission pages all start through here; their return must not lock

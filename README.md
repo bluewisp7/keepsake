@@ -40,7 +40,7 @@ How to check a download, what the first launch asks for and the full permission 
 
 ## Privacy
 
-**Your files are not encrypted**: the lock protects the app, not the folder. What stays on the device and what Keepsake does not protect: [docs/PRIVACY.md](docs/PRIVACY.md).
+**Files in the library are not encrypted**: the lock protects the app, not the folder. Photos and videos you move to the encrypted folders are, with a password of their own. What stays on the device and what Keepsake does not protect: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Feedback
 

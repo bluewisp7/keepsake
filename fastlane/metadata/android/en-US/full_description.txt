@@ -20,6 +20,7 @@ Point it at a folder on the phone or on removable storage. Keepsake scans that f
 • Slideshow with photos and video, with pause, skip and tagging while it runs
 
 <b>Good to know</b>
-• Your files are not encrypted. Keepsake locks the app, not the folder: anyone with file access to the storage can read them.
+• Files in the library are not encrypted. Keepsake locks the app, not the folder: anyone with file access to the storage can read them.
+• Photos and videos you move to the encrypted folders are encrypted with a password of their own. Without the password or the recovery key they can't be opened again.
 • It needs the all-files access permission to read your folder and to move, rename and delete files when you ask it to.
 • Android 14 or newer. This is an early version, so expect rough edges.

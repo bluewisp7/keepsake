@@ -19,5 +19,6 @@ Compare the APK's checksum with the one in the release notes and check that its 
 ## What the app protects, and what it does not
 
 - It locks the app with biometrics or a PIN and, optionally, hides its preview in the app switcher. It does not block screenshots, on purpose.
-- It does **not** encrypt your files. Anything that can read the storage can read them.
+- It does **not** encrypt your library. Anything that can read the storage can read those files.
+- Photos and videos you move to the encrypted folders are encrypted with a password of their own. The formats are described in the code (`data/encrypted`), and `scripts/decrypt-folder.py` opens them on a computer without the app. What this does not cover is in [docs/PRIVACY.md](docs/PRIVACY.md).
 - It does not hide the fact that the app is installed.

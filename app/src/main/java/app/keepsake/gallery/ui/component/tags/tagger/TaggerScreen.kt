@@ -61,6 +61,7 @@ import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
 import app.keepsake.gallery.ui.component.common.rememberSelectionToolbarScrollBehavior
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
+import app.keepsake.gallery.ui.navigation.navigateToEncrypt
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.toMediaUris
 import app.keepsake.gallery.data.database.entity.TagEntity
@@ -206,6 +207,10 @@ fun TaggerScreen(
                 overflowActions = listOf(
                     SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
+                    },
+                    SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
+                        navController.navigateToEncrypt(selectedFiles)
+                        taggerViewModel.clearSelection()
                     },
                     SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         taggerViewModel.selectAllFiles(files)

@@ -62,7 +62,10 @@ class EncryptedFolderSession @Inject constructor() {
         _isOpen.value = false
     }
 
-    /** Runs [block] with the folder and key. Fails when locked; never keep the key past [block]. */
+    /**
+     * Runs [block] with the folder and key. Fails when locked. Never keep the key past [block]; only
+     * EncryptedItemRepository does, for a batch that must not stop halfway when the folders lock.
+     */
     fun <T> withKey(block: (folder: File, masterKey: SecretKey) -> T): T {
         val current = opened ?: throw EncryptedFolderLockedException()
         return block(current.folder, current.masterKey)
@@ -90,23 +93,15 @@ class EncryptedFolderSession @Inject constructor() {
     }
 
     private fun openReader(id: String, suffix: String, kind: EncryptedFileKind): EncryptedFileReader {
-        // ids come from file names we made; anything else could point outside the folder
-        if (!ID_PATTERN.matches(id)) throw EncryptedFileException.NotEncrypted()
         return synchronized(readers) {
             withKey { folder, masterKey ->
-                val reader = EncryptedFileReader(File(folder, id + suffix), masterKey)
-                if (reader.kind != kind || reader.id.toHexId() != id) {
-                    reader.close()
-                    throw EncryptedFileException.WrongKeyOrDamaged()
-                }
-                reader.also { readers.add(it) }
+                openItemFile(folder, id, suffix, kind, masterKey).also { readers.add(it) }
             }
         }
     }
 
     private companion object {
         const val THUMBNAIL_CACHE_BYTES = 48 * 1024 * 1024
-        val ID_PATTERN = Regex("[0-9a-f]{${EncryptedFileFormat.ID_BYTES * 2}}")
     }
 }
 

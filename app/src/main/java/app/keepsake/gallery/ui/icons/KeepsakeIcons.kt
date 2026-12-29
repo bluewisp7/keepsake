@@ -287,6 +287,10 @@ object KeepsakeIcons {
         line("M3 7.5C5.5 11.3 8.5 13 12 13S18.5 11.3 21 7.5")
         line("M12 13v3.5M6.8 11.6l-1.9 2.9M17.2 11.6l1.9 2.9")
     }
+    val Visible by keepsakeIcon("Visible") {
+        line("M3 12C5.5 7.9 8.5 6 12 6S18.5 7.9 21 12C18.5 16.1 15.5 18 12 18S5.5 16.1 3 12z")
+        dot(12f, 12f, 2.75f)
+    }
     val Lock by keepsakeIcon("Lock") {
         line("M9 10.5h6a4 4 0 0 1 4 4v2a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-2a4 4 0 0 1 4-4z")
         line("M8 10.5v-3a4 4 0 0 1 8 0v3")
@@ -312,6 +316,11 @@ object KeepsakeIcons {
     val Key by keepsakeIcon("Key") {
         ring(8f, 16f, 4.5f)
         line("M11.2 12.8L20 4M15.5 8.5l3 3")
+    }
+    val RecoveryKey by keepsakeIcon("RecoveryKey") {
+        ring(12f, 12f, 9f)
+        ring(12f, 12f, 3.5f)
+        line("M5.6 5.6L9.5 9.5M14.5 9.5L18.4 5.6M14.5 14.5L18.4 18.4M9.5 14.5L5.6 18.4")
     }
     val Fingerprint by keepsakeIcon("Fingerprint") {
         line("M4.7 16.2C4.2 14.9 4 13.5 4 12a8 8 0 0 1 16 0c0 1.7-.2 3.3-.6 4.8")

@@ -21,6 +21,7 @@ import app.keepsake.gallery.utils.AppLog as Log
 import app.keepsake.gallery.utils.ThumbnailsUtility
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 class ThumbnailRepository @Inject constructor(
@@ -118,5 +119,24 @@ class ThumbnailRepository @Inject constructor(
      */
     fun deleteThumbnail(fileId: String): Boolean {
         return ThumbnailsUtility.deleteThumbnail(context, fileId)
+    }
+
+    /** The stored thumbnail's bytes, or null when there is none. */
+    fun readThumbnail(fileId: String): ByteArray? {
+        val file = ThumbnailsUtility.getThumbnailFile(context, fileId)
+        return if (file.isFile) file.readBytes() else null
+    }
+
+    /** Stores a thumbnail made earlier, as [readThumbnail] gave it. */
+    fun saveThumbnail(fileId: String, bytes: ByteArray) {
+        val file = ThumbnailsUtility.getThumbnailFile(context, fileId)
+        file.parentFile?.mkdirs()
+        // a half-written thumbnail would count as existing and never be made again
+        val partial = File(file.path + ".part")
+        partial.writeBytes(bytes)
+        if (!partial.renameTo(file)) {
+            partial.delete()
+            throw IOException("Could not store a thumbnail")
+        }
     }
 }

@@ -16,13 +16,19 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import app.keepsake.gallery.data.encrypted.EncryptedFolderAccess
 import app.keepsake.gallery.data.security.AuthRepository
 import app.keepsake.gallery.ui.component.auth.ui.AuthGuardScreen
 import app.keepsake.gallery.ui.component.settings.SettingsViewModel
 import app.keepsake.gallery.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -31,6 +37,8 @@ class MainActivity : AppCompatActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels()
 
     @Inject lateinit var authRepository: AuthRepository
+
+    @Inject lateinit var encryptedFolderAccess: EncryptedFolderAccess
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,8 +50,16 @@ class MainActivity : AppCompatActivity() {
         // which the first-run screen explains and asks for
 
         lifecycleScope.launch {
-            settingsViewModel.isHideInRecentsEnabled.collect { hide ->
-                applyHideInRecents(hide)
+            // never while stopped: the folders lock on leaving, and a preview taken after that
+            // would still show the last frame
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    settingsViewModel.isHideInRecentsEnabled,
+                    encryptedFolderAccess.isPreviewHidden
+                ) { isChosen, isNeeded -> isChosen || isNeeded }.collectLatest { hide ->
+                    if (!hide) delay(PREVIEW_RESTORE_DELAY_MS)
+                    applyHideInRecents(hide)
+                }
             }
         }
 
@@ -67,11 +83,15 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         authRepository.onAppForegrounded()
+        encryptedFolderAccess.onAppStarted()
     }
 
     // a rotation or other recreation is not leaving the app
     override fun onStop() {
-        if (!isChangingConfigurations) authRepository.onAppBackgrounded()
+        if (!isChangingConfigurations) {
+            authRepository.onAppBackgrounded()
+            encryptedFolderAccess.onAppStopped()
+        }
         super.onStop()
     }
 
@@ -99,5 +119,10 @@ class MainActivity : AppCompatActivity() {
             "dark" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
             "system_default" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         }
+    }
+
+    private companion object {
+        // long enough for the lock screen to have replaced the pictures
+        const val PREVIEW_RESTORE_DELAY_MS = 500L
     }
 }

@@ -53,7 +53,7 @@ class FileCopyFinder @Inject constructor(
             .firstOrNull { (path, lastModified) ->
                 val file = File(path)
                 !path.equals(deletedPath, ignoreCase = true) &&
-                    path.startsWith(scanFolderPath + File.separator) &&
+                    path.startsWith(scanFolderPath + File.separator) && !isInEncryptedFolder(path) &&
                     // another time means the content may have changed since it was hashed
                     file.isFile && file.lastModified() == lastModified &&
                     fileDao.getFileByParentAndName(file.parent.orEmpty(), file.name) == null

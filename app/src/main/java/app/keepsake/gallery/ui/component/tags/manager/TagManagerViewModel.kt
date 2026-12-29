@@ -66,7 +66,7 @@ class TagManagerViewModel @Inject constructor(
         .map { tags -> tags.sortedBy { it.tagName.lowercase() } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Per-tag file counts from the cross-ref table. */
+    /** Files in the library per tag; no entry for a tag without any link. */
     val fileCountPerTag: StateFlow<Map<Long, Int>> = tagRepository.getFileCountPerTag()
         .combine(allTagsFlow) { counts, _ ->
             counts.associate { it.tagId to it.fileCount }
@@ -80,7 +80,8 @@ class TagManagerViewModel @Inject constructor(
             val base = when (filter) {
                 TagFilter.ALL -> all
                 TagFilter.HIDDEN -> all.filter { it.isHidden }
-                TagFilter.UNUSED -> all.filter { (counts[it.tagId] ?: 0) == 0 }
+                // no links at all: a tag whose files are only out of reach (count 0) is not offered for clean-up
+                TagFilter.UNUSED -> all.filter { it.tagId !in counts }
             }
             val searched = if (query.isBlank()) base
                            else base.filter { it.tagName.contains(query.trim(), ignoreCase = true) }

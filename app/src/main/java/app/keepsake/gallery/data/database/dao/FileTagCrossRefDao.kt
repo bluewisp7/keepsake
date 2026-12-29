@@ -50,8 +50,17 @@ interface FileTagCrossRefDao {
     """)
     suspend fun getFileIdsWithHiddenTagsExcept(allowedHiddenTagIds: Set<Long>): List<String>
 
-    @Query("SELECT tagId, COUNT(*) as fileCount FROM file_tag_cross_ref GROUP BY tagId")
-    fun getFileCountPerTag(): kotlinx.coroutines.flow.Flow<List<TagFileCount>>
+    /**
+     * Files in the library per tag. A link can outlive its row in files (a card that is out, an
+     * encrypted file) and is not counted; a tag with only such links comes back with 0, a tag
+     * without any link not at all, so the two can be told apart.
+     */
+    @Query("""
+        SELECT ftr.tagId, COUNT(f.fileId) AS fileCount FROM file_tag_cross_ref ftr
+        LEFT JOIN files f ON f.fileId = ftr.fileId
+        GROUP BY ftr.tagId
+    """)
+    fun getFileCountPerTag(): Flow<List<TagFileCount>>
 
     @Query("SELECT * FROM file_tag_cross_ref")
     fun getAllFileTagCrossRefs(): Flow<List<FileTagCrossRef>>

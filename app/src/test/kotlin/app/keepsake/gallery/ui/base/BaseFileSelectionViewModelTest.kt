@@ -4,8 +4,10 @@ import app.keepsake.gallery.data.database.entity.DirectoryEntity
 import app.keepsake.gallery.data.database.entity.FileEntity
 import app.keepsake.gallery.data.database.entity.FileWithTags
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.data.encrypted.EncryptedFolder
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.HoldsEncryptedFilesException
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.data.repository.move.ConflictChoice
 import app.keepsake.gallery.data.repository.move.DestinationEntry
@@ -374,6 +376,25 @@ class BaseFileSelectionViewModelTest {
         viewModel.toggleDirectorySelection(trip, true)
         viewModel.moveSelection(dest)
         assertEquals("trip: Cannot move 'trip' into itself", viewModel.errorMessage.value)
+    }
+
+    @Test fun `refusals that protect the encrypted folder are shown from the string resources`() {
+        val reserved = "string-${app.keepsake.gallery.R.string.error_reserved_name}"
+        val trip = folder("trip")
+        coEvery { directoryRepository.deleteDirectory(trip) } throws HoldsEncryptedFilesException()
+        viewModel.toggleDirectorySelection(trip, true)
+        viewModel.deleteSelection()
+        assertEquals("trip: string-${app.keepsake.gallery.R.string.error_folder_holds_encrypted_files}", viewModel.errorMessage.value)
+
+        viewModel.renameDirectoryWithChecks(trip, EncryptedFolder.DIR_NAME)
+        assertEquals(reserved, viewModel.errorMessage.value)
+
+        viewModel.clearErrorMessage()
+        viewModel.selectAllFiles(listOf(file("a.jpg")))
+        viewModel.renameFilesWithChecks(EncryptedFolder.DIR_NAME)
+        assertEquals(reserved, viewModel.errorMessage.value)
+        coVerify(exactly = 0) { directoryRepository.renameDirectory(any(), any()) }
+        coVerify(exactly = 0) { fileRepository.renameFile(any(), any()) }
     }
 
     // ====== files and folders selected together ======

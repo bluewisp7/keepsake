@@ -457,6 +457,8 @@
     <string name="error_folder_name_taken">A folder named \"%1$s\" already exists</string>
     <string name="error_file_name_taken">A file named \"%1$s\" already exists</string>
     <string name="error_invalid_name">A name can\'t be empty, contain \"/\", or be just \".\" or \"..\"</string>
+    <string name="error_reserved_name">\"%1$s\" is reserved for Keepsake\'s encrypted files. Choose another name.</string>
+    <string name="error_folder_holds_encrypted_files">This folder holds encrypted files, so it was not deleted</string>
     <!-- move name clashes -->
     <string name="move_conflict_title">Name already taken</string>
     <string name="move_conflict_file_exists">\"%2$s\" already has a file named \"%1$s\".</string>

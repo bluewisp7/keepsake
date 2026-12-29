@@ -268,6 +268,7 @@ class TagsSearchScreenViewModel @Inject constructor(
     // declared after every property the hooks use, so they are initialised before a change arrives
     init {
         reloadAfterViewerChanges(viewerController)
+        reloadAfterEncryptedMoves()
         viewModelScope.launch {
             savedSearchHandOver.pending.filterNotNull().collect {
                 savedSearchHandOver.take()?.let(::applySavedSearch)

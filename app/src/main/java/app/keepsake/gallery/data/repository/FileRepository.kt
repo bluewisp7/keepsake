@@ -94,6 +94,10 @@ class FileRepository @Inject constructor(
     /** While files move into or out of the encrypted folder no rebuild or sync can start. */
     val isMovingEncryptedFiles: StateFlow<Boolean> = _isMovingEncryptedFiles
 
+    private val _encryptedMoves = MutableStateFlow(0)
+    /** Goes up when a move in or out of the encrypted folders ends, so lists without a Room flow can reload. */
+    val encryptedMoves: StateFlow<Int> = _encryptedMoves
+
     // What the running rebuild or sync is doing, for the one-line explanation on the scan screens;
     // null when idle. A label only: no scan logic reads it.
     private val _scanStep = MutableStateFlow<ScanStep?>(null)
@@ -155,6 +159,7 @@ class FileRepository @Inject constructor(
         } finally {
             _isMovingEncryptedFiles.value = false
             isLibraryBusy.set(false)
+            _encryptedMoves.update { it + 1 }
         }
     }
 

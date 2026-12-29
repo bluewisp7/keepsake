@@ -92,6 +92,7 @@ class FoldersViewModel internal constructor(
     init {
         fetchDirectories()
         reloadAfterViewerChanges(viewerController)
+        reloadAfterEncryptedMoves()
     }
 
     // every change reloads the directory list and the contents of all open folders

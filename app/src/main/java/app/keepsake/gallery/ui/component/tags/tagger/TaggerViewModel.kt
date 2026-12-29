@@ -118,6 +118,7 @@ class TaggerViewModel internal constructor(
     init {
         // Fetch all file IDs when the ViewModel is initialized
         loadAllFileIds()
+        reloadAfterEncryptedMoves()
     }
 
     private fun loadAllFileIds() {

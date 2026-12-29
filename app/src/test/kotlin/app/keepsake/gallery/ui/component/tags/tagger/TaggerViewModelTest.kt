@@ -18,6 +18,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -84,6 +85,17 @@ class TaggerViewModelTest {
         vm.nextFile()
         assertEquals("a.jpg", vm.currentName())
         vm.nextFile()
+        assertEquals("b.mp4", vm.currentName())
+    }
+
+    @Test fun `files that moved into the encrypted folders leave the rotation`() {
+        val encryptedMoves = MutableStateFlow(3)
+        every { fileRepository.encryptedMoves } returns encryptedMoves
+        val vm = viewModel()
+        coEvery { fileRepository.getAllFilesExcludingHidden() } returns listOf(video, photo2)
+        assertEquals(listOf(photo1, video, photo2), vm.files.value)
+        encryptedMoves.value++
+        assertEquals(listOf(video, photo2), vm.files.value)
         assertEquals("b.mp4", vm.currentName())
     }
 

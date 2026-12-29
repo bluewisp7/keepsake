@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private const val logTag = "BaseFileSelectionVM"
@@ -715,6 +716,13 @@ abstract class BaseFileSelectionViewModel(
                     ViewerFileChange.Tagged -> onAfterTagOperation()
                 }
             }
+        }
+    }
+
+    /** Reloads this screen after files moved in or out of the encrypted folders, which happens on another screen. */
+    protected fun reloadAfterEncryptedMoves() {
+        viewModelScope.launch {
+            fileRepository.encryptedMoves.drop(1).collect { onAfterFileOperation() }
         }
     }
 

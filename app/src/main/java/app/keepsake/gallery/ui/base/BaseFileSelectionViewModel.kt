@@ -13,7 +13,9 @@ import app.keepsake.gallery.data.database.entity.TagEntity
 import app.keepsake.gallery.data.repository.DirectoryRepository
 import app.keepsake.gallery.data.repository.FileNameTakenException
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.HoldsEncryptedFilesException
 import app.keepsake.gallery.data.repository.InvalidNameException
+import app.keepsake.gallery.data.repository.ReservedNameException
 import app.keepsake.gallery.data.repository.TagRepository
 import app.keepsake.gallery.data.repository.requireValidEntryName
 import app.keepsake.gallery.data.repository.move.ConflictChoice
@@ -584,10 +586,17 @@ abstract class BaseFileSelectionViewModel(
                 operation(directory)
                 succeeded += directory
             } catch (e: Exception) {
-                failureMessages += "${directory.name}: ${e.message}"
+                failureMessages += "${directory.name}: ${encryptedFolderMessage(e) ?: e.message}"
             }
         }
         return DirectoryBatchResult(succeeded, failureMessages)
+    }
+
+    /** The text for a refusal that protects the encrypted folder, or null for any other failure. */
+    private fun encryptedFolderMessage(e: Exception): String? = when (e) {
+        is HoldsEncryptedFilesException -> appStrings.get(R.string.error_folder_holds_encrypted_files)
+        is ReservedNameException -> appStrings.get(R.string.error_reserved_name, e.reservedName)
+        else -> null
     }
 
     private fun finishDirectoryOperation(result: DirectoryBatchResult) {
@@ -629,7 +638,7 @@ abstract class BaseFileSelectionViewModel(
                     when (e) {
                         is FileNameTakenException -> appStrings.get(R.string.error_folder_name_taken, e.fileName)
                         is InvalidNameException -> appStrings.get(R.string.error_invalid_name)
-                        else -> e.message ?: appStrings.get(R.string.error_rename_folder)
+                        else -> encryptedFolderMessage(e) ?: e.message ?: appStrings.get(R.string.error_rename_folder)
                     }
                 )
             }
@@ -663,7 +672,7 @@ abstract class BaseFileSelectionViewModel(
     private fun renameErrorMessage(e: Exception): String = when (e) {
         is FileNameTakenException -> appStrings.get(R.string.error_file_name_taken, e.fileName)
         is InvalidNameException -> appStrings.get(R.string.error_invalid_name)
-        else -> e.message ?: appStrings.get(R.string.error_rename)
+        else -> encryptedFolderMessage(e) ?: e.message ?: appStrings.get(R.string.error_rename)
     }
 
     private fun renameMultipleFiles(files: List<FileEntity>, baseNewName: String) {

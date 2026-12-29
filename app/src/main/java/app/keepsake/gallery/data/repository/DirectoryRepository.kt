@@ -51,7 +51,7 @@ class DirectoryRepository @Inject constructor(
 
     suspend fun renameDirectory(directoryUri: String, newName: String) = withContext(Dispatchers.IO) {
         val directory = File(directoryUri)
-        if (!directory.isDirectory) {
+        if (!directory.isDirectory || isInEncryptedFolder(directory.absolutePath)) {
             throw FileNotFoundException("Directory not found: $directoryUri")
         }
         requireValidEntryName(newName)
@@ -70,12 +70,14 @@ class DirectoryRepository @Inject constructor(
      * files from the database. Rows are removed only for entries that are really gone, so a partial
      * delete on disk leaves the database matching what is still there. A file with another identical
      * copy still on disk keeps its row, tags and thumbnail: the row moves to that copy. Returns those rows.
+     * A folder with the encrypted folder in it is refused: the library does not show what would be lost.
      */
     suspend fun deleteDirectory(directory: DirectoryEntity): List<FileEntity> = withContext(Dispatchers.IO) {
         val folder = File(directory.uri)
         if (!folder.isDirectory) {
             throw FileNotFoundException("Directory not found")
         }
+        if (folder.holdsEncryptedFolder()) throw HoldsEncryptedFilesException()
 
         val uriWithSeparator = directory.uri + File.separator
         val filesBefore = directoryDao.getFilesInSubtree(uriWithSeparator)
@@ -123,10 +125,10 @@ class DirectoryRepository @Inject constructor(
         val source = File(directory.uri)
         val destination = File(destinationUri)
 
-        if (!source.isDirectory) {
+        if (!source.isDirectory || isInEncryptedFolder(source.absolutePath)) {
             throw FileNotFoundException("Directory not found")
         }
-        if (!destination.isDirectory) {
+        if (!destination.isDirectory || isInEncryptedFolder(destination.absolutePath)) {
             throw FileNotFoundException("Destination folder not found")
         }
         if (isSameOrInside(candidate = destination, folder = source)) {
@@ -136,6 +138,7 @@ class DirectoryRepository @Inject constructor(
         if (targetName.isBlank() || targetName.contains(File.separatorChar)) {
             throw IllegalArgumentException("Invalid folder name")
         }
+        requireNameNotReserved(targetName)
         val target = File(destination, targetName)
         if (target.absolutePath == source.absolutePath) return@withContext
         val ownName = source.name.takeIf { source.parentFile?.absolutePath == destination.absolutePath }
@@ -222,8 +225,10 @@ class DirectoryRepository @Inject constructor(
      */
     suspend fun getDestinationEntries(destinationUri: String): List<DestinationEntry> = withContext(Dispatchers.IO) {
         val destination = File(destinationUri)
-        if (!destination.isDirectory) throw FileNotFoundException("Destination folder not found")
-        val onDisk = destination.listFiles()
+        if (!destination.isDirectory || isInEncryptedFolder(destination.absolutePath)) {
+            throw FileNotFoundException("Destination folder not found")
+        }
+        val onDisk = destination.listForScan()
             ?: throw FileNotFoundException("Destination folder cannot be read")
         val path = destination.absolutePath
         val entries = onDisk.map { DestinationEntry(it.name, it.isDirectory) }

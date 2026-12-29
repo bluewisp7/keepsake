@@ -30,7 +30,8 @@ sealed interface ScanFolderStatus {
         /** Pure so the decision can be tested: [path] is where the stored URI points, whether or not it exists. */
         fun classify(isSet: Boolean, path: String?, isDirectory: Boolean, canList: Boolean): ScanFolderStatus = when {
             !isSet -> NotSet
-            path == null || !isDirectory || !canList -> Unavailable
+            // the encrypted folder is never a library of its own
+            path == null || !isDirectory || !canList || isInEncryptedFolder(path) -> Unavailable
             else -> Available(path)
         }
     }

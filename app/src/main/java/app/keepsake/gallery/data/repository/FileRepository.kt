@@ -229,7 +229,7 @@ class FileRepository @Inject constructor(
         }
     }
 
-    /** Stat-only walk (no file reads) collecting every file, every directory and the folders listFiles() failed on. */
+    /** Stat-only walk (no file reads) collecting every file, every directory and the folders that could not be listed. */
     private fun walkScanFolder(
         directory: File,
         rootPath: String,
@@ -238,7 +238,7 @@ class FileRepository @Inject constructor(
         unreadable: MutableSet<String>
     ) {
         dirs.add(buildDirectoryEntity(directory))
-        val children = directory.listFiles()
+        val children = directory.listForScan()
         if (children == null) {
             unreadable.add(directory.absolutePath)
             return
@@ -380,7 +380,7 @@ class FileRepository @Inject constructor(
      */
     private fun countFilesRecursively(directory: File): Int {
         var count = 0
-        directory.listFiles()?.forEach { file ->
+        directory.listForScan()?.forEach { file ->
             if (file.isDirectory) {
                 count += countFilesRecursively(file)
             } else {
@@ -413,7 +413,8 @@ class FileRepository @Inject constructor(
     /**
      * Scans a folder recursively, processes files and directories, and generates thumbnails using fileId.
      * Enhanced with progress tracking.
-     * Includes hidden files and folders (starting with dot) as File.listFiles() includes them by default on Android.
+     * Includes hidden files and folders (starting with dot) as File.listFiles() includes them by default on Android,
+     * except the encrypted folder (see listForScan).
      *
      * @param directory The directory to scan.
      * @param files The mutable list to populate with FileEntity objects.
@@ -429,8 +430,7 @@ class FileRepository @Inject constructor(
     ): DirectoryEntity {
         val directoryEntity = buildDirectoryEntity(directory)
 
-        // listFiles() includes hidden files and folders (starting with dot) by default on Android
-        directory.listFiles()?.forEach { file ->
+        directory.listForScan()?.forEach { file ->
             if (file.isDirectory) {
                 val subDirectoryEntity = scanFolderRecursively(file, files, directories, rootFolderPath)
                 directoryEntity.subDirectories.add(subDirectoryEntity)
@@ -636,7 +636,7 @@ class FileRepository @Inject constructor(
         val destinationDirectory = File(destinationUri)
         val destinationFile = File(destinationDirectory, targetName)
 
-        if (!destinationDirectory.isDirectory) {
+        if (!destinationDirectory.isDirectory || isInEncryptedFolder(destinationDirectory.absolutePath)) {
             throw FileNotFoundException("Destination folder not found")
         }
         if (targetName.isBlank() || targetName.contains(File.separatorChar)) {
@@ -690,7 +690,7 @@ class FileRepository @Inject constructor(
         val existingFile = File(destinationDirectory, existingName)
         val destinationFile = File(destinationDirectory, sourceFile.name)
 
-        if (!destinationDirectory.isDirectory) {
+        if (!destinationDirectory.isDirectory || isInEncryptedFolder(destinationDirectory.absolutePath)) {
             throw FileNotFoundException("Destination folder not found")
         }
         if (!sourceFile.isFile) {
@@ -766,11 +766,12 @@ class FileNameTakenException(val fileName: String) :
 /** A new name that is blank, "." or "..", or holds a separator, which would move the entry to another folder. */
 class InvalidNameException : IllegalArgumentException("Invalid name")
 
-/** Refuses a name that cannot be one entry inside the current folder. */
+/** Refuses a name that cannot be one entry inside the current folder, and the encrypted folder's name. */
 internal fun requireValidEntryName(name: String) {
     if (name.isBlank() || name == "." || name == ".." || name.contains(File.separatorChar)) {
         throw InvalidNameException()
     }
+    requireNameNotReserved(name)
 }
 
 /**

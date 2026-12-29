@@ -103,6 +103,11 @@ object KeepsakeIcons {
         line(FOLDER)
         line("M8.5 13.5h7M12.9 10.9l2.6 2.6l-2.6 2.6")
     }
+    val FolderEncrypted by keepsakeIcon("FolderEncrypted") {
+        line(FOLDER)
+        line("M10.4 12.6v-.4a1.6 1.6 0 0 1 3.2 0v.4")
+        solid("M9.6 12.4h4.8a1.1 1.1 0 0 1 1.1 1.1v1.9a1.1 1.1 0 0 1-1.1 1.1H9.6a1.1 1.1 0 0 1-1.1-1.1v-1.9a1.1 1.1 0 0 1 1.1-1.1z")
+    }
     val DotFolder by keepsakeIcon("DotFolder") {
         line(FOLDER)
         dot(12f, 13.5f, 1.75f)
@@ -285,6 +290,11 @@ object KeepsakeIcons {
     val Lock by keepsakeIcon("Lock") {
         line("M9 10.5h6a4 4 0 0 1 4 4v2a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-2a4 4 0 0 1 4-4z")
         line("M8 10.5v-3a4 4 0 0 1 8 0v3")
+        dot(12f, 15.5f, 1.5f)
+    }
+    val Decrypt by keepsakeIcon("Decrypt") {
+        line("M9 10.5h6a4 4 0 0 1 4 4v2a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-2a4 4 0 0 1 4-4z")
+        line("M8 10.5v-3a4 4 0 0 1 7.6-1.75")
         dot(12f, 15.5f, 1.5f)
     }
     val Pin by keepsakeIcon("Pin") {

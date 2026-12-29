@@ -65,6 +65,7 @@ fun FolderSelectionToolbar(
     onMoveClick: () -> Unit,
     onSlideshowClick: () -> Unit,
     onAddTagClick: () -> Unit,
+    onEncryptClick: () -> Unit,
 ) {
     // the slideshow only ever played files, so it is offered when no folder is selected
     val canPlay = selectedDirectories.isEmpty() && selectedFiles.isNotEmpty()
@@ -90,6 +91,7 @@ fun FolderSelectionToolbar(
                     FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
                 }
             } else null,
+            SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted, onEncryptClick),
             if (canRename) {
                 SelectionToolbarAction(stringResource(R.string.rename), KeepsakeIcons.Rename, onRenameClick)
             } else null,

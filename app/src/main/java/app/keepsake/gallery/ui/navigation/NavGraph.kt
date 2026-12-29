@@ -23,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.keepsake.gallery.ui.component.databaseReBuilding.ScreenFileLoading
+import app.keepsake.gallery.ui.component.encrypted.EncryptedFoldersScreen
 import app.keepsake.gallery.ui.component.folders.FoldersScreen
 import app.keepsake.gallery.ui.component.fileList.FileListScreen
 import app.keepsake.gallery.ui.component.help.HelpScreen
@@ -61,6 +62,7 @@ sealed class Screen(val route: String) {
     // the Menu's rebuild: the same screen, which closes back to the Menu once the rebuild ends
     object FileLoadingFromMenu : Screen("file_loading_from_menu")
     object Folders : Screen("folders")
+    object EncryptedFolders : Screen("encrypted_folders")
     object Menu : Screen("menu")
     object Settings : Screen("settings")
     // the media list comes from SlideshowMediaHolder (see navigateToSlideshow), not from the route
@@ -128,6 +130,9 @@ fun NavGraph(
         }
         composable(Screen.Folders.route) {
             FoldersScreen(navController = navController)
+        }
+        composable(Screen.EncryptedFolders.route) {
+            EncryptedFoldersScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = Screen.Slideshow.route,

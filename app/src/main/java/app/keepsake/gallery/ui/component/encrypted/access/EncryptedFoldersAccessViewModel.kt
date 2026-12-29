@@ -153,7 +153,7 @@ class EncryptedFoldersAccessViewModel @Inject constructor(
             FingerprintPrompt.show(
                 activity,
                 cipher,
-                title = strings.get(R.string.encrypted_title),
+                title = strings.get(R.string.encrypted_folders),
                 subtitle = subtitle,
                 cancelLabel = strings.get(R.string.cancel)
             )

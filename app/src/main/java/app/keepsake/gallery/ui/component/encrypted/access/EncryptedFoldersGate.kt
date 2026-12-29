@@ -111,7 +111,7 @@ private fun BlockedScreen(
 ) {
     Scaffold(
         topBar = {
-            AppBarWithOptionalBackButton(title = stringResource(R.string.encrypted_title), onBackClick = onBack)
+            AppBarWithOptionalBackButton(title = stringResource(R.string.encrypted_folders), onBackClick = onBack)
         }
     ) { _ ->
         EmptyState(

@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.repository.FileRepository
+import app.keepsake.gallery.data.repository.LibraryBusyException
 import app.keepsake.gallery.data.repository.ScanStep
 import app.keepsake.gallery.data.repository.ScanFolderResolver
 import app.keepsake.gallery.data.repository.ScanFolderStatus
@@ -58,6 +59,7 @@ class FileLoadingScreenViewModel @Inject constructor(
 
     /** Files on disk that a sync would add, for the Menu's badge; see [checkForNewFiles]. */
     val newFilesFound: StateFlow<Int> = fileRepository.newFilesFound
+    val isMovingEncryptedFiles: StateFlow<Boolean> = fileRepository.isMovingEncryptedFiles
 
     // One-shot summary or error text of the last sync, cleared by the screen after it shows it
     private val _syncMessage = MutableStateFlow<String?>(null)
@@ -196,6 +198,8 @@ class FileLoadingScreenViewModel @Inject constructor(
                 } else {
                     _syncMessage.value = summarize(result)
                 }
+            } catch (_: LibraryBusyException) {
+                _syncMessage.value = getApplication<Application>().getString(R.string.encrypted_blocks_scan)
             } catch (e: Exception) {
                 Log.e("FileLoadingScreenViewModel", "Error syncing: ${e.message}")
                 _syncMessage.value = getApplication<Application>().getString(R.string.sync_failed, e.message ?: "")

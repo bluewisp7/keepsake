@@ -59,7 +59,7 @@ internal fun AccessPage(onBack: () -> Unit, content: @Composable ColumnScope.() 
     ResizeForKeyboard()
     Scaffold(
         topBar = {
-            AppBarWithOptionalBackButton(title = stringResource(R.string.encrypted_title), onBackClick = onBack)
+            AppBarWithOptionalBackButton(title = stringResource(R.string.encrypted_folders), onBackClick = onBack)
         }
     ) { padding ->
         Box(

@@ -40,6 +40,7 @@ import app.keepsake.gallery.ui.component.common.dialogs.DirectoryChooserDialog
 import app.keepsake.gallery.ui.component.common.dialogs.MoveConflictDialogHost
 import app.keepsake.gallery.ui.navigation.Screen
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
+import app.keepsake.gallery.ui.navigation.navigateToEncrypt
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
@@ -211,6 +212,10 @@ fun FileListScreen(
                 overflowActions = listOf(
                     SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
+                    },
+                    SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
+                        navController.navigateToEncrypt(selectedFiles)
+                        fileListViewModel.clearSelection()
                     },
                     // every file, not just the paged window
                     SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {

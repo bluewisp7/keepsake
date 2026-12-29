@@ -37,6 +37,7 @@ import app.keepsake.gallery.ui.component.common.SelectionToolbarAction
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
+import app.keepsake.gallery.ui.navigation.navigateToEncrypt
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.rememberViewerLauncher
 import app.keepsake.gallery.ui.component.viewer.FollowViewerScroll
@@ -264,6 +265,10 @@ fun TagsSearchScreen(
                 overflowActions = listOf(
                     SelectionToolbarAction(stringResource(R.string.share), KeepsakeIcons.Share) {
                         FileOpenUtils.shareFiles(context, selectedFiles.map { it.uri })
+                    },
+                    SelectionToolbarAction(stringResource(R.string.encrypt), KeepsakeIcons.FolderEncrypted) {
+                        navController.navigateToEncrypt(selectedFiles)
+                        tagsSearchScreenViewModel.clearSelection()
                     },
                     SelectionToolbarAction(stringResource(R.string.select_all), KeepsakeIcons.SelectAll) {
                         tagsSearchScreenViewModel.selectAllFiles()

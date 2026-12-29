@@ -71,7 +71,7 @@ fun EncryptedFoldersSettingsSection(modifier: Modifier = Modifier) {
         }
     }
 
-    GroupedSection(header = stringResource(R.string.encrypted_title), modifier = modifier) {
+    GroupedSection(header = stringResource(R.string.encrypted_folders), modifier = modifier) {
         GroupedRow(
             title = stringResource(R.string.encrypted_change_password),
             icon = KeepsakeIcons.Key,

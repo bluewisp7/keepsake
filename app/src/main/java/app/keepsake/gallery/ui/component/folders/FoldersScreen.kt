@@ -43,6 +43,7 @@ import app.keepsake.gallery.ui.component.common.dialogs.RenameFileDialog
 import app.keepsake.gallery.ui.component.common.rememberSelectionToolbarScrollBehavior
 import app.keepsake.gallery.ui.component.common.rememberErrorSnackbarState
 import app.keepsake.gallery.ui.navigation.handlers.SelectionBackHandler
+import app.keepsake.gallery.ui.navigation.navigateToEncrypt
 import app.keepsake.gallery.ui.navigation.navigateToSlideshow
 import app.keepsake.gallery.ui.navigation.toMediaUris
 import app.keepsake.gallery.utils.FileOpenUtils
@@ -149,7 +150,11 @@ fun FoldersScreen(
                 onSlideshowClick = {
                     navController.navigateToSlideshow(selectedFiles.toMediaUris())
                 },
-                onAddTagClick = { showAddTagDialog = true }
+                onAddTagClick = { showAddTagDialog = true },
+                onEncryptClick = {
+                    navController.navigateToEncrypt(selectedFiles, selectedDirectories)
+                    foldersViewModel.clearSelection()
+                }
             )
         }
     ) { innerPadding ->

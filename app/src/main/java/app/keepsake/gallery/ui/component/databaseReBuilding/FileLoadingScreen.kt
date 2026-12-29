@@ -76,6 +76,7 @@ fun ScreenFileLoading(
     // a sync ("Scan for changes") holds the same repository flag; it is not this screen's rebuild,
     // so it only blocks the button and never shows as progress or ends in "done"
     val isSyncing by viewModel.isSyncing.collectAsState()
+    val isMovingEncryptedFiles by viewModel.isMovingEncryptedFiles.collectAsState()
     val isBusy = (isLoading || isRebuilding) && !isSyncing
     val progress by viewModel.scanProgress.collectAsState()
     val total by viewModel.totalFiles.collectAsState()
@@ -138,7 +139,7 @@ fun ScreenFileLoading(
                         doneCount = -1
                         viewModel.scanHiddenFolder()
                     },
-                    enabled = !isBusy && !isSyncing && folderProblem == null,
+                    enabled = !isBusy && !isSyncing && !isMovingEncryptedFiles && folderProblem == null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp)
@@ -154,7 +155,9 @@ fun ScreenFileLoading(
                     ScanProgress(progress = progress, total = total, percentage = percentage, step = scanStep)
                 }
 
-                if (!isBusy && doneCount >= 0) {
+                if (isMovingEncryptedFiles) {
+                    StatusLine(text = stringResource(R.string.encrypted_blocks_scan), isError = false)
+                } else if (!isBusy && doneCount >= 0) {
                     StatusLine(
                         text = pluralStringResource(R.plurals.rebuild_done, doneCount, doneCount),
                         isError = false

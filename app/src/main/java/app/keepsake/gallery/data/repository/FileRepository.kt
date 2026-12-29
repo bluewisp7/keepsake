@@ -90,6 +90,10 @@ class FileRepository @Inject constructor(
     // encrypted folder. Apart from _isRebuilding, which the screens show as a running rebuild.
     private val isLibraryBusy = AtomicBoolean(false)
 
+    private val _isMovingEncryptedFiles = MutableStateFlow(false)
+    /** While files move into or out of the encrypted folder no rebuild or sync can start. */
+    val isMovingEncryptedFiles: StateFlow<Boolean> = _isMovingEncryptedFiles
+
     // What the running rebuild or sync is doing, for the one-line explanation on the scan screens;
     // null when idle. A label only: no scan logic reads it.
     private val _scanStep = MutableStateFlow<ScanStep?>(null)
@@ -145,9 +149,11 @@ class FileRepository @Inject constructor(
      */
     suspend fun <T> withoutScans(block: suspend () -> T): T {
         if (!isLibraryBusy.compareAndSet(false, true)) throw LibraryBusyException()
+        _isMovingEncryptedFiles.value = true
         try {
             return block()
         } finally {
+            _isMovingEncryptedFiles.value = false
             isLibraryBusy.set(false)
         }
     }

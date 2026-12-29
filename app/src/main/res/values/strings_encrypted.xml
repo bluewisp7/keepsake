@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Encrypted folders screen. Say "encrypt" and "encrypted folders", never vault or secret. -->
+<resources>
+    <string name="encrypted_folders">Encrypted folders</string>
+    <string name="encrypt">Encrypt</string>
+    <string name="encrypted_lock_now">Lock now</string>
+    <string name="encrypted_settings">Encrypted folders settings</string>
+    <string name="encrypted_empty_title">Nothing encrypted yet</string>
+    <string name="encrypted_empty_body">Select photos or videos in the library or in Folders, then choose Encrypt from the menu.</string>
+    <plurals name="encrypted_file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+
+    <plurals name="encrypt_files_title">
+        <item quantity="one">Encrypt %d file?</item>
+        <item quantity="other">Encrypt %d files?</item>
+    </plurals>
+    <plurals name="encrypt_folders_title">
+        <item quantity="one">Encrypt %d folder?</item>
+        <item quantity="other">Encrypt %d folders?</item>
+    </plurals>
+    <string name="encrypt_selection_title">Encrypt the selection?</string>
+    <string name="encrypt_message">Each file leaves the library and can only be opened here, with your password. The readable original is deleted once its encrypted copy has been checked. Tags stay with the file.</string>
+    <string name="encrypt_folders_note">The emptied folders stay where they are, and their names stay visible.</string>
+    <string name="encrypted_choose_folder">Move to encrypted folder</string>
+    <string name="encrypted_folder_label">Encrypted folder</string>
+    <string name="encrypted_folder_hint">Leave empty for no folder</string>
+    <string name="encrypted_invalid_name">This name can\'t be used</string>
+
+    <string name="encrypted_move_back">Move back to library</string>
+    <plurals name="encrypted_move_back_message">
+        <item quantity="one">%d file becomes readable again for anyone who can open this phone. It goes back to the folder it came from.</item>
+        <item quantity="other">%d files become readable again for anyone who can open this phone. They go back to the folders they came from.</item>
+    </plurals>
+    <string name="encrypted_move_back_confirm">Move back</string>
+    <string name="encrypted_delete_title">Delete for good?</string>
+    <plurals name="encrypted_delete_message">
+        <item quantity="one">%d encrypted file will be deleted. This can\'t be undone.</item>
+        <item quantity="other">%d encrypted files will be deleted. This can\'t be undone.</item>
+    </plurals>
+
+    <string name="encrypted_progress">%1$d of %2$d files done</string>
+    <string name="encrypted_progress_hint">Keep Keepsake open. If it is interrupted, no file is lost.</string>
+    <plurals name="encrypted_done">
+        <item quantity="one">%d file encrypted</item>
+        <item quantity="other">%d files encrypted</item>
+    </plurals>
+    <plurals name="decrypted_done">
+        <item quantity="one">%d file moved back to the library</item>
+        <item quantity="other">%d files moved back to the library</item>
+    </plurals>
+    <plurals name="encrypted_deleted">
+        <item quantity="one">%d file deleted</item>
+        <item quantity="other">%d files deleted</item>
+    </plurals>
+    <plurals name="encrypted_originals_deleted">
+        <item quantity="one">%d readable original deleted</item>
+        <item quantity="other">%d readable originals deleted</item>
+    </plurals>
+    <plurals name="encrypted_not_moved">
+        <item quantity="one">%d file was left as it was:</item>
+        <item quantity="other">%d files were left as they were:</item>
+    </plurals>
+    <plurals name="encrypted_readable_copies">
+        <item quantity="one">%d identical copy is still in the library, where anyone can open it.</item>
+        <item quantity="other">%d identical copies are still in the library, where anyone can open them.</item>
+    </plurals>
+
+    <plurals name="encrypted_leftovers">
+        <item quantity="one">Encrypting %d file was interrupted. The encrypted copy is here, but its readable original is still in the library.</item>
+        <item quantity="other">Encrypting %d files was interrupted. The encrypted copies are here, but the readable originals are still in the library.</item>
+    </plurals>
+    <string name="encrypted_leftovers_action">Delete originals</string>
+    <string name="encrypted_leftovers_title">Delete the readable originals?</string>
+    <string name="encrypted_leftovers_message">Each encrypted copy is checked first. An original stays if its copy is damaged or the file has changed.</string>
+    <plurals name="encrypted_unreadable">
+        <item quantity="one">%d encrypted file is damaged or incomplete and can\'t be shown.</item>
+        <item quantity="other">%d encrypted files are damaged or incomplete and can\'t be shown.</item>
+    </plurals>
+
+    <string name="encrypted_busy">Keepsake is busy with the library. Try again in a moment.</string>
+    <string name="encrypted_blocks_scan">Files are moving into or out of the encrypted folders. Try again when that is done.</string>
+    <string name="encrypted_locked_meanwhile">The encrypted folders were locked. Unlock them and try again.</string>
+    <string name="encrypted_change_failed">That didn\'t work. Check the free space and try again.</string>
+
+    <string name="encrypted_reason_type">Not a photo or video</string>
+    <string name="encrypted_reason_name">The name of the file or its folder can\'t be used</string>
+    <string name="encrypted_reason_missing">Not found. Scan for changes and try again</string>
+    <string name="encrypted_reason_changed">The file has changed. Scan for changes and try again</string>
+    <string name="encrypted_reason_space">Not enough free space</string>
+    <string name="encrypted_reason_damaged">The encrypted copy is damaged</string>
+    <string name="encrypted_reason_not_deleted">Copied, but the original could not be deleted</string>
+    <string name="encrypted_reason_failed">It could not be read or written</string>
+
+    <!-- setting up, unlocking and the settings -->
+    <string name="encrypted_password">Password</string>
+    <string name="encrypted_password_repeat">Repeat the password</string>
+    <string name="encrypted_password_current">Current password</string>
+    <string name="encrypted_password_new">New password</string>
+    <string name="encrypted_password_show">Show password</string>
+    <string name="encrypted_password_hide">Hide password</string>
+    <string name="encrypted_password_mismatch">The passwords don\'t match</string>
+    <string name="encrypted_strength_too_short">At least %1$d characters</string>
+    <string name="encrypted_strength_weak">Easy to guess. Add words or mix in letters.</string>
+    <string name="encrypted_strength_fair">Fine, but longer is better. A few random words are hard to guess and easy to remember.</string>
+    <string name="encrypted_strength_good">Hard to guess</string>
+    <string name="encrypted_working">This takes a moment</string>
+    <string name="encrypted_continue">Continue</string>
+    <string name="encrypted_setup_title">Lock photos and videos away</string>
+    <string name="encrypted_setup_body">Files you move here are encrypted. Other apps, a file manager or a computer can\'t show them, and Keepsake shows them only after this password.</string>
+    <string name="encrypted_setup_warning_title">There is no reset</string>
+    <string name="encrypted_setup_warning">This password is separate from your phone\'s and from Keepsake\'s PIN. Without the password and without the recovery key you get next, the files are lost for good. Nobody can bring them back.</string>
+    <string name="encrypted_setup_interrupted">The last setup was not finished. A recovery key you saved then is not valid, so throw it away.</string>
+    <string name="encrypted_recovery_title">Save your recovery key</string>
+    <string name="encrypted_recovery_body">It opens the encrypted folders if you forget the password. Write it down or put it in a password manager, not only on this phone. It is shown only this once.</string>
+    <string name="encrypted_recovery_replace_body">Once you confirm it, the old recovery key stops working. Write it down or put it in a password manager, not only on this phone. It is shown only this once.</string>
+    <string name="encrypted_recovery_time">You can switch to another app for a few minutes to save it. Turning the screen off starts this step over with a new key.</string>
+    <string name="encrypted_recovery_copy">Copy</string>
+    <string name="encrypted_recovery_copy_title">Copy the recovery key?</string>
+    <string name="encrypted_recovery_copy_body">Other apps can read what you paste, and some keyboards keep what you copy. Paste it only into a password manager, then clear the clipboard. Writing it on paper is safer.</string>
+    <string name="encrypted_recovery_saved">I saved it</string>
+    <string name="encrypted_recovery_check_title">Check your recovery key</string>
+    <string name="encrypted_recovery_check_body">Type these two groups from the recovery key you saved.</string>
+    <string name="encrypted_recovery_group">Group %1$d</string>
+    <string name="encrypted_recovery_show_again">Show the key again</string>
+    <string name="encrypted_recovery_confirm">Confirm</string>
+    <string name="encrypted_recovery_stop_setup_title">Stop the setup?</string>
+    <string name="encrypted_recovery_stop_setup_body">Nothing is encrypted yet. This recovery key will not be valid, and the next setup shows a new one.</string>
+    <string name="encrypted_recovery_stop_replace_title">Keep the old recovery key?</string>
+    <string name="encrypted_recovery_stop_replace_body">The new recovery key will not be valid. The one you have keeps working.</string>
+    <string name="encrypted_recovery_stop">Stop</string>
+    <string name="encrypted_recovery_keep_old">Keep the old one</string>
+    <string name="encrypted_unlock_title">Encrypted folders are locked</string>
+    <string name="encrypted_unlock_body">Enter the password you chose for them. It is not your phone\'s or Keepsake\'s PIN.</string>
+    <string name="encrypted_unlock">Unlock</string>
+    <string name="encrypted_unlock_fingerprint">Use fingerprint</string>
+    <string name="encrypted_unlock_forgot">Forgot password?</string>
+    <string name="encrypted_forgot_title">Use your recovery key</string>
+    <string name="encrypted_forgot_body">Enter the recovery key you saved when you set up the encrypted folders. Then you choose a new password. Without the password or the recovery key the files can\'t be opened.</string>
+    <string name="encrypted_forgot_key">Recovery key</string>
+    <string name="encrypted_new_password_title">Choose a new password</string>
+    <string name="encrypted_new_password_body">The old password stops working. Your recovery key stays the same.</string>
+    <string name="encrypted_new_password_save">Save and open</string>
+    <string name="encrypted_unavailable_title">Folder not reachable</string>
+    <string name="encrypted_unavailable_body">The encrypted folders are kept inside your scan folder, which can\'t be read right now. Put the card or drive back in, or check the folder in Settings.</string>
+    <string name="encrypted_needs_key_title">The key file is missing</string>
+    <string name="encrypted_needs_key_body">There are encrypted files, but the file \"%1$s\" that opens them is gone. Keepsake has not changed or deleted anything. If you have a copy of the folder \"%2$s\", put \"%1$s\" from it back. Tag backups made since the setup have a copy beside them, named keepsake-encrypted-folders with a date: copy it there and rename it to \"%1$s\".</string>
+    <string name="encrypted_check_again">Check again</string>
+    <string name="encrypted_error_wrong_password">Wrong password</string>
+    <string name="encrypted_error_wait">Too many wrong passwords. Try again in %1$s.</string>
+    <string name="encrypted_error_wrong_recovery_key">This recovery key doesn\'t belong to these folders</string>
+    <string name="encrypted_error_mistyped_recovery_key">There is a typing mistake in the recovery key</string>
+    <string name="encrypted_error_wrong_groups">That is not what the recovery key says. Check what you saved.</string>
+    <string name="encrypted_error_already_set_up">Encrypted folders already exist here. Nothing was changed.</string>
+    <string name="encrypted_error_key_missing">There is no key file for these folders</string>
+    <string name="encrypted_error_newer_version">A newer version of Keepsake made these folders. Update the app to open them.</string>
+    <string name="encrypted_error_interrupted">The folders were locked in the meantime. Try again.</string>
+    <string name="encrypted_error_failed">That didn\'t work, and nothing was changed. Check that the scan folder can be written and has free space.</string>
+    <string name="encrypted_error_fingerprint">The fingerprint can\'t be used now. Enter your password.</string>
+    <string name="encrypted_error_fingerprint_not_on">Fingerprint unlock could not be turned on</string>
+    <string name="encrypted_change_password">Change password</string>
+    <string name="encrypted_new_recovery_key">New recovery key</string>
+    <string name="encrypted_new_recovery_key_desc">Replaces the one you saved</string>
+    <string name="encrypted_new_recovery_key_dialog">Enter your password to get a new recovery key. The old one works until you confirm the new one.</string>
+    <string name="encrypted_fingerprint">Unlock with fingerprint</string>
+    <string name="encrypted_fingerprint_desc">Any fingerprint set up on this phone now opens the folders. Adding one later turns this off.</string>
+    <string name="encrypted_fingerprint_prompt_on">Confirm to turn on fingerprint unlock</string>
+    <string name="encrypted_lock_now_desc">They also lock when you leave the app or the screen turns off</string>
+</resources>

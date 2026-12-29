@@ -147,10 +147,16 @@ fun MenuScreen(
             )
 
             GroupedSectionHeader(stringResource(R.string.menu_section_browse))
-            MenuDestinationCard(
-                stringResource(R.string.folders), KeepsakeIcons.Folder,
-                { navigate(Screen.Folders.route) }, Modifier.fillMaxWidth(),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuDestinationCard(
+                    stringResource(R.string.folders), KeepsakeIcons.Folder,
+                    { navigate(Screen.Folders.route) }, Modifier.weight(1f),
+                )
+                MenuDestinationCard(
+                    stringResource(R.string.encrypted_folders), KeepsakeIcons.FolderEncrypted,
+                    { navigate(Screen.EncryptedFolders.route) }, Modifier.weight(1f),
+                )
+            }
 
             GroupedSectionHeader(stringResource(R.string.menu_section_tags))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

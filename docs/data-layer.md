@@ -20,6 +20,7 @@ This is the owner's review, and it is binding:
 | Migrations | `data/database/DatabaseMigrations.kt` (used by `di/DatabaseModule.kt`), exported schemas in `app/schemas/` |
 | Repositories | `data/repository/FileRepository.kt`, `DirectoryRepository.kt`, `TagRepository.kt`, `ThumbnailRepository.kt`, `FileHashRepository.kt` |
 | Hashing | `utils/FileHashUtils.kt` |
+| What the lists show | `data/repository/LibraryFiles.kt` (the library's files plus unlocked encrypted ones, merged in memory), `FileListPagingSource.kt`, `utils/EncryptedFiles.kt` |
 | Encrypted folder | `data/repository/EncryptedItemRepository.kt` (moves in and out, the open list), `data/encrypted/EncryptedFolderStore.kt` (items on disk), `EncryptedDisk.kt` (every change on disk), `EncryptedFileFormat.kt`, `EncryptedItemMetadata.kt`, `EncryptedKeyFile.kt` |
 | Thumbnails on disk | `utils/ThumbnailsUtility.kt`, `utils/AppConstants.kt` |
 | Caches | `data/cache/CacheManager.kt`, `CacheEvents.kt`, `ThreadSafeLruCache.kt` |
@@ -150,6 +151,17 @@ Files of an item, all named after its random id:
 - **Batches** run one at a time in the repository's own scope, hold `isLibraryBusy`, go on when one file fails, and finish with the key they started with when the folders lock. The list is hidden at once on locking.
 - A crash during a move out can leave a `.keepsake-restoring-*` file. The same move again reuses it; otherwise the next scan lists it, like `.keepsake-replacing-*`.
 - **Afterwards** `FileRepository.encryptedMoves` goes up by one, and the screens whose lists have no Room flow (Folders, tag search, Tagger) reload.
+
+### Encrypted files in the lists
+
+While the encrypted folders are open and "Show in the library while unlocked" is on (DataStore `show_encrypted_in_library`, on by default), the Library, Folders, tag search, Tagger, slideshows and tag counts include their files. `LibraryFiles` is the one place that joins the two, in memory:
+
+- **Never a row.** An encrypted file becomes a `FileEntity` that only lives in memory: `uri` is `keepsake-encrypted://item/<id>`, `fileId` the real one, the parent is the folder it came from, both times are its modified time. Rows would write names to disk in plain, outlive a crash, and look like deleted files to a rebuild or sync. Never pass such an entity to a DAO that writes files. Tag links are written, by fileId, as they always were.
+- **Locked or switched off** every read goes straight to Room, unchanged. Open, the Library pages through the merged list (`FileListPagingSource`); `SortOrder.comparator()` must match the `ORDER BY` of the queries (`LibraryFilesTest` compares them).
+- **fileId is not unique in a list.** A plain file and an encrypted copy share it. Key lists, selections and the viewer by `FileEntity.listId` or `uri`; use `fileId` only for tags.
+- **There is no path.** Take the type from `actualMimeType`, never from the uri's extension, and give no encrypted file to anything that opens, moves, renames or shares a path. `LibraryFiles.deleteFiles` sends each kind its own way. Thumbnails come from `EncryptedFolderSession`, never through Coil, whose caches they must not enter.
+- **Tags of an encrypted twin.** Deleting the last plain copy of a file deletes its tag links. `keepingEncryptedTags` puts them back when an unlocked encrypted copy has the same fileId. While locked nobody knows of that copy, so then its tags do go.
+- **Folders**: moving, renaming or deleting a folder never touches encrypted files that came from it; tagging a folder includes them. When the folder is gone they are listed everywhere except in Folders.
 
 ### The key file
 

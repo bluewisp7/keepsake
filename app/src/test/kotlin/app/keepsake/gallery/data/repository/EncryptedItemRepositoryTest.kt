@@ -375,6 +375,45 @@ class EncryptedItemRepositoryTest {
         assertEquals(elsewhere.uri, row(elsewhere.fileId)!!.uri)
     }
 
+    @Test fun `every kind of file in a folder goes in and comes back with its tags`() = runBlocking {
+        val names = listOf("song.mp3", "archive.zip", "notes.txt", "no extension", ".hidden", "a.jpg")
+        val files = names.map { addFile("Mixed/$it", withRow = it != "archive.zip") }
+        val empty = File(root, "Mixed/empty.txt").apply { createNewFile() }
+        val otherEmpty = File(root, "other empty").apply { createNewFile() }
+        db.fileDao().insertFiles(listOf(buildFileEntity(
+            otherEmpty, root.path, FileHashRepository(db.fileHashCacheDao(), CacheManager()).getFileHash(otherEmpty)
+        )))
+        val linksBefore = links()
+        val result = app.open().items.moveInDirectory(buildDirectoryEntity(File(root, "Mixed")), "")
+        assertEquals(emptyList<NotMovedReason>(), reasons(result))
+        assertEquals((names + empty.name).toSet(), result.done.map { it.metadata.name }.toSet())
+        assertEquals(listOf("other empty"), plainFiles())
+        assertEquals(emptyList<FileEntity>(), result.readableCopies)
+        // only what has a picture gets a thumbnail
+        assertEquals(listOf("a.jpg"), result.done.filter { it.hasThumbnail }.map { it.metadata.name })
+
+        val out = app.items.moveOut(result.done.map { it.id })
+        assertEquals(emptyList<NotMovedReason>(), reasons(out))
+        assertEquals((names + empty.name).map { "Mixed/$it" }.plus(otherEmpty.name).sorted(), plainFiles())
+        names.forEach { assertArrayEquals(contentOf("Mixed/$it"), File(root, "Mixed/$it").readBytes()) }
+        assertEquals(0, empty.length())
+        assertEquals(linksBefore, links())
+        files.forEach { assertEquals(it.uri, row(it.fileId)!!.uri) }
+    }
+
+    @Test fun `backups and the marker for other galleries stay readable`() = runBlocking {
+        val staying = listOf(
+            "Mixed/.nomedia", "Mixed/keepsake-encrypted-folders-20261229-151628.key",
+            "Mixed/keepsake-tags-20261229-151628.enc", "Mixed/tags_backup.json"
+        )
+        staying.forEach { addFile(it) }
+        addFile("Mixed/a.jpg")
+        val result = app.open().items.moveInDirectory(buildDirectoryEntity(File(root, "Mixed")), "")
+        assertEquals(listOf("a.jpg"), result.done.map { it.metadata.name })
+        assertEquals(List(3) { NotMovedReason.KEEPSAKE_BACKUP }, reasons(result))
+        assertEquals(staying.sorted(), plainFiles())
+    }
+
     @Test fun `a folder whose move stopped after deleting an original can be finished`() = runBlocking {
         val gone = addFile("Trips/a.jpg")
         val other = addFile("Trips/b.jpg")
@@ -428,15 +467,15 @@ class EncryptedItemRepositoryTest {
 
     @Test fun `files that can't go in are reported and the rest still moves`() = runBlocking {
         val good = addFile("good.jpg")
-        val song = addFile("song.mp3")
+        val backup = addFile("keepsake-tags-20261229-151628.json")
         val oddName = addFile("odd\\name.jpg")
         val missing = addFile("missing.jpg").also { File(it.uri).delete() }
         val changed = addFile("changed.jpg").also { File(it.uri).writeText("new content") }
-        val result = app.open().items.moveIn(listOf(song, oddName, missing, changed, good), "")
+        val result = app.open().items.moveIn(listOf(backup, oddName, missing, changed, good), "")
 
         assertEquals(listOf("good.jpg"), result.done.map { it.metadata.name })
         assertEquals(
-            listOf(NotMoved(song.name, NotMovedReason.NOT_PHOTO_OR_VIDEO), NotMoved(oddName.name, NotMovedReason.INVALID_NAME)),
+            listOf(NotMoved(backup.name, NotMovedReason.KEEPSAKE_BACKUP), NotMoved(oddName.name, NotMovedReason.INVALID_NAME)),
             result.skipped
         )
         assertEquals(

@@ -209,7 +209,7 @@ private fun OpenEncryptedFolders(
                     selectedIds = selectedIds,
                     idsInFolder = viewModel::idsInFolder,
                     onFolderClick = { viewModel.openFolder(it.path) },
-                    onFileClick = { viewerController.open(viewModel.viewerListFor(it)) },
+                    onFileClick = { viewModel.viewerListFor(it)?.let(viewerController::open) },
                     onSelectedChange = viewModel::setSelected,
                     onSelectionReplace = viewModel::replaceSelection,
                 )

@@ -128,6 +128,13 @@ object KeepsakeIcons {
         ring(17f, 15.5f, 2.5f)
     }
 
+    /** Any other kind of file. */
+    val File by keepsakeIcon("File") {
+        line("M13.5 3H9a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4V8.5z")
+        line("M13.5 3v3.5a2 2 0 0 0 2 2H19")
+        line("M9 13h6M9 17h4")
+    }
+
     // ── playing ──
 
     val Slideshow by keepsakeIcon("Slideshow") {

@@ -215,7 +215,7 @@ fun EncryptedMoveReportDialog(report: EncryptedFoldersViewModel.Report, onDismis
 
 @StringRes
 private fun reasonText(reason: NotMovedReason): Int = when (reason) {
-    NotMovedReason.NOT_PHOTO_OR_VIDEO -> R.string.encrypted_reason_type
+    NotMovedReason.KEEPSAKE_BACKUP -> R.string.encrypted_reason_backup
     NotMovedReason.INVALID_NAME -> R.string.encrypted_reason_name
     NotMovedReason.MISSING -> R.string.encrypted_reason_missing
     NotMovedReason.CHANGED -> R.string.encrypted_reason_changed

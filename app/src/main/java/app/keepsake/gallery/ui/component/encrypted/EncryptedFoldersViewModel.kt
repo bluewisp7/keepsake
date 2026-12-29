@@ -160,8 +160,13 @@ class EncryptedFoldersViewModel @Inject constructor(
         .filter { EncryptedFolderContents.isInFolder(it.metadata.folder, path) }
         .map { it.id }
 
-    fun viewerListFor(item: EncryptedItem): ViewerMediaList {
-        val files = view.value?.contents?.files.orEmpty()
+    /** The photos and videos around [item], or null, with a message, for a kind of file nothing here can show. */
+    fun viewerListFor(item: EncryptedItem): ViewerMediaList? {
+        if (!item.isViewable) {
+            _message.value = strings.get(R.string.encrypted_no_viewer)
+            return null
+        }
+        val files = view.value?.contents?.files.orEmpty().filter { it.isViewable }
         return ViewerMediaList(files.map { it.toViewerItem() }, files.indexOfFirst { it.id == item.id }.coerceAtLeast(0))
     }
 
@@ -272,3 +277,9 @@ class EncryptedFoldersViewModel @Inject constructor(
 internal fun viewerIdOf(id: String): String = "enc:$id"
 
 internal val EncryptedItem.isVideo: Boolean get() = metadata.mimeType.startsWith("video")
+
+private val EncryptedItem.isPhoto: Boolean get() = metadata.mimeType.startsWith("image")
+internal val EncryptedItem.isAudio: Boolean get() = metadata.mimeType.startsWith("audio")
+
+/** False for sound, documents, archives and the rest: they are only kept here. */
+internal val EncryptedItem.isViewable: Boolean get() = isPhoto || isVideo

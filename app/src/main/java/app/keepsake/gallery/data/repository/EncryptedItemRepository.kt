@@ -1,5 +1,6 @@
 package app.keepsake.gallery.data.repository
 
+import app.keepsake.gallery.data.backup.TagBackupFormat
 import app.keepsake.gallery.data.cache.CacheManager
 import app.keepsake.gallery.data.cache.FileOperation
 import app.keepsake.gallery.data.database.dao.DirectoryDao
@@ -14,6 +15,7 @@ import app.keepsake.gallery.data.encrypted.EncryptedFolderSession
 import app.keepsake.gallery.data.encrypted.EncryptedFolderStore
 import app.keepsake.gallery.data.encrypted.EncryptedItem
 import app.keepsake.gallery.data.encrypted.EncryptedItemMetadata
+import app.keepsake.gallery.data.encrypted.MediaDetails
 import app.keepsake.gallery.data.encrypted.MediaDetailsReader
 import app.keepsake.gallery.data.encrypted.NewEncryptedItem
 import app.keepsake.gallery.data.encrypted.NotEnoughSpaceException
@@ -44,7 +46,8 @@ data class EncryptedBatchProgress(val filesDone: Int, val filesTotal: Int, val b
 
 /** Why a file stayed where it was. */
 enum class NotMovedReason {
-    NOT_PHOTO_OR_VIDEO,
+    /** A tag backup or a copy of the key file: needed when the encrypted folders can't be opened. */
+    KEEPSAKE_BACKUP,
 
     /** The file or a folder above it has a name an encrypted item can't have. */
     INVALID_NAME,
@@ -171,7 +174,7 @@ class EncryptedItemRepository @Inject constructor(
     // ====== batches ======
 
     /**
-     * Moves photos and videos into [folder] of the encrypted folders (empty for the top).
+     * Moves files of any kind into [folder] of the encrypted folders (empty for the top).
      *
      * @throws LibraryBusyException while a rebuild, a sync or another batch runs
      * @throws app.keepsake.gallery.data.encrypted.EncryptedFolderLockedException when locked
@@ -185,8 +188,8 @@ class EncryptedItemRepository @Inject constructor(
     }
 
     /**
-     * Moves every photo and video of a library folder into [folder], under the folder's own name
-     * and with its subfolders. The emptied folders stay, so the files can go back where they were.
+     * Moves every file of a library folder into [folder], under the folder's own name and with its
+     * subfolders. The emptied folders stay, so the files can go back where they were.
      *
      * The disk says what is in the folder, not the rows: of identical copies only one has a row, and
      * it can be in another folder, and a file added since the last scan has none. A copy left
@@ -209,11 +212,14 @@ class EncryptedItemRepository @Inject constructor(
         }
     }
 
+    // tells other galleries to leave the folder alone; it has no content, and the emptied folder stays
+    private fun isFolderMarker(name: String): Boolean = name.equals(".nomedia", ignoreCase = true)
+
     /** What lies in a library folder and its subfolders; [unreadable] files and folders could not be read. */
     private class FolderContent(val files: List<FileEntity> = emptyList(), val unreadable: List<File> = emptyList())
 
     private suspend fun contentOf(top: File, scanFolder: File): FolderContent {
-        val rows = directoryDao.getFilesInSubtree(top.path + "/").associateBy { it.uri }
+        val rows = directoryDao.getFilesInSubtree(top.path + "/").filterNot { isFolderMarker(it.name) }.associateBy { it.uri }
         val files = mutableListOf<FileEntity>()
         val unreadable = mutableListOf<File>()
         val folders = ArrayDeque(listOf(top))
@@ -226,6 +232,7 @@ class EncryptedItemRepository @Inject constructor(
                     folders += child
                     continue
                 }
+                if (isFolderMarker(child.name)) continue
                 try {
                     files += rows[child.path] ?: buildFileEntity(child, scanFolder.path, fileHashRepository.getFileHash(child))
                 } catch (_: IOException) {
@@ -329,9 +336,8 @@ class EncryptedItemRepository @Inject constructor(
 
     private suspend fun Batch.moveInFile(file: FileEntity, folder: String) = forOneFile(file.name, file.size) {
         val source = File(file.uri)
-        val isVideo = file.mimeType.startsWith("video/")
-        if (!isVideo && !file.mimeType.startsWith("image/")) {
-            return@forOneFile skip(file.name, NotMovedReason.NOT_PHOTO_OR_VIDEO)
+        if (TagBackupFormat.isBackupFile(source.name)) {
+            return@forOneFile skip(file.name, NotMovedReason.KEEPSAKE_BACKUP)
         }
         val originalFolder = originalFolderOf(source)
         val isUsable = EncryptedItemMetadata.isValidName(source.name) &&
@@ -355,7 +361,7 @@ class EncryptedItemRepository @Inject constructor(
 
         // stopped before the original was deleted: the finished copy is used, once it proved complete
         val finished = fromSamePlace.firstOrNull { store.hasSameContent(it.id, source) && store.isIntact(it.id) }
-        val item = finished ?: encrypt(source, file, isVideo, folder, originalFolder)
+        val item = finished ?: encrypt(source, file, folder, originalFolder)
         if (finished == null) {
             editItems { it + item }
         } else if (finished.metadata.folder != folder) {
@@ -383,11 +389,11 @@ class EncryptedItemRepository @Inject constructor(
     private fun Batch.encrypt(
         source: File,
         file: FileEntity,
-        isVideo: Boolean,
         folder: String,
         originalFolder: String
     ): EncryptedItem {
-        val details = mediaDetailsReader.read(source, isVideo)
+        val kind = mediaKindOf(file.mimeType)
+        val details = kind?.let { mediaDetailsReader.read(source, isVideo = it == MediaKind.VIDEO) } ?: MediaDetails()
         val newItem = NewEncryptedItem(
             name = source.name,
             folder = folder,
@@ -399,25 +405,35 @@ class EncryptedItemRepository @Inject constructor(
             height = details.height,
             durationMs = details.durationMs
         )
-        return store.add(source, newItem, thumbnailOf(source, file.fileId, isVideo), ::onBytes)
+        return store.add(source, newItem, kind?.let { thumbnailOf(source, file.fileId, it) }, ::onBytes)
     }
 
-    private fun thumbnailOf(source: File, fileId: String, isVideo: Boolean): ByteArray? = try {
+    private fun thumbnailOf(source: File, fileId: String, kind: MediaKind): ByteArray? = try {
         thumbnailRepository.readThumbnail(fileId) ?: run {
-            generateThumbnail(source, fileId, isVideo)
+            generateThumbnail(source, fileId, kind)
             thumbnailRepository.readThumbnail(fileId)
         }
     } catch (_: IOException) {
         null
     }
 
-    private fun generateThumbnail(source: File, fileId: String, isVideo: Boolean) {
-        if (isVideo) thumbnailRepository.generateAndSaveVideoThumbnail(source, fileId)
-        else thumbnailRepository.generateAndSaveImageThumbnail(source, fileId)
+    private fun generateThumbnail(source: File, fileId: String, kind: MediaKind) = when (kind) {
+        MediaKind.VIDEO -> thumbnailRepository.generateAndSaveVideoThumbnail(source, fileId)
+        MediaKind.PHOTO -> thumbnailRepository.generateAndSaveImageThumbnail(source, fileId)
+    }
+
+    /** What has a picture to show; null for sound, documents, archives and the rest. */
+    private enum class MediaKind { PHOTO, VIDEO }
+
+    private fun mediaKindOf(mimeType: String): MediaKind? = when {
+        mimeType.startsWith("image/") -> MediaKind.PHOTO
+        mimeType.startsWith("video/") -> MediaKind.VIDEO
+        else -> null
     }
 
     private suspend fun Batch.forgetOriginal(fileId: String, path: String) {
-        forgetPlainFile(fileId, path, copyCandidates)?.let(readableCopies::add)
+        // every empty file is "identical" to every other one, and there is nothing in it to read
+        forgetPlainFile(fileId, path, copyCandidates)?.takeIf { it.size > 0 }?.let(readableCopies::add)
     }
 
     /**
@@ -464,10 +480,11 @@ class EncryptedItemRepository @Inject constructor(
             throw e
         }
         try {
-            if (!thumbnailRepository.thumbnailExists(metadata.fileId)) {
+            val kind = mediaKindOf(metadata.mimeType)
+            if (kind != null && !thumbnailRepository.thumbnailExists(metadata.fileId)) {
                 val stored = store.readThumbnail(item.id)
                 if (stored != null) thumbnailRepository.saveThumbnail(metadata.fileId, stored)
-                else generateThumbnail(restored.file, metadata.fileId, metadata.mimeType.startsWith("video/"))
+                else generateThumbnail(restored.file, metadata.fileId, kind)
             }
         } catch (_: IOException) {
             Log.e(logTag, "Could not store a thumbnail")

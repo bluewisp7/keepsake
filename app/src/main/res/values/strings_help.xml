@@ -174,18 +174,18 @@
 
     <!-- encrypted folders -->
     <string name="help_encrypted_title">Encrypted folders</string>
-    <string name="help_encrypted_summary">Photos and videos only your password can open</string>
+    <string name="help_encrypted_summary">Files only your password can open</string>
     <string name="help_encrypted_intro">Files you encrypt leave the library, search and slideshows. On the phone\'s storage they are unreadable, and in Keepsake they open only in Encrypted folders, after your password.</string>
     <string name="help_encrypted_steps_heading">Encrypt files</string>
     <string name="help_encrypted_step_1">Open Encrypted folders from the Menu, choose a password and write down the recovery key.</string>
-    <string name="help_encrypted_step_2">Select photos, videos or folders in the library, search, Folders or the Tag files grid, and choose Encrypt under ⋮.</string>
+    <string name="help_encrypted_step_2">Select files or folders in the library, search, Folders or the Tag files grid, and choose Encrypt under ⋮.</string>
     <string name="help_encrypted_step_3">Confirm. Each original is deleted only after its encrypted copy was read back and checked.</string>
     <string name="help_encrypted_viewing_heading">Viewing them</string>
-    <string name="help_encrypted_viewing">Photos and videos open in the viewer as usual, long videos too: they are decrypted piece by piece in memory while they play, and no readable copy is saved. The folders lock as soon as you leave Keepsake, or when you tap the lock.</string>
+    <string name="help_encrypted_viewing">Photos and videos open in the viewer as usual, long videos too: they are decrypted piece by piece in memory while they play, and no readable copy is saved. The folders lock as soon as you leave Keepsake, or when you tap the lock. Audio, documents and other files are kept safe too, but Keepsake can\'t open them there: move them back to use them.</string>
     <string name="help_encrypted_back_heading">Taking files out</string>
     <string name="help_encrypted_back">Select them and choose Move back to library. They return to the folder they came from, with their tags. To share an encrypted file or open it in another app, move it back first.</string>
     <string name="help_encrypted_backup_heading">Backing them up</string>
-    <string name="help_encrypted_backup">A tag backup does not contain your files, only a copy of the key file they need. Copy the hidden folder .keepsake-encrypted from your scan folder to a computer, all of it. The project page has a small script that opens the copy with your password, without Keepsake.</string>
+    <string name="help_encrypted_backup">A tag backup does not contain your files, only a copy of the key file they need. Tag backups in a folder you encrypt stay readable, so you can always get at them. Copy the hidden folder .keepsake-encrypted from your scan folder to a computer, all of it. The project page has a small script that opens the copy with your password, without Keepsake.</string>
     <string name="help_encrypted_tip_title">Forgotten means lost</string>
     <string name="help_encrypted_tip">Without the password or the recovery key nobody can open these files again. Keep the recovery key somewhere other than this phone.</string>
     <string name="help_encrypted_traces">Deleted originals can sometimes be brought back with special tools, above all from SD cards and USB drives. Copies in other apps, a cloud backup or another gallery\'s trash stay as they are.</string>

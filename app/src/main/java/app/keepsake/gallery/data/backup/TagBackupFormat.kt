@@ -78,6 +78,10 @@ object TagBackupFormat {
 
     fun isKeyFileName(name: String): Boolean = name.startsWith(KEY_FILE_PREFIX)
 
+    /** True for every kind of file a tag backup writes, the key file's copy and the old pair included. */
+    fun isBackupFile(name: String): Boolean =
+        isKeyFileName(name) || parseFileName(name) != null || name == LEGACY_TAGS_FILE || name == LEGACY_LINKS_FILE
+
     /** Null for anything that isn't a backup this app wrote (including .tmp leftovers). */
     fun parseFileName(name: String, zone: ZoneId = ZoneId.systemDefault()): TagBackupFileName? {
         val match = fileNamePattern.matchEntire(name) ?: return null

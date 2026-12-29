@@ -30,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.encrypted.EncryptedItem
+import app.keepsake.gallery.ui.component.common.items.FileNameText
 import app.keepsake.gallery.ui.component.common.items.SelectionIndicator
 import app.keepsake.gallery.ui.component.common.items.VideoIndicatorBadge
 import app.keepsake.gallery.ui.component.common.rememberGridDragToSelectModifier
@@ -46,8 +48,8 @@ import app.keepsake.gallery.utils.AppConstants
  * Project: Keepsake
  * File: EncryptedFolderGrid
  *
- * One encrypted folder: its subfolders as full-width rows, then its photos and videos in the same
- * grid as the library. A long press selects, dragging on selects a range; a folder stands for
+ * One encrypted folder: its subfolders as full-width rows, then its files in the same grid as
+ * the library. A long press selects, dragging on selects a range; a folder stands for
  * every file in it.
  *
  * License:
@@ -180,13 +182,33 @@ private fun FileCell(
                 contentDescription = stringResource(R.string.thumbnail_of, item.metadata.name),
                 modifier = Modifier.fillMaxSize().viewerThumbnail(viewerIdOf(item.id))
             )
-        } else {
+        } else if (item.isViewable) {
             Icon(
                 imageVector = if (item.isVideo) KeepsakeIcons.Video else KeepsakeIcons.Photo,
                 contentDescription = item.metadata.name,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center).size(28.dp)
             )
+        } else {
+            // nothing to see, so the name has to tell the files apart
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 8.dp)
+            ) {
+                Icon(
+                    imageVector = if (item.isAudio) KeepsakeIcons.Audio else KeepsakeIcons.File,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
+                FileNameText(
+                    name = item.metadata.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2
+                )
+            }
         }
         if (item.isVideo) VideoIndicatorBadge()
         if (isSelecting) SelectionIndicator(isSelected = isSelected, onCheckedChange = onSelectedChange)

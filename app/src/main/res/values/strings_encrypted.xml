@@ -6,7 +6,7 @@
     <string name="encrypted_lock_now">Lock now</string>
     <string name="encrypted_settings">Encrypted folders settings</string>
     <string name="encrypted_empty_title">Nothing encrypted yet</string>
-    <string name="encrypted_empty_body">Select photos or videos in the library or in Folders, then choose Encrypt from the menu.</string>
+    <string name="encrypted_empty_body">In the library or in Folders, press and hold a file or a folder, then choose Encrypt under ⋮.</string>
     <plurals name="encrypted_file_count">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
@@ -84,7 +84,8 @@
     <string name="encrypted_locked_meanwhile">The encrypted folders were locked. Unlock them and try again.</string>
     <string name="encrypted_change_failed">That didn\'t work. Check the free space and try again.</string>
 
-    <string name="encrypted_reason_type">Not a photo or video</string>
+    <string name="encrypted_no_viewer">Keepsake can\'t open this kind of file. Move it back to the library to use it in another app.</string>
+    <string name="encrypted_reason_backup">A Keepsake backup. It has to stay readable, in case the encrypted folders can\'t be opened</string>
     <string name="encrypted_reason_name">The name of the file or its folder can\'t be used</string>
     <string name="encrypted_reason_missing">Not found. Scan for changes and try again</string>
     <string name="encrypted_reason_changed">The file has changed. Scan for changes and try again</string>
@@ -107,7 +108,7 @@
     <string name="encrypted_strength_good">Hard to guess</string>
     <string name="encrypted_working">This takes a moment</string>
     <string name="encrypted_continue">Continue</string>
-    <string name="encrypted_setup_title">Lock photos and videos away</string>
+    <string name="encrypted_setup_title">Lock files away</string>
     <string name="encrypted_setup_body">Files you move here are encrypted. Other apps, a file manager or a computer can\'t show them, and Keepsake shows them only after this password.</string>
     <string name="encrypted_setup_warning_title">There is no reset</string>
     <string name="encrypted_setup_warning">This password is separate from your phone\'s and from Keepsake\'s PIN. Without the password and without the recovery key you get next, the files are lost for good. Nobody can bring them back.</string>

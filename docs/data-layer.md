@@ -64,7 +64,13 @@ Consequences:
 
 - Picked in Settings with the system folder picker. `SettingsViewModel.setScanFolderPath(uri)` stores the tree URI string in DataStore under `scan_folder_path` (null clears it).
 - `ScanFolderResolver` is the one place that reads it and converts it with `FilePathUtils.uriToFilePath` (SAF tree document id → `/storage/emulated/0/...` for `primary:`, `/storage/<volume id>/...` for an SD card or SSD). `getStatus()` gives `NotSet`, `Unavailable` (set, but nothing readable there, e.g. the card is out) or `Available(path)`. The rebuild and sync flows report the first two as messages instead of throwing, and `ui/component/firstRun` shows the setup screen: it blocks the app when no folder is set, the all-files permission is missing, or an empty library was never scanned or its folder is out. There is no fallback folder.
-- Everything under it is scanned recursively, dot-files and dot-folders included.
+- Everything under it is scanned recursively, dot-files and dot-folders included, except the encrypted folder.
+- **Encrypted folder** (`EncryptedFolder.DIR_NAME`, approved data-layer change, 2026-12-29): a directory with this name, at any depth and in any case, is never entered or listed, so neither it nor its content gets a row. The rules are in `data/repository/EncryptedFolderRules.kt`:
+  - The three walks (`walkScanFolder` for sync and the new-files check, `countFilesRecursively` and `scanFolderRecursively` for the rebuild) all list through `listForScan`. A new walk must too, or sync and rebuild disagree.
+  - Rows an older version made for files in it go with the next sync or rebuild, like those of any file that is gone.
+  - No file or folder can be renamed to its name and no folder moved onto it (`ReservedNameException`). It cannot be a source or destination of a move (`FileNotFoundException`), `getDestinationEntries` leaves it out, `FileCopyFinder` never moves a row to a copy in it, and as a scan folder it counts as unavailable.
+  - `deleteDirectory` first walks the folder and refuses (`HoldsEncryptedFilesException`, nothing deleted) when the encrypted folder is anywhere in it, because the library does not show what would be lost. Moving or renaming a folder that contains it is allowed: that destroys nothing.
+  - Tests: `EncryptedFolderHiddenTest`.
 
 ## Rebuild DB, step by step
 
@@ -83,6 +89,7 @@ Safety properties:
 - An interrupted rebuild loses no tags. It leaves `files`/`directories` empty (or never filled), and rerunning fixes that.
 - It's not one transaction: screens see an empty gallery between step 3 and the final insert.
 - Links for files that are gone stay as orphan rows in `file_tag_cross_ref`. They're harmless, reattach if the file comes back, and are included in backups.
+- Tag counts leave those links out (approved data-layer change, 2026-12-29): `FileTagCrossRefDao.getFileCountPerTag` and `TagDao.getMostUsedVisibleTags` count only links whose `fileId` has a row in `files`. A tag with only orphan links comes back with a count of 0, a tag without any link has no entry. The Tag Manager's "Unused" filter means the second, so tags of files that are only out of reach are not offered for clean-up. Tests: `TagFileCountTest`.
 - Thumbnails of files that are gone are never pruned by a rebuild.
 
 ## Sync new files

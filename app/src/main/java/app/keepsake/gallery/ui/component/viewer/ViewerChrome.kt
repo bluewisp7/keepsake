@@ -68,7 +68,9 @@ fun ViewerTopBar(
     onShare: () -> Unit,
     onDelete: () -> Unit,
     onSpeedChosen: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** False for an encrypted item: sharing, opening elsewhere and deleting need a plain file. */
+    hasFileActions: Boolean = true
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     Row(
@@ -96,7 +98,8 @@ fun ViewerTopBar(
                 .weight(1f)
                 .padding(start = 8.dp)
         )
-        Box {
+        // a photo without file actions would open an empty menu
+        if (hasFileActions || isVideo) Box {
             IconButton(onClick = { isMenuExpanded = true }) {
                 Icon(
                     imageVector = KeepsakeIcons.More,
@@ -105,32 +108,34 @@ fun ViewerTopBar(
                 )
             }
             DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.share)) },
-                    leadingIcon = { Icon(KeepsakeIcons.Share, contentDescription = null) },
-                    onClick = {
-                        isMenuExpanded = false
-                        onShare()
-                    }
-                )
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.open_with_external_app)) },
-                    leadingIcon = { Icon(KeepsakeIcons.OpenExternal, contentDescription = null) },
-                    onClick = {
-                        isMenuExpanded = false
-                        onOpenExternally()
-                    }
-                )
-                CompactDropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete)) },
-                    leadingIcon = { Icon(KeepsakeIcons.Delete, contentDescription = null) },
-                    onClick = {
-                        isMenuExpanded = false
-                        onDelete()
-                    }
-                )
+                if (hasFileActions) {
+                    CompactDropdownMenuItem(
+                        text = { Text(stringResource(R.string.share)) },
+                        leadingIcon = { Icon(KeepsakeIcons.Share, contentDescription = null) },
+                        onClick = {
+                            isMenuExpanded = false
+                            onShare()
+                        }
+                    )
+                    CompactDropdownMenuItem(
+                        text = { Text(stringResource(R.string.open_with_external_app)) },
+                        leadingIcon = { Icon(KeepsakeIcons.OpenExternal, contentDescription = null) },
+                        onClick = {
+                            isMenuExpanded = false
+                            onOpenExternally()
+                        }
+                    )
+                    CompactDropdownMenuItem(
+                        text = { Text(stringResource(R.string.delete)) },
+                        leadingIcon = { Icon(KeepsakeIcons.Delete, contentDescription = null) },
+                        onClick = {
+                            isMenuExpanded = false
+                            onDelete()
+                        }
+                    )
+                }
                 if (isVideo) {
-                    HorizontalDivider()
+                    if (hasFileActions) HorizontalDivider()
                     AppConstants.VIEWER_PLAYBACK_SPEEDS.forEach { speed ->
                         CompactDropdownMenuItem(
                             text = { Text(stringResource(R.string.viewer_speed_option, speed.formatSpeed())) },
@@ -157,7 +162,8 @@ fun ViewerTopBar(
 @Composable
 fun ViewerBottomBar(
     item: ViewerItem,
-    onAddTag: () -> Unit,
+    /** Null when the item can't be tagged here. */
+    onAddTag: (() -> Unit)?,
     modifier: Modifier = Modifier,
     aboveInfo: @Composable () -> Unit = {}
 ) {
@@ -188,7 +194,7 @@ fun ViewerBottomBar(
                     fontSize = 13.sp
                 )
             }
-            IconButton(onClick = onAddTag) {
+            if (onAddTag != null) IconButton(onClick = onAddTag) {
                 Icon(
                     imageVector = KeepsakeIcons.TagAdd,
                     contentDescription = stringResource(R.string.add_tag),

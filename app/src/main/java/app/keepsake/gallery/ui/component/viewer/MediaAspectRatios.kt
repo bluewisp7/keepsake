@@ -24,11 +24,12 @@ object MediaAspectRatios {
 
     private val cache = LruCache<String, Float>(CACHE_SIZE)
 
-    fun cached(item: ViewerItem): Float? = cache.get(item.fileId)
+    fun cached(item: ViewerItem): Float? = item.aspectRatio ?: cache.get(item.fileId)
 
     /** The item's ratio, read off the main thread on first use; null if the file cannot be read. */
     suspend fun resolve(item: ViewerItem): Float? {
         cached(item)?.let { return it }
+        if (item.encryptedId != null) return null
         val ratio = withContext(Dispatchers.IO) {
             runCatching { if (item.isVideo) videoRatio(item.uri) else imageRatio(item.uri) }.getOrNull()
         }

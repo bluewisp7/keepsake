@@ -1,6 +1,7 @@
 package app.keepsake.gallery.ui.component.viewer
 
 import app.keepsake.gallery.data.database.entity.FileEntity
+import app.keepsake.gallery.data.encrypted.EncryptedMediaUri
 import app.keepsake.gallery.utils.FilePathUtils
 import java.io.File
 
@@ -21,8 +22,13 @@ data class ViewerItem(
     val uri: String,
     val name: String,
     val modifiedTime: Long,
-    val isVideo: Boolean
-)
+    val isVideo: Boolean,
+    /** Width by height when it is already known, so the file need not be opened for it. */
+    val aspectRatio: Float? = null
+) {
+    /** Set for an item of the encrypted folders: it has no path, no library row and no plain thumbnail. */
+    val encryptedId: String? get() = EncryptedMediaUri.idOf(uri)
+}
 
 /** The items a viewer pages through and the page to open at. */
 data class ViewerMediaList(val items: List<ViewerItem>, val startIndex: Int)

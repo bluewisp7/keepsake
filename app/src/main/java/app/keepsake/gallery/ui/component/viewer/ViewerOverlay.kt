@@ -109,6 +109,13 @@ fun ViewerOverlay() {
         }
     }
     val current = session ?: return
+    val isEncryptedFolderOpen by rememberEncryptedFolderSession().isOpen.collectAsState()
+    val hasEncryptedItems = remember(current) { current.items.any { it.encryptedId != null } }
+    if (hasEncryptedItems && !isEncryptedFolderOpen) {
+        // locked while in view: gone at once, without the closing animation
+        LaunchedEffect(current.id) { controller.close() }
+        return
+    }
     key(current.id) {
         ViewerHost(session = current, controller = controller)
     }
@@ -433,7 +440,8 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
                     player.pause()
                     FileOpenUtils.shareFiles(context, listOf(currentItem.uri))
                 },
-                onSpeedChosen = { player.chooseSpeed(it) }
+                onSpeedChosen = { player.chooseSpeed(it) },
+                hasFileActions = currentItem.encryptedId == null
             )
         }
 
@@ -445,7 +453,7 @@ private fun ViewerHost(session: ViewerSession, controller: ViewerController) {
         ) {
             ViewerBottomBar(
                 item = currentItem,
-                onAddTag = { itemToTag = currentItem }
+                onAddTag = if (currentItem.encryptedId == null) ({ itemToTag = currentItem }) else null
             ) {
                 if (isVideoActive && currentItem == settledItem) {
                     ViewerSeekBar(player = player, onInteraction = { chromeInteraction++ })

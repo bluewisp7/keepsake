@@ -22,7 +22,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import app.keepsake.gallery.data.encrypted.EncryptedFolderSession
+import app.keepsake.gallery.data.encrypted.EncryptedMediaDataSource
+import app.keepsake.gallery.data.encrypted.EncryptedMediaUri
 import app.keepsake.gallery.utils.AppConstants
+import java.io.IOException
 
 /**
  * Project: Keepsake
@@ -38,7 +43,7 @@ import app.keepsake.gallery.utils.AppConstants
  */
 @Stable
 @OptIn(UnstableApi::class)
-class ViewerPlayer(context: Context) {
+class ViewerPlayer(context: Context, encryptedFolderSession: EncryptedFolderSession) {
 
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(
         context,
@@ -49,6 +54,13 @@ class ViewerPlayer(context: Context) {
     ).build().apply {
         repeatMode = Player.REPEAT_MODE_ONE
     }
+
+    private val encryptedSources = ProgressiveMediaSource.Factory(
+        EncryptedMediaDataSource.Factory { uri ->
+            val id = EncryptedMediaUri.idOf(uri.toString()) ?: throw IOException("Not an encrypted item")
+            encryptedFolderSession.openMedia(id)
+        }
+    )
 
     /** Uri of the loaded video, or null. */
     var currentUri: String? by mutableStateOf(null)
@@ -117,7 +129,12 @@ class ViewerPlayer(context: Context) {
         videoAspectRatio = null
         durationMs = 0L
         hasError = false
-        exoPlayer.setMediaItem(MediaItem.fromUri(uri.toUri()))
+        val mediaItem = MediaItem.fromUri(uri.toUri())
+        if (EncryptedMediaUri.idOf(uri) != null) {
+            exoPlayer.setMediaSource(encryptedSources.createMediaSource(mediaItem))
+        } else {
+            exoPlayer.setMediaItem(mediaItem)
+        }
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
     }
@@ -175,7 +192,8 @@ class ViewerPlayer(context: Context) {
 @Composable
 fun rememberViewerPlayer(): ViewerPlayer {
     val context = LocalContext.current
-    val player = remember(context) { ViewerPlayer(context) }
+    val encryptedFolderSession = rememberEncryptedFolderSession()
+    val player = remember(context) { ViewerPlayer(context, encryptedFolderSession) }
     DisposableEffect(player) {
         onDispose { player.release() }
     }

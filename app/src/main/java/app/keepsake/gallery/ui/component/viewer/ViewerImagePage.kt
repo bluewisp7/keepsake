@@ -17,14 +17,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import app.keepsake.gallery.utils.AppConstants
-import app.keepsake.gallery.utils.ThumbnailsUtility
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.EnabledZoomGestures
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableState
+import me.saket.telephoto.zoomable.ZoomableImage
 import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
@@ -66,14 +65,27 @@ fun ViewerImagePage(
     val aspectRatio by produceState(MediaAspectRatios.cached(item), item) {
         value = MediaAspectRatios.resolve(item)
     }
-    val thumbnailFile = remember(item.fileId) {
-        ThumbnailsUtility.getThumbnailFile(context, item.fileId).takeIf { it.exists() }
-    }
+    val hasThumbnail = remember(item) { hasThumbnail(context, item) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         val ratio = aspectRatio
-        if (!imageState.isImageDisplayed && thumbnailFile != null && ratio != null) {
-            FittedPlaceholder(model = thumbnailFile, aspectRatio = ratio)
+        if (!imageState.isImageDisplayed && hasThumbnail && ratio != null) {
+            FittedPlaceholder(item = item, aspectRatio = ratio)
+        }
+        val doubleTapZoom = DoubleClickToZoomListener.cycle(maxZoomFactor = AppConstants.VIEWER_DOUBLE_TAP_ZOOM)
+        val encryptedId = item.encryptedId
+        if (encryptedId != null) {
+            val session = rememberEncryptedFolderSession()
+            ZoomableImage(
+                image = remember(encryptedId, session) { EncryptedPhotoSource(session, encryptedId) },
+                contentDescription = item.name,
+                gestures = EnabledZoomGestures.ZoomAndPan,
+                state = imageState,
+                modifier = Modifier.fillMaxSize(),
+                onClick = { onTap() },
+                onDoubleClick = doubleTapZoom
+            )
+            return@Box
         }
         ZoomableAsyncImage(
             model = ImageRequest.Builder(context)
@@ -85,7 +97,7 @@ fun ViewerImagePage(
             state = imageState,
             modifier = Modifier.fillMaxSize(),
             onClick = { onTap() },
-            onDoubleClick = DoubleClickToZoomListener.cycle(maxZoomFactor = AppConstants.VIEWER_DOUBLE_TAP_ZOOM)
+            onDoubleClick = doubleTapZoom
         )
     }
 }
@@ -95,14 +107,13 @@ fun ViewerImagePage(
  * real shape, fitted and centred like the full image will be.
  */
 @Composable
-internal fun FittedPlaceholder(model: Any, aspectRatio: Float) {
+internal fun FittedPlaceholder(item: ViewerItem, aspectRatio: Float) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val container = Rect(Offset.Zero, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()))
         val fitted = ViewerTransition.fitRect(aspectRatio, container)
-        AsyncImage(
-            model = model,
-            contentDescription = null,
+        ViewerThumbnail(
+            item = item,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier
                 .offset { IntOffset(fitted.left.roundToInt(), fitted.top.roundToInt()) }

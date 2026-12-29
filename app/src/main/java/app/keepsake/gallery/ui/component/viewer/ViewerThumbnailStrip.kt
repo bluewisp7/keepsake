@@ -25,13 +25,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import app.keepsake.gallery.utils.AppConstants
-import app.keepsake.gallery.utils.ThumbnailsUtility
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.floor
@@ -57,7 +54,6 @@ fun ViewerThumbnailStrip(
     onInteraction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val currentItems by rememberUpdatedState(items)
 
@@ -138,22 +134,12 @@ fun ViewerThumbnailStrip(
             for (index in firstIndex..lastIndex) {
                 val item = items[index]
                 androidx.compose.runtime.key(item.fileId) {
-                    val thumbnail = remember(item.fileId) {
-                        ThumbnailsUtility.getThumbnailFile(context, item.fileId).takeIf { it.exists() }
-                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(2.dp))
                             .background(Color.White.copy(alpha = 0.12f))
                     ) {
-                        if (thumbnail != null) {
-                            AsyncImage(
-                                model = thumbnail,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        ViewerThumbnail(item = item, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
             }

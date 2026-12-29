@@ -26,7 +26,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import app.keepsake.gallery.utils.AppConstants
-import app.keepsake.gallery.utils.ThumbnailsUtility
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.EnabledZoomGestures
 import me.saket.telephoto.zoomable.ZoomableContentLocation
@@ -63,9 +62,7 @@ fun ViewerVideoPage(
     onSeekDoubleTap: (TapZone) -> Unit
 ) {
     val context = LocalContext.current
-    val thumbnailFile = remember(item.fileId) {
-        ThumbnailsUtility.getThumbnailFile(context, item.fileId).takeIf { it.exists() }
-    }
+    val hasThumbnail = remember(item) { hasThumbnail(context, item) }
     val resolvedRatio by produceState(MediaAspectRatios.cached(item), item) {
         value = MediaAspectRatios.resolve(item)
     }
@@ -148,8 +145,8 @@ fun ViewerVideoPage(
                         modifier = fittedModifier
                     )
                 }
-                if ((!isPlayingHere || !player.hasRenderedFirstFrame) && thumbnailFile != null) {
-                    FittedPlaceholder(model = thumbnailFile, aspectRatio = ratio)
+                if ((!isPlayingHere || !player.hasRenderedFirstFrame) && hasThumbnail) {
+                    FittedPlaceholder(item = item, aspectRatio = ratio)
                 }
             }
         }

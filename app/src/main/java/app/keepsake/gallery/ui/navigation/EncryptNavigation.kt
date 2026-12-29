@@ -12,6 +12,29 @@ import app.keepsake.gallery.ui.component.encrypted.encryptRequestHolder
  */
 fun NavController.navigateToEncrypt(files: List<FileEntity>, directories: List<DirectoryEntity> = emptyList()) {
     if (files.isEmpty() && directories.isEmpty()) return
-    encryptRequestHolder(context).handOver(EncryptRequest(files.toList(), directories.toList()))
+    val route = currentDestination?.route.orEmpty()
+    val tab = when {
+        route == Screen.FileList.route -> Screen.FileList.route
+        route.startsWith(Screen.Tags.baseRoute) -> Screen.Tags.baseRoute
+        // the Menu's own screens
+        else -> null
+    }
+    encryptRequestHolder(context).handOver(EncryptRequest(files.toList(), directories.toList(), tab))
+    // the screen belongs to the Menu's tab; on top of another one it would stay there and come back
+    // each time that tab is opened
+    if (tab != null) switchToTab(Screen.Menu.route, restore = false)
     navigate(Screen.EncryptedFolders.route) { launchSingleTop = true }
+}
+
+/** Leaves the Encrypted folders screen for where [request] came from, when nothing was encrypted. */
+fun NavController.returnFromEncrypt(request: EncryptRequest) {
+    popBackStack(Screen.EncryptedFolders.route, inclusive = true)
+    request.originTab?.let { switchToTab(it, restore = true) }
+}
+
+// like a tap in the bottom bar
+private fun NavController.switchToTab(route: String, restore: Boolean) = navigate(route) {
+    launchSingleTop = true
+    restoreState = restore
+    popUpTo(graph.startDestinationId) { saveState = true }
 }

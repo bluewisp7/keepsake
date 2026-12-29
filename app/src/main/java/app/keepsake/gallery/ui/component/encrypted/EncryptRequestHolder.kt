@@ -27,12 +27,20 @@ import kotlinx.coroutines.flow.update
  * This code is licensed under MIT License. You may not use this file except
  * in compliance with the License.
  */
-data class EncryptRequest(val files: List<FileEntity>, val directories: List<DirectoryEntity>) {
+data class EncryptRequest(
+    val files: List<FileEntity>,
+    val directories: List<DirectoryEntity>,
+    /** The bottom bar tab to go back to when it is cancelled; null for a screen of the Menu's tab. */
+    val originTab: String? = null
+) {
 
     /** Without what a selected folder brings along anyway, so nothing is asked for twice. */
     fun withoutOverlaps(): EncryptRequest {
         fun isInside(path: String) = directories.any { path.startsWith(it.uri.trimEnd('/') + "/") }
-        return EncryptRequest(files.filterNot { isInside(it.uri) }, directories.filterNot { isInside(it.uri) })
+        return copy(
+            files = files.filterNot { isInside(it.uri) },
+            directories = directories.filterNot { isInside(it.uri) }
+        )
     }
 }
 

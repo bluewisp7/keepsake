@@ -57,16 +57,22 @@ import app.keepsake.gallery.utils.AppConstants
 @Composable
 fun EncryptedFoldersScreen(
     onBack: () -> Unit,
+    /** Goes back to where a selection came from that was not encrypted after all. */
+    onEncryptCancelled: (EncryptRequest) -> Unit,
     // outside the gate, so a request that was never unlocked is dropped with the screen
     viewModel: EncryptedFoldersViewModel = hiltViewModel()
 ) {
-    EncryptedFoldersGate(onBack = onBack) {
+    val encryptRequest by viewModel.encryptRequest.collectAsState()
+    val leave = { viewModel.cancelEncryptRequest()?.let(onEncryptCancelled) ?: onBack() }
+    // while the folders are locked back gives up the request; once open the dialog takes care of it
+    BackHandler(enabled = encryptRequest != null, onBack = leave)
+    EncryptedFoldersGate(onBack = leave) {
         // in here, so locking also ends the settings page
         var isShowingSettings by remember { mutableStateOf(false) }
         if (isShowingSettings) {
             EncryptedFoldersSettings(onBack = { isShowingSettings = false })
         } else {
-            OpenEncryptedFolders(viewModel, onBack, onShowSettings = { isShowingSettings = true })
+            OpenEncryptedFolders(viewModel, leave, onShowSettings = { isShowingSettings = true })
         }
     }
 }
@@ -216,7 +222,7 @@ private fun OpenEncryptedFolders(
             request = request,
             folders = folderPaths,
             onConfirm = viewModel::confirmEncryptRequest,
-            onDismiss = viewModel::dismissEncryptRequest
+            onDismiss = onBack
         )
     }
     report?.let { EncryptedMoveReportDialog(it, onDismiss = viewModel::clearReport) }

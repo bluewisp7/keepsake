@@ -178,9 +178,8 @@ class EncryptedFoldersViewModel @Inject constructor(
         }
     }
 
-    fun dismissEncryptRequest() {
-        requestHolder.take()
-    }
+    /** The request that was given up, or null when there was none. */
+    fun cancelEncryptRequest(): EncryptRequest? = requestHolder.take()
 
     fun moveSelectionBackToLibrary() {
         val ids = takeSelection()

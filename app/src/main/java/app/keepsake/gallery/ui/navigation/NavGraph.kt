@@ -132,7 +132,10 @@ fun NavGraph(
             FoldersScreen(navController = navController)
         }
         composable(Screen.EncryptedFolders.route) {
-            EncryptedFoldersScreen(onBack = { navController.popBackStack() })
+            EncryptedFoldersScreen(
+                onBack = { navController.popBackStack() },
+                onEncryptCancelled = navController::returnFromEncrypt
+            )
         }
         composable(
             route = Screen.Slideshow.route,

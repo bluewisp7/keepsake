@@ -104,9 +104,10 @@ object KeepsakeIcons {
         line("M8.5 13.5h7M12.9 10.9l2.6 2.6l-2.6 2.6")
     }
     val FolderEncrypted by keepsakeIcon("FolderEncrypted") {
-        line(FOLDER)
-        line("M10.4 12.6v-.4a1.6 1.6 0 0 1 3.2 0v.4")
-        solid("M9.6 12.4h4.8a1.1 1.1 0 0 1 1.1 1.1v1.9a1.1 1.1 0 0 1-1.1 1.1H9.6a1.1 1.1 0 0 1-1.1-1.1v-1.9a1.1 1.1 0 0 1 1.1-1.1z")
+        // the lock takes the lower right corner: inside the folder it would be a blot at 14 dp
+        line("M9.5 19H7a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h2.3a3 3 0 0 1 2.1.9l1.2 1.2a3 3 0 0 0 2.1.9H17a4 4 0 0 1 3.4 1.9")
+        line("M15 16v-1.25a2.25 2.25 0 0 1 4.5 0V16")
+        solid("M14.25 15.75h6a1.75 1.75 0 0 1 1.75 1.75v2.75a1.75 1.75 0 0 1-1.75 1.75h-6a1.75 1.75 0 0 1-1.75-1.75V17.5a1.75 1.75 0 0 1 1.75-1.75z")
     }
     val DotFolder by keepsakeIcon("DotFolder") {
         line(FOLDER)

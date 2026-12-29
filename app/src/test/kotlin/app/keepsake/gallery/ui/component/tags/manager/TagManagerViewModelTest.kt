@@ -1,6 +1,7 @@
 package app.keepsake.gallery.ui.component.tags.manager
 
 import app.keepsake.gallery.data.database.entity.TagEntity
+import app.keepsake.gallery.data.database.entity.TagFileCount
 import app.keepsake.gallery.data.repository.RecentTagsRepository
 import app.keepsake.gallery.data.repository.SavedSearchRepository
 import app.keepsake.gallery.data.repository.TagRepository
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -61,6 +63,15 @@ class TagManagerViewModelTest {
         vm.mergeTagsInto(listOf(1, 2, 3), 3)
         coVerify(exactly = 1) { tagRepository.mergeTags(listOf(1L, 2L, 3L), 3) }
         assertNull(vm.groupError.value)
+    }
+
+    @Test fun `a tag whose files are all out of reach is not listed as unused`() {
+        val outOfReach = TagEntity(tagId = 2, tagName = "beach")
+        every { tagRepository.getAllTags() } returns flowOf(listOf(tag, outOfReach))
+        every { tagRepository.getFileCountPerTag() } returns flowOf(listOf(TagFileCount(tagId = 2, fileCount = 0)))
+        val vm = viewModel()
+        vm.setFilter(TagFilter.UNUSED)
+        assertEquals(listOf(tag), vm.filteredTags.value)
     }
 
     // runTest reports an exception that escaped a coroutine, which is what would crash the app

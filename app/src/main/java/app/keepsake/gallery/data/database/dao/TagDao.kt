@@ -85,9 +85,11 @@ interface TagDao {
     """)
     fun getVisibleTagsWithFiles(): Flow<List<TagEntity>>
 
+    // links of files without a row (see FileTagCrossRefDao.getFileCountPerTag) do not count as use
     @Query("""
         SELECT t.* FROM tags t
         INNER JOIN file_tag_cross_ref ftr ON t.tagId = ftr.tagId
+        INNER JOIN files f ON f.fileId = ftr.fileId
         WHERE t.isHidden = 0
         GROUP BY t.tagId
         ORDER BY COUNT(*) DESC, t.tagName

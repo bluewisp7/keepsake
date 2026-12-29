@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** How far a batch is. Bytes count what was handled, so they move during a long video too. */
 data class EncryptedBatchProgress(val filesDone: Int, val filesTotal: Int, val bytesDone: Long, val bytesTotal: Long)
@@ -74,7 +75,20 @@ class EncryptedBatchResult(
     val skipped: List<NotMoved>,
     val failed: List<NotMoved>,
     val readableCopies: List<FileEntity> = emptyList()
-)
+) {
+    companion object {
+        /** One result for batches that ran one after another. */
+        suspend fun of(results: List<EncryptedBatchResult>): EncryptedBatchResult = withContext(Dispatchers.IO) {
+            EncryptedBatchResult(
+                done = results.flatMap { it.done },
+                skipped = results.flatMap { it.skipped },
+                failed = results.flatMap { it.failed },
+                // a later batch may have moved that very copy
+                readableCopies = results.flatMap { it.readableCopies }.distinctBy { it.uri }.filter { File(it.uri).isFile }
+            )
+        }
+    }
+}
 
 /** An encrypted item whose plain original is still at [originalPath], left by an interrupted move. */
 class LeftoverOriginal(val item: EncryptedItem, val originalPath: String)
@@ -173,24 +187,55 @@ class EncryptedItemRepository @Inject constructor(
     /**
      * Moves every photo and video of a library folder into [folder], under the folder's own name
      * and with its subfolders. The emptied folders stay, so the files can go back where they were.
+     *
+     * The disk says what is in the folder, not the rows: of identical copies only one has a row, and
+     * it can be in another folder, and a file added since the last scan has none. A copy left
+     * behind here would stay readable without anyone noticing.
      */
     suspend fun moveInDirectory(directory: DirectoryEntity, folder: String): EncryptedBatchResult {
         if (!EncryptedItemMetadata.isValidFolder(folder)) throw InvalidNameException()
-        val top = File(directory.uri)
-        val prefix = directory.uri.trimEnd('/') + "/"
-        val known = directoryDao.getFilesInSubtree(prefix)
-        return runBatch({ workloadOf(known) }) {
-            val handled = HashSet<String>()
-            while (true) {
-                // of identical copies only one has a row; once it moved, the row is at the next one
-                val files = directoryDao.getFilesInSubtree(prefix).filter { handled.add(it.uri) }
-                if (files.isEmpty()) break
-                files.forEach { file ->
-                    val inside = File(file.uri).parentFile?.relativeTo(top)?.path.orEmpty()
-                    moveInFile(file, listOf(folder, top.name, inside).filter { it.isNotEmpty() }.joinToString("/"))
+        val top = File(directory.uri).absoluteFile
+        var content = FolderContent()
+        val measure: suspend (File) -> Workload = { scanFolder ->
+            content = contentOf(top, scanFolder)
+            workloadOf(content.files)
+        }
+        return runBatch(measure) {
+            content.unreadable.forEach { fail(it.name, NotMovedReason.FAILED) }
+            content.files.forEach { file ->
+                val inside = File(file.uri).parentFile?.relativeTo(top)?.path.orEmpty()
+                moveInFile(file, listOf(folder, top.name, inside).filter { it.isNotEmpty() }.joinToString("/"))
+            }
+        }
+    }
+
+    /** What lies in a library folder and its subfolders; [unreadable] files and folders could not be read. */
+    private class FolderContent(val files: List<FileEntity> = emptyList(), val unreadable: List<File> = emptyList())
+
+    private suspend fun contentOf(top: File, scanFolder: File): FolderContent {
+        val rows = directoryDao.getFilesInSubtree(top.path + "/").associateBy { it.uri }
+        val files = mutableListOf<FileEntity>()
+        val unreadable = mutableListOf<File>()
+        val folders = ArrayDeque(listOf(top))
+        while (folders.isNotEmpty()) {
+            val current = folders.removeFirst()
+            val children = current.listForScan()
+            if (children == null) unreadable += current
+            for (child in children.orEmpty().sortedBy { it.path }) {
+                if (child.isDirectory) {
+                    folders += child
+                    continue
+                }
+                try {
+                    files += rows[child.path] ?: buildFileEntity(child, scanFolder.path, fileHashRepository.getFileHash(child))
+                } catch (_: IOException) {
+                    unreadable += child
                 }
             }
         }
+        // rows without their file: a move that was stopped right after the original was deleted
+        val onDisk = files.mapTo(HashSet()) { it.uri } + unreadable.map { it.path }
+        return FolderContent(files + rows.values.filterNot { it.uri in onDisk }, unreadable)
     }
 
     /**
@@ -529,7 +574,7 @@ class EncryptedItemRepository @Inject constructor(
         }
 
         fun report(bytesDone: Long) {
-            // copies found on the way can add files to a folder's batch
+            // files that could not be read are counted only on the way
             _progress.value = EncryptedBatchProgress(
                 filesDone, maxOf(filesTotal, filesDone), bytesDone, maxOf(bytesTotal, bytesDone)
             )
@@ -556,12 +601,12 @@ class EncryptedItemRepository @Inject constructor(
     private fun workloadOf(files: List<FileEntity>) =
         Workload(files.size, files.sumOf { it.size }, files.map { it.fileId })
 
-    /** [measure] runs once the folder's content is known. */
-    private suspend fun runBatch(measure: () -> Workload, work: suspend Batch.() -> Unit): EncryptedBatchResult {
+    /** [measure] gets the scan folder and runs once the encrypted folder's content is known. */
+    private suspend fun runBatch(measure: suspend (File) -> Workload, work: suspend Batch.() -> Unit): EncryptedBatchResult {
         val scanFolder = scanFolder()
         return exclusively { store ->
             fileRepository.withoutScans {
-                val workload = measure()
+                val workload = measure(scanFolder)
                 val candidates = fileCopyFinder.loadCandidates(workload.fileIds)
                 val batch = Batch(store, scanFolder, candidates, workload.files, workload.bytes)
                 batch.report(0)
@@ -574,7 +619,7 @@ class EncryptedItemRepository @Inject constructor(
     private suspend fun runItemBatch(ids: List<String>, work: suspend Batch.(EncryptedItem) -> Unit): EncryptedBatchResult {
         val wanted = ids.toSet()
         var items = emptyMap<String, EncryptedItem>()
-        val measure = {
+        val measure: suspend (File) -> Workload = {
             items = currentItems().filter { it.id in wanted }.associateBy { it.id }
             Workload(wanted.size, items.values.sumOf { it.metadata.size }, items.values.map { it.metadata.fileId })
         }

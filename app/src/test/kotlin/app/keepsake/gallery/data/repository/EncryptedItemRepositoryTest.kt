@@ -364,6 +364,41 @@ class EncryptedItemRepositoryTest {
         assertNull(row(file.fileId))
     }
 
+    @Test fun `a folder moves in completely when the row is at a copy in another folder`() = runBlocking {
+        val elsewhere = addFile("Home/copy.jpg", seed = "same")
+        addFile("Trips/a.jpg", seed = "same", withRow = false)
+        addFile("Trips/2024/new.jpg", withRow = false)
+        val result = app.open().items.moveInDirectory(buildDirectoryEntity(File(root, "Trips")), "")
+        assertEquals(setOf("a.jpg", "new.jpg"), result.done.map { it.metadata.name }.toSet())
+        assertEquals(listOf(elsewhere.uri), result.readableCopies.map { it.uri })
+        assertEquals(listOf("Home/copy.jpg"), plainFiles())
+        assertEquals(elsewhere.uri, row(elsewhere.fileId)!!.uri)
+    }
+
+    @Test fun `a folder whose move stopped after deleting an original can be finished`() = runBlocking {
+        val gone = addFile("Trips/a.jpg")
+        val other = addFile("Trips/b.jpg")
+        app.open().items.moveIn(listOf(gone), "")
+        db.fileDao().insertFiles(listOf(gone))
+        val result = app.items.moveInDirectory(buildDirectoryEntity(File(root, "Trips")), "")
+        assertEquals(setOf("a.jpg", "b.jpg"), result.done.map { it.metadata.name }.toSet())
+        assertEquals(emptyList<NotMovedReason>(), reasons(result))
+        assertNull(row(gone.fileId))
+        assertNull(row(other.fileId))
+    }
+
+    @Test fun `copies moved by a later batch are not reported as readable`() = runBlocking {
+        val file = addFile("a.jpg", seed = "same")
+        addFile("Trips/b.jpg", seed = "same", withRow = false)
+        app.open()
+        val first = app.items.moveIn(listOf(file), "")
+        assertEquals(1, first.readableCopies.size)
+        val second = app.items.moveInDirectory(buildDirectoryEntity(File(root, "Trips")), "")
+        val all = EncryptedBatchResult.of(listOf(first, second))
+        assertEquals(2, all.done.size)
+        assertEquals(emptyList<FileEntity>(), all.readableCopies)
+    }
+
     @Test fun `deleting takes the tag links only with the last file of that content`() = runBlocking {
         val file = addFile("a.jpg", seed = "same")
         addFile("b.jpg", seed = "same", withRow = false)

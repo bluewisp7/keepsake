@@ -174,12 +174,7 @@ class EncryptedFoldersViewModel @Inject constructor(
                 if (request.files.isNotEmpty()) add(repository.moveIn(request.files, folder))
                 request.directories.forEach { add(repository.moveInDirectory(it, folder)) }
             }
-            EncryptedBatchResult(
-                done = results.flatMap { it.done },
-                skipped = results.flatMap { it.skipped },
-                failed = results.flatMap { it.failed },
-                readableCopies = results.flatMap { it.readableCopies }.distinctBy { it.uri }
-            )
+            EncryptedBatchResult.of(results)
         }
     }
 

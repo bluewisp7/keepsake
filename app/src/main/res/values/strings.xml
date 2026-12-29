@@ -181,6 +181,10 @@
     <string name="hidden_tag_description">Hidden tag</string>
     <string name="delete_tag_title">Delete tag?</string>
     <string name="delete_tag_confirmation">Delete \"%1$s\"? It will be removed from %2$d files.</string>
+    <plurals name="delete_tag_absent_files">
+        <item quantity="one">%d file outside the library, encrypted or not found, loses it too.</item>
+        <item quantity="other">%d files outside the library, encrypted or not found, lose it too.</item>
+    </plurals>
     <string name="rename_tag_title">Rename tag</string>
     <string name="merge_tags_title">Merge tags?</string>
     <string name="merge_tags_confirmation">Merge \"%1$s\" into \"%2$s\"? This will re-tag %3$d files and delete \"%1$s\".</string>

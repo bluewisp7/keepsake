@@ -50,6 +50,8 @@ class TagFileCountTest {
         db.syncDao().applySync(SyncPlan(inserts, emptyList(), emptyList(), removed, emptyList(), emptyList(), 0, false))
 
     private suspend fun counts() = db.fileTagCrossRefDao().getFileCountPerTag().first().associate { it.tagId to it.fileCount }
+    private suspend fun absentCounts() =
+        db.fileTagCrossRefDao().getFileCountPerTag().first().associate { it.tagId to it.absentFileCount }
     private suspend fun mostUsed() = db.tagDao().getMostUsedVisibleTags(10).first().map { it.tagName }
     private suspend fun linkCount() = db.fileTagCrossRefDao().getCrossRefCount()
 
@@ -60,6 +62,7 @@ class TagFileCountTest {
         sync(removed = listOf("a", "b"))
         // linked but out of reach is 0, never linked is absent
         assertEquals(mapOf(beach to 0, trip to 1), counts())
+        assertEquals(mapOf(beach to 2, trip to 0), absentCounts())
         assertEquals(listOf("trip"), mostUsed())
         assertEquals(3, linkCount())
         assertEquals(listOf("beach", "never used", "trip"), db.tagDao().getAllTags().first().map { it.tagName }.sorted())

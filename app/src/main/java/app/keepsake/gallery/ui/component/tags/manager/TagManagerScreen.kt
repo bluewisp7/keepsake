@@ -68,6 +68,7 @@ fun TagManagerScreen(
     val filteredTags by viewModel.filteredTags.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
     val fileCountPerTag by viewModel.fileCountPerTag.collectAsState()
+    val absentFileCountPerTag by viewModel.absentFileCountPerTag.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val activeFilter by viewModel.activeFilter.collectAsState()
     val sortOrder by viewModel.sortOrder.collectAsState()
@@ -309,7 +310,7 @@ fun TagManagerScreen(
                         R.string.delete_tag_confirmation,
                         tag.tagName,
                         fileCountPerTag[tag.tagId] ?: 0
-                    )
+                    ) + absentFilesNote(absentFileCountPerTag[tag.tagId] ?: 0)
                 )
             },
             confirmButton = {
@@ -410,7 +411,10 @@ fun TagManagerScreen(
             onDismissRequest = { tagsToDeleteInBulk = emptyList() },
             title = { Text(stringResource(R.string.bulk_delete_title, doomed.size)) },
             text = {
-                Text(stringResource(R.string.bulk_delete_confirmation, doomed.sumOf { fileCountPerTag[it.tagId] ?: 0 }))
+                Text(
+                    stringResource(R.string.bulk_delete_confirmation, doomed.sumOf { fileCountPerTag[it.tagId] ?: 0 }) +
+                        absentFilesNote(doomed.sumOf { absentFileCountPerTag[it.tagId] ?: 0 })
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -457,6 +461,11 @@ fun TagManagerScreen(
         )
     }
 }
+
+/** What a tag deletion does beyond the files it counts, as an added sentence; empty when nothing. */
+@Composable
+private fun absentFilesNote(count: Int): String =
+    if (count == 0) "" else " " + pluralStringResource(R.plurals.delete_tag_absent_files, count, count)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

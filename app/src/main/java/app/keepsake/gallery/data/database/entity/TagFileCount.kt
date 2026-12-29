@@ -6,5 +6,7 @@ package app.keepsake.gallery.data.database.entity
  */
 data class TagFileCount(
     val tagId: Long,
-    val fileCount: Int
+    val fileCount: Int,
+    /** Linked files that are not in the library: encrypted, or on a card that is out. */
+    val absentFileCount: Int = 0
 )

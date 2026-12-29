@@ -73,6 +73,11 @@ class TagManagerViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    /** Linked files that are not in the library; deleting a tag takes it from them too. */
+    val absentFileCountPerTag: StateFlow<Map<Long, Int>> = tagRepository.getFileCountPerTag()
+        .map { counts -> counts.associate { it.tagId to it.absentFileCount } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
     /** The list shown in the UI — filtered by active filter/search query, then sorted. */
     val filteredTags: StateFlow<List<TagEntity>> =
         combine(allTagsFlow, fileCountPerTag, _searchQuery, _activeFilter, _sortOrder) {

@@ -56,7 +56,8 @@ interface FileTagCrossRefDao {
      * without any link not at all, so the two can be told apart.
      */
     @Query("""
-        SELECT ftr.tagId, COUNT(f.fileId) AS fileCount FROM file_tag_cross_ref ftr
+        SELECT ftr.tagId, COUNT(f.fileId) AS fileCount, COUNT(*) - COUNT(f.fileId) AS absentFileCount
+        FROM file_tag_cross_ref ftr
         LEFT JOIN files f ON f.fileId = ftr.fileId
         GROUP BY ftr.tagId
     """)

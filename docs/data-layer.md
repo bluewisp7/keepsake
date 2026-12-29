@@ -147,6 +147,17 @@ Files of an item, all named after its random id:
 - **When the folder opens**, `cleanUp` finishes what was interrupted: `.removed` items are deleted, a finished `.meta.part` beside its `.data` gets its name, other `.part` files go. **`.data` without `.meta` or `.removed` is never deleted**: our own steps don't leave it, so somebody deleted the description and it may be the only copy. It is counted in `unreadableCount`. Then items are compared with the library: an original that is still there is offered in `leftoverOriginals` (`finishLeftovers` checks the whole encrypted copy and the original again before deleting it), the row or plain thumbnail of one that is gone is taken out.
 - **Batches** run one at a time in the repository's own scope, hold `isLibraryBusy`, go on when one file fails, and finish with the key they started with when the folders lock. The list is hidden at once on locking.
 - A crash during a move out can leave a `.keepsake-restoring-*` file. The same move again reuses it; otherwise the next scan lists it, like `.keepsake-replacing-*`.
+- **Afterwards** `FileRepository.encryptedMoves` goes up by one, and the screens whose lists have no Room flow (Folders, tag search, Tagger) reload.
+
+### The key file
+
+`vault.key` in the encrypted folder holds the random master key, wrapped once by the password and once by the recovery key (`EncryptedKeyFile`, byte layout in its header). **Without it, or without both secrets, every encrypted file is lost**, so it exists three times:
+
+- in the encrypted folder. This one decides, and a password change is written here first;
+- a private copy in the app (`EncryptedKeyFileCopies`). It stands in only when the folder's file is missing or provably damaged, never because a password doesn't open it, or an old password would come back to life;
+- beside each tag backup, as `keepsake-encrypted-folders-<date>-<time>.key`, unless an identical copy is already there (`TagBackupRepository`). It is as safe to store as the encrypted files themselves. Put back as `vault.key` it opens them with the password or recovery key of its time.
+
+`scripts/decrypt-folder.py` opens a copy of the encrypted folder on a computer without Keepsake. It reads the same formats, so any change to one of them needs a new version byte there and here.
 
 ## Thumbnails
 

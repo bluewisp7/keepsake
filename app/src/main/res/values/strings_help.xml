@@ -178,7 +178,7 @@
     <string name="help_encrypted_intro">Files you encrypt leave the library, search and slideshows. On the phone\'s storage they are unreadable, and in Keepsake they open only in Encrypted folders, after your password.</string>
     <string name="help_encrypted_steps_heading">Encrypt files</string>
     <string name="help_encrypted_step_1">Open Encrypted folders from the Menu, choose a password and write down the recovery key.</string>
-    <string name="help_encrypted_step_2">Select photos, videos or folders in the library, search or Folders, and choose Encrypt under ⋮.</string>
+    <string name="help_encrypted_step_2">Select photos, videos or folders in the library, search, Folders or the Tag files grid, and choose Encrypt under ⋮.</string>
     <string name="help_encrypted_step_3">Confirm. Each original is deleted only after its encrypted copy was read back and checked.</string>
     <string name="help_encrypted_viewing_heading">Viewing them</string>
     <string name="help_encrypted_viewing">Photos and videos open in the viewer as usual, long videos too: they are decrypted piece by piece in memory while they play, and no readable copy is saved. The folders lock as soon as you leave Keepsake, or when you tap the lock.</string>

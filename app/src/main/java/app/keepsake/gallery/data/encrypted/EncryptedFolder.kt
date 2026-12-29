@@ -21,4 +21,15 @@ object EncryptedFolder {
 
     /** Being written. Never a finished file, so a leftover one can go. */
     const val PARTIAL_SUFFIX = ".part"
+
+    /**
+     * What an item's [METADATA_SUFFIX] file is renamed to when the item is removed on purpose. It
+     * tells such content from content whose description somebody deleted, which must be kept.
+     */
+    const val REMOVED_SUFFIX = ".removed"
+
+    private val ID_PATTERN = Regex("[0-9a-f]{${EncryptedFileFormat.ID_BYTES * 2}}")
+
+    /** True for the ids we make; anything else could point outside the folder. */
+    fun isItemId(id: String): Boolean = ID_PATTERN.matches(id)
 }

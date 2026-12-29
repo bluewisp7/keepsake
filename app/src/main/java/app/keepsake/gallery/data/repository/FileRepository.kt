@@ -86,6 +86,10 @@ class FileRepository @Inject constructor(
     private val _isRebuilding = MutableStateFlow(false)
     val isRebuilding: StateFlow<Boolean> = _isRebuilding
 
+    // Held by whatever must not overlap: a rebuild, a sync, or files moving into or out of the
+    // encrypted folder. Apart from _isRebuilding, which the screens show as a running rebuild.
+    private val isLibraryBusy = AtomicBoolean(false)
+
     // What the running rebuild or sync is doing, for the one-line explanation on the scan screens;
     // null when idle. A label only: no scan logic reads it.
     private val _scanStep = MutableStateFlow<ScanStep?>(null)
@@ -111,12 +115,16 @@ class FileRepository @Inject constructor(
      * Clears and rescans the database from [folderPath] as a single guarded operation. If a
      * rebuild is already running — from this call or a concurrent one triggered elsewhere — this
      * is a no-op rather than racing scanProgress/totalFiles with a second pass over the same tree.
+     *
+     * @throws LibraryBusyException while files move into or out of the encrypted folder
      */
     suspend fun rebuildDatabase(folderPath: String) = withContext(Dispatchers.IO) {
-        if (!_isRebuilding.compareAndSet(false, true)) {
+        if (!isLibraryBusy.compareAndSet(false, true)) {
+            if (!_isRebuilding.value) throw LibraryBusyException()
             Log.w(logTag, "Database rebuild already in progress; ignoring duplicate request")
             return@withContext
         }
+        _isRebuilding.value = true
         try {
             _scanStep.value = ScanStep.PREPARING
             thumbnailRepository.clearIfFormatOutdated()
@@ -126,6 +134,21 @@ class FileRepository @Inject constructor(
         } finally {
             _scanStep.value = null
             _isRebuilding.value = false
+            isLibraryBusy.set(false)
+        }
+    }
+
+    /**
+     * Runs [block] while no rebuild or sync can start, for work that moves files and rows itself.
+     *
+     * @throws LibraryBusyException when a rebuild, a sync or other such work is running
+     */
+    suspend fun <T> withoutScans(block: suspend () -> T): T {
+        if (!isLibraryBusy.compareAndSet(false, true)) throw LibraryBusyException()
+        try {
+            return block()
+        } finally {
+            isLibraryBusy.set(false)
         }
     }
 
@@ -141,9 +164,8 @@ class FileRepository @Inject constructor(
      */
     suspend fun syncScanFolder(folderPath: String, confirmMassRemoval: Boolean = false): SyncResult =
         withContext(Dispatchers.IO) {
-            if (!_isRebuilding.compareAndSet(false, true)) {
-                throw IllegalStateException("A rebuild or sync is already running")
-            }
+            if (!isLibraryBusy.compareAndSet(false, true)) throw LibraryBusyException()
+            _isRebuilding.value = true
             _isSyncing.value = true
             try {
                 val root = File(folderPath)
@@ -196,6 +218,7 @@ class FileRepository @Inject constructor(
                 _scanStep.value = null
                 _isSyncing.value = false
                 _isRebuilding.value = false
+                isLibraryBusy.set(false)
             }
         }
 
@@ -207,7 +230,7 @@ class FileRepository @Inject constructor(
      */
     suspend fun checkForNewFiles(folderPath: String) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        if (_isRebuilding.value || now - lastNewFilesCheck < AppConstants.NEW_FILES_CHECK_MIN_INTERVAL_MS) return@withContext
+        if (isLibraryBusy.get() || now - lastNewFilesCheck < AppConstants.NEW_FILES_CHECK_MIN_INTERVAL_MS) return@withContext
         if (!newFilesCheckRunning.compareAndSet(false, true)) return@withContext
         try {
             lastNewFilesCheck = now
@@ -221,7 +244,7 @@ class FileRepository @Inject constructor(
                 libraryFileIds = fileDao.getAllFileIds().toHashSet(),
             ) { path -> fileHashRepository.getCachedHash(File(path)) }
             // a sync or rebuild that started meanwhile has the newer answer
-            if (!_isRebuilding.value) _newFilesFound.value = count
+            if (!isLibraryBusy.get()) _newFilesFound.value = count
         } catch (e: Exception) {
             Log.e(logTag, "New files check failed")
         } finally {
@@ -758,6 +781,9 @@ class FileRepository @Inject constructor(
         cacheManager.invalidateFileOperation(file, FileOperation.Moved(destinationUri))
     }
 }
+
+/** A rebuild, a sync or a move into or out of the encrypted folder is running. */
+class LibraryBusyException : IllegalStateException("The library is busy with other work")
 
 /** A rename would land on a name another entry in the folder already has (compared ignoring case). */
 class FileNameTakenException(val fileName: String) :

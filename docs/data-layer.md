@@ -20,6 +20,7 @@ This is the owner's review, and it is binding:
 | Migrations | `data/database/DatabaseMigrations.kt` (used by `di/DatabaseModule.kt`), exported schemas in `app/schemas/` |
 | Repositories | `data/repository/FileRepository.kt`, `DirectoryRepository.kt`, `TagRepository.kt`, `ThumbnailRepository.kt`, `FileHashRepository.kt` |
 | Hashing | `utils/FileHashUtils.kt` |
+| Encrypted folder | `data/repository/EncryptedItemRepository.kt` (moves in and out, the open list), `data/encrypted/EncryptedFolderStore.kt` (items on disk), `EncryptedDisk.kt` (every change on disk), `EncryptedFileFormat.kt`, `EncryptedItemMetadata.kt`, `EncryptedKeyFile.kt` |
 | Thumbnails on disk | `utils/ThumbnailsUtility.kt`, `utils/AppConstants.kt` |
 | Caches | `data/cache/CacheManager.kt`, `CacheEvents.kt`, `ThreadSafeLruCache.kt` |
 | Rebuild UI | `ui/component/databaseReBuilding/FileLoadingScreen.kt`, `FileLoadingScreenViewModel.kt`, `ui/component/menu/MenuScreen.kt` (Rebuild DB tile) |
@@ -76,11 +77,11 @@ Consequences:
 
 Entry points: the Menu tile (`MenuScreen`, confirm dialog → navigate to `Screen.FileLoading` → `scanHiddenFolder()`), the button on `FileLoadingScreen`, and Settings. All call `FileRepository.rebuildDatabase(folderPath)`:
 
-1. **Guard**: `_isRebuilding.compareAndSet(false, true)`. A second call while one is running returns immediately. Screens show busy state from `isRebuilding`.
+1. **Guard**: `isLibraryBusy.compareAndSet(false, true)`, one flag shared by rebuild, sync and batches of the encrypted folder (`withoutScans`). A second rebuild returns immediately; while a batch runs it throws `LibraryBusyException`. Screens show busy state from `isRebuilding`, which a batch does not set.
 2. `ThumbnailRepository.clearIfFormatOutdated()`: if DataStore `thumbnail_format` < `CURRENT_THUMBNAIL_FORMAT` (3), it deletes every thumbnail once and stores 3.
 3. `clearDatabase()`: `fileDao.clearAllFiles()`, `directoryDao.clearAllDirectories()`, `cacheManager.clearAllCaches()` (emits `AllCachesCleared`). Errors are logged, not thrown.
 4. `scanHiddenFolder(folderPath)`: counts files for progress (`totalFiles`), walks the tree building `FileEntity`/`DirectoryEntity` lists **in memory**, hashes each file and generates its thumbnail if missing (skipped when `<fileId>-thumbnail.webp` exists), then inserts all directories and all files at the end (`REPLACE`).
-5. `finally`: `_isRebuilding = false`.
+5. `finally`: `_isRebuilding = false`, `isLibraryBusy = false`.
 
 What is **not** cleared: `tags`, `file_tag_cross_ref`, `tag_group_cross_ref`, `file_hash_cache`, thumbnails (unless the format is outdated). The cross-ref's only FK cascades from `tags`, so deleting all files deletes no tag links. When the scan finds the same content again, it gets the same `fileId` and its tags reappear.
 
@@ -97,7 +98,7 @@ Safety properties:
 The routine, lighter alternative to Rebuild DB: Menu tile "Sync new files" → `FileLoadingScreenViewModel.syncNewFiles()` → `FileRepository.syncScanFolder(folderPath, confirmMassRemoval)`. Design and test oracle: `docs/plan-incremental-sync.md`. Rebuild is unchanged and stays the full reset (thumbnail format bump, bad state, new scan folder).
 
 - **Invariant**: afterwards `files` and `directories` hold what a rebuild would produce, except that byte-identical duplicates keep the existing row. `tags`, `file_tag_cross_ref`, `file_hash_cache` and thumbnails are never cleared; a gone file keeps its tag links and thumbnail.
-- **Flow**: refuse if a rebuild or sync is running (shares `_isRebuilding`, plus `isSyncing`) or the scan folder is missing, not a directory or unlistable → stat-only walk (`DiskEntry`, no reads; folders whose `listFiles()` is null go to `unreadableDirs`) → `SyncPlanner.plan` against `fileDao.getAllFiles()` → mass-removal guard → missing thumbnails (4 at a time) → `SyncDao.applySync` (one `@Transaction`: deletes, then moves and updates, then inserts, then directories replaced) → `cacheManager.clearAllCaches()`.
+- **Flow**: refuse if a rebuild, a sync or a batch of the encrypted folder is running (`isLibraryBusy`; sets `isRebuilding` and `isSyncing`) or the scan folder is missing, not a directory or unlistable → stat-only walk (`DiskEntry`, no reads; folders whose `listFiles()` is null go to `unreadableDirs`) → `SyncPlanner.plan` against `fileDao.getAllFiles()` → mass-removal guard → missing thumbnails (4 at a time) → `SyncDao.applySync` (one `@Transaction`: deletes, then moves and updates, then inserts, then directories replaced) → `cacheManager.clearAllCaches()`.
 - **Hashing** only for new or size/mtime-changed paths (`FileHashRepository.getFileHash`, algorithm untouched). A new path whose hash matches a row whose path is gone is a **move**: that row is updated in place, so `fileId`, tags and thumbnail stay. Unchanged library = zero file reads.
 - **Never removed**: rows under a folder that could not be listed (an unmounted card must not look like "everything deleted").
 - **Mass-removal guard**: more than 50% of rows and more than 100 files → nothing is written and the UI asks first (`needsConfirmation`, `pendingMassRemoval`).
@@ -121,12 +122,38 @@ The routine, lighter alternative to Rebuild DB: Menu tile "Sync new files" → `
   - Tests: `FileRepositoryMoveTest` (Robolectric + in-memory Room + temp folder: keep both, replace, identical copy, skip, refusals, rollbacks, folder keep both).
 - `relativePath` is always relative to the scan folder: the scan, sync, single-file rename/move and folder relocation all call `FilePathUtils.getRelativePath(absolutePath, scanFolderPath)`, and the scan folder comes from `ScanFolderResolver` (DataStore `scan_folder_path` → `uriToFilePath`). Rows written before this by a single-file move or rename may hold a storage-root-relative or absolute path; the next rebuild normalises them. New code that writes rows must use the same function.
 
+## Moving files into and out of the encrypted folder
+
+Approved data-layer change, 2026-12-29. `EncryptedItemRepository` moves photos and videos between the library and the encrypted folder; `EncryptedFolderStore` does the work on disk. An encrypted item has no row anywhere: what Room would know is in its `.meta` file.
+
+**The invariant**: at every moment at least one complete copy exists, and it was read back from disk and compared (SHA-256 of the whole content) before the other one is deleted. Tests stop both moves before every single change on disk and in Room and check exactly this (`EncryptedFolderStoreTest`, `EncryptedItemRepositoryTest`, through `StoppingDisk`). New code that changes something on disk here must go through `EncryptedDisk`, or those tests don't see it.
+
+Files of an item, all named after its random id:
+
+| Suffix | Meaning |
+|---|---|
+| `.data`, `.thumb` | content and thumbnail |
+| `.meta` | the description. **An item exists exactly while this file does**: renamed into place last, taken away first |
+| `.part` after any of these | being written; the source of it still exists |
+| `.removed` | was `.meta`; the item was deleted on purpose and the rest is still to go |
+
+- **In** (`moveIn`, `moveInDirectory`): the row's `fileId` must still match the file (else `CHANGED`: sync first) → `store.add` (free space plus 32 MB; encrypt while hashing; fsync; read back and compare; the source's size and time are unchanged; `.thumb`, `.data`, `.meta` renamed in that order) → delete the original → remove **only its `files` row** → delete the plain thumbnail. Tag links stay as orphans, are in every tag backup, and fit again when the file returns. Never use `deleteFile` here, it deletes the links.
+  - The original can't be deleted: the new item is removed again and the file is reported.
+  - Another identical plain copy (`FileCopyFinder`): the row moves there and the thumbnail stays, as in a delete, and the result names it in `readableCopies`.
+  - An encrypted item with the same content already exists: the file becomes an item of its own, so no name or folder is lost. Only when that item came from the very same path is it an interrupted move, and it is finished instead of doubled.
+  - A folder keeps its subfolders; the emptied plain folders stay, so the files can go back.
+- **Out** (`moveOut`): `store.restore` writes `.keepsake-restoring-<id>.part` beside the destination, reads it back, sets the original modified time (the hash cache is keyed on it), takes the free name with an empty file in one atomic step and renames over that. Then the row (`buildFileEntity`, same `fileId`; an existing row of another identical copy stays), the thumbnail, and only then the item is removed. A taken name becomes `name (n).ext`; a file with the item's exact content under that name counts as already restored. If Room fails, the restored file is deleted and the item stays.
+- **Delete** also removes the tag links, unless a row, another plain copy or another item has the same `fileId`.
+- **When the folder opens**, `cleanUp` finishes what was interrupted: `.removed` items are deleted, a finished `.meta.part` beside its `.data` gets its name, other `.part` files go. **`.data` without `.meta` or `.removed` is never deleted**: our own steps don't leave it, so somebody deleted the description and it may be the only copy. It is counted in `unreadableCount`. Then items are compared with the library: an original that is still there is offered in `leftoverOriginals` (`finishLeftovers` checks the whole encrypted copy and the original again before deleting it), the row or plain thumbnail of one that is gone is taken out.
+- **Batches** run one at a time in the repository's own scope, hold `isLibraryBusy`, go on when one file fails, and finish with the key they started with when the folders lock. The list is hidden at once on locking.
+- A crash during a move out can leave a `.keepsake-restoring-*` file. The same move again reuses it; otherwise the next scan lists it, like `.keepsake-replacing-*`.
+
 ## Thumbnails
 
 - Stored in app-private `filesDir/thumbnails/<fileId>-thumbnail.webp`, WebP quality 80 (`ThumbnailsUtility.saveThumbnailToInternalStorage`). `clearAllThumbnails` also removes legacy PNGs.
 - Format 2 (`ThumbnailRepository.CURRENT_THUMBNAIL_FORMAT`): aspect-preserving, shorter side `AppConstants.THUMBNAIL_SHORT_SIDE_PX` = 360 px, cropped to the box on display. Format 1 thumbnails were squashed 150×150. Bumping the format makes the next rebuild regenerate everything, which is slow.
 - Video frame (`ThumbnailsUtility.generateVideoThumbnail`): a fixed point between 10% and 90% of the duration, derived from `fileId.hashCode()` (stable per file, avoids black first frames). It uses `OPTION_CLOSEST_SYNC` and falls back to frame 0.
-- Generation happens only during the scan, and only when the file is missing (`thumbnailExists`).
+- Generation happens during the scan, only when the file is missing (`thumbnailExists`), and for a file without one that moves into or out of the encrypted folder.
 
 ## Caches and CacheEvents
 
@@ -164,6 +191,7 @@ The routine, lighter alternative to Rebuild DB: Menu tile "Sync new files" → `
 - **Schema changes**: bump `AppDatabase.version`, add a real `Migration` to `DatabaseMigrations.ALL` (there is no destructive fallback), commit the new `app/schemas/.../<version>.json` the build generates, extend `MigrationTest`, and make sure the owner has a fresh tag backup first. Run `./gradlew assembleDebug` after (KSP has broken on Room changes before).
 - File rows are **updated in place** on moves/renames, never deleted and re-inserted.
 - Disk change first, DB second, roll the disk back if the DB update fails. Wrap multi-row DB changes in `@Transaction`, with lists chunked under SQLite's variable limit.
+- **Encrypted folder**: never delete an original before `EncryptedFolderStore.add` returned, nor an item before its plain file was checked. Never delete `.data` that has no `.meta`. Never log an item's name, folder or id.
 - After changing `files`/`directories` rows, invalidate `CacheManager`.
 - Don't log paths, URIs or file names (use `AppLog`; see CLAUDE.md).
 - Don't inspect the database, logs or vault on the phone. Diagnose from code.

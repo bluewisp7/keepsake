@@ -2,7 +2,7 @@
 
 What changed in each Keepsake release, newest first. The same notes are in the app (Settings → Help and tips → Changelog) and on each release page, which also lists every commit.
 
-## 0.5.0 · 2026-12-29
+## 0.5.0 · 2027-01-02
 
 - Encrypted folders: move files of any kind out of the library into folders that only open with a password of their own. Select files or a folder and choose Encrypt in the ⋮ menu. The readable original is deleted once its encrypted copy has been checked.
 - Without the password or the recovery key, the files can't be opened again by anyone, so keep the recovery key somewhere safe. Fingerprint unlock is optional; its prompt opens by itself.

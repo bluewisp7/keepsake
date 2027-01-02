@@ -1,7 +1,7 @@
 New
 • Encrypted folders with a password of their own, for any kind of file
 • Unlocked, their files show in the library, search and slideshows, with a lock mark
-• They lock when you leave the app, or after 5 minutes without a touch
+• They lock with the screen, and after 5 minutes away or without a touch
 • A recovery key if you forget the password, and fingerprint unlock if you want it
 Fixed
 • A slideshow video pauses when you leave the app

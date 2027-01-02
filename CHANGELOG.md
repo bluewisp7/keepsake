@@ -5,10 +5,10 @@ What changed in each Keepsake release, newest first. The same notes are in the a
 ## 0.5.0 · 2026-12-29
 
 - Encrypted folders: move files of any kind out of the library into folders that only open with a password of their own. Select files or a folder and choose Encrypt in the ⋮ menu. The readable original is deleted once its encrypted copy has been checked.
-- Without the password or the recovery key, the files can't be opened again by anyone, so keep the recovery key somewhere safe. Fingerprint unlock is optional.
+- Without the password or the recovery key, the files can't be opened again by anyone, so keep the recovery key somewhere safe. Fingerprint unlock is optional; its prompt opens by itself.
 - While they are unlocked, their files also appear in the Library, Folders, tag search, Tag files and slideshows, with a small lock mark. You can tag them, play them, delete them and move them back to the library. A switch in the Encrypted folders settings keeps them out of those screens.
 - Photos and videos open in the viewer and are decrypted in memory only. Audio, documents and other files are kept safe, but have to be moved back to be opened.
-- They lock as soon as you leave the app or the screen turns off, with the lock button at the top of those screens, and after 5 minutes without a touch. A playing video, a running slideshow and a move of files are not cut off by the 5 minutes.
+- They lock when the screen turns off or you close the app, with the lock button at the top of those screens, 5 minutes after you switch to another app, and after 5 minutes without a touch. A playing video, a running slideshow and a move of files are not cut off by the 5 minutes.
 - Every tag backup keeps a copy of the encrypted folders' key file beside it, and a damaged key file is mended from an intact copy. A script in the source code opens the encrypted folder on a computer, with the password or the recovery key.
 - A slideshow video pauses when you leave the app.
 - The slideshow's status line says only Paused or Playing.

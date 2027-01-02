@@ -115,8 +115,9 @@ class RecoveryKeyToConfirm(val key: CharArray, val askedGroups: List<Int>, val i
  * worthless and setup starts over. A replaced recovery key works the same way: the old one stays
  * valid until the new one is confirmed.
  *
- * Locking: whenever the app is left, the screen goes off, Keepsake locks itself or [lockNow] is
- * called. An unlock that is still running then ends without opening anything. A recovery key that
+ * Locking: whenever the screen goes off, Keepsake locks itself, the app is closed or [lockNow] is
+ * called, and when the app was left for [AWAY_LIMIT_MS]. An unlock that is still running when the app
+ * is left ends without opening anything. A recovery key that
  * waits to be confirmed survives leaving the app for a few minutes, because that is how it gets into
  * a password manager; it doesn't survive the screen going off.
  *
@@ -185,7 +186,7 @@ class EncryptedFolderAccess internal constructor(
     private var isAppStopped = false
     private var stoppedAtMs = 0L
     private var isPromptShowing = false
-    private var promptGrace: Job? = null
+    private var awayLock: Job? = null
 
     private val _state = MutableStateFlow<EncryptedFolderState>(EncryptedFolderState.Checking)
     val state: StateFlow<EncryptedFolderState> = _state.asStateFlow()
@@ -524,14 +525,18 @@ class EncryptedFolderAccess internal constructor(
     fun onAppStopped() = synchronized(guard) {
         isAppStopped = true
         stoppedAtMs = clock.elapsedMs()
-        if (!isPromptShowing) {
-            lock()
-            return
+        when {
+            // the system's own prompt can cover the app; leaving for real ends the prompt, or the time runs out
+            isPromptShowing -> lockIfStillAwayAfter(PROMPT_GRACE_MS)
+            session.isOpen.value -> lockIfStillAwayAfter(AWAY_LIMIT_MS)
+            else -> lock()
         }
-        // the system's own prompt can cover the app; leaving for real ends the prompt, or the time runs out
-        promptGrace?.cancel()
-        promptGrace = scope.launch {
-            delay(PROMPT_GRACE_MS)
+    }
+
+    private fun lockIfStillAwayAfter(ms: Long) {
+        awayLock?.cancel()
+        awayLock = scope.launch {
+            delay(ms)
             synchronized(guard) { if (isAppStopped) lock() }
         }
     }
@@ -539,9 +544,12 @@ class EncryptedFolderAccess internal constructor(
     fun onAppStarted() = synchronized(guard) {
         if (!isAppStopped) return
         isAppStopped = false
-        promptGrace?.cancel()
-        promptGrace = null
-        if (clock.elapsedMs() - stoppedAtMs > PENDING_KEY_AWAY_MS) dropPending()
+        awayLock?.cancel()
+        awayLock = null
+        val awayMs = clock.elapsedMs() - stoppedAtMs
+        // the system can freeze an app that is out of sight, and its timers with it
+        if (awayMs >= AWAY_LIMIT_MS) lock()
+        if (awayMs > PENDING_KEY_AWAY_MS) dropPending()
     }
 
     /** A fingerprint prompt is about to cover the app. Always followed by [onPromptClosed]. */
@@ -611,6 +619,9 @@ class EncryptedFolderAccess internal constructor(
 
         /** How long the system's prompt may keep the app out of sight before the folders lock anyway. */
         const val PROMPT_GRACE_MS = 30_000L
+
+        /** How long the folders stay open while the user is in another app. */
+        const val AWAY_LIMIT_MS = 5 * 60_000L
 
         /** How long a recovery key waits while the user is in another app, such as a password manager. */
         const val PENDING_KEY_AWAY_MS = 10 * 60_000L

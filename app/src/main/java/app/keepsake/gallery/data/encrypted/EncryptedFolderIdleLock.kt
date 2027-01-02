@@ -20,8 +20,7 @@ import kotlinx.coroutines.launch
  * File: EncryptedFolderIdleLock
  *
  * Locks the encrypted folders when Keepsake stays open on the screen and nobody touches it for
- * [IDLE_LIMIT_MS]. Leaving the app or the screen going off locks at once, without this
- * (EncryptedFolderAccess).
+ * [IDLE_LIMIT_MS]. Leaving the app and the screen going off are EncryptedFolderAccess's.
  *
  * Not idle, touched or not: while files are being moved, and while something [hold]s it, which a
  * playing video or slideshow does. The full time starts again after that.

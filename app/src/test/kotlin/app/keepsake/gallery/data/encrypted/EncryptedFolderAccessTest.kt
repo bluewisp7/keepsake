@@ -536,10 +536,14 @@ class EncryptedFolderAccessTest {
 
     // ── locking ──
 
-    @Test fun `leaving the app, Keepsake's own lock and lock now all lock`() = test {
+    @Test fun `a long time away, Keepsake's own lock and lock now all lock`() = test {
         setUpFully()
         val triggers = listOf<() -> Unit>(
-            { access.onAppStopped(); access.onAppStarted() },
+            {
+                access.onAppStopped()
+                clock.elapsed += EncryptedFolderAccess.AWAY_LIMIT_MS
+                access.onAppStarted()
+            },
             { appUnlocked.value = false; appUnlocked.value = true },
             { access.lockNow() }
         )
@@ -552,6 +556,38 @@ class EncryptedFolderAccessTest {
             assertFalse(access.isPreviewHidden.value)
             assertEquals(EncryptedFolderResult.Done, unlock())
         }
+    }
+
+    @Test fun `a short visit to another app leaves them open, each time anew`() = test {
+        setUpFully()
+        repeat(3) {
+            access.onAppStopped()
+            advanceTimeBy(EncryptedFolderAccess.AWAY_LIMIT_MS - 1)
+            clock.elapsed += EncryptedFolderAccess.AWAY_LIMIT_MS - 1
+            assertTrue(access.isPreviewHidden.value)
+            access.onAppStarted()
+        }
+        advanceTimeBy(2 * EncryptedFolderAccess.AWAY_LIMIT_MS)
+        assertEquals(EncryptedFolderState.Open, access.state.value)
+        assertTrue(session.isOpen.value)
+    }
+
+    @Test fun `they lock while the app is still away`() = test {
+        setUpFully()
+        access.onAppStopped()
+        advanceTimeBy(EncryptedFolderAccess.AWAY_LIMIT_MS + 1)
+        assertFalse(session.isOpen.value)
+        assertEquals(EncryptedFolderState.Locked, access.state.value)
+    }
+
+    @Test fun `the screen going off while the app is away locks at once`() = test {
+        access.lockOnScreenOff(context)
+        setUpFully()
+        access.onAppStopped()
+        assertTrue(session.isOpen.value)
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(session.isOpen.value)
     }
 
     @Test fun `without an app lock the folders still open`() = test {

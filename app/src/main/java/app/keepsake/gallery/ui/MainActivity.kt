@@ -87,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         authRepository.onAppForegrounded()
         encryptedFolderAccess.onAppStarted()
+        encryptedFolderIdleLock.onUserInteraction()
     }
 
     // a rotation or other recreation is not leaving the app
@@ -96,6 +97,12 @@ class MainActivity : AppCompatActivity() {
             encryptedFolderAccess.onAppStopped()
         }
         super.onStop()
+    }
+
+    // swiped away from the recent apps, which doesn't always end the process
+    override fun onDestroy() {
+        if (isFinishing) encryptedFolderAccess.lockNow()
+        super.onDestroy()
     }
 
     // every touch and key press in this window; dialogs have windows of their own and don't count

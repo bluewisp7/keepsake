@@ -23,9 +23,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.encrypted.EncryptedFolderResult
 import app.keepsake.gallery.ui.icons.KeepsakeIcons
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -42,6 +45,7 @@ import kotlinx.coroutines.launch
 internal fun UnlockScreen(
     viewModel: EncryptedFoldersAccessViewModel,
     form: EncryptedAccessForm,
+    fingerprintStart: FingerprintStart,
     onBack: () -> Unit,
 ) {
     var isForgotten by rememberSaveable { mutableStateOf(false) }
@@ -57,6 +61,15 @@ internal fun UnlockScreen(
 
     val activity = LocalActivity.current as? FragmentActivity
     val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(activity, lifecycle, form.isFingerprintOn) {
+        if (activity == null || !form.isFingerprintOn) return@LaunchedEffect
+        // the system refuses a prompt before the screen has settled
+        lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+        if (!fingerprintStart.isDue) return@LaunchedEffect
+        fingerprintStart.isDue = false
+        scope.launch { viewModel.unlockWithFingerprint(activity) }
+    }
     PasswordScreen(
         form = form,
         onUnlock = viewModel::unlock,

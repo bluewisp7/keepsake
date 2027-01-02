@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.keepsake.gallery.R
 import app.keepsake.gallery.data.encrypted.EncryptedFolder
 import app.keepsake.gallery.data.encrypted.EncryptedFolderState
@@ -49,6 +52,16 @@ fun EncryptedFoldersGate(onBack: () -> Unit, content: @Composable () -> Unit) {
         onPauseOrDispose {}
     }
 
+    val fingerprintStart = remember { FingerprintStart() }
+    LifecycleStartEffect(Unit) {
+        // the time away ran out on this screen: the same as opening it again
+        if (fingerprintStart.wasOpenOnLeaving && viewModel.state.value != EncryptedFolderState.Open) {
+            fingerprintStart.isDue = true
+        }
+        onStopOrDispose { fingerprintStart.wasOpenOnLeaving = viewModel.state.value == EncryptedFolderState.Open }
+    }
+    SideEffect { if (state == EncryptedFolderState.Open) fingerprintStart.isDue = false }
+
     val shownKey = recoveryKey?.takeIf { it.isSetup || state == EncryptedFolderState.Open }
     when {
         shownKey != null -> RecoveryKeyScreen(
@@ -72,7 +85,12 @@ fun EncryptedFoldersGate(onBack: () -> Unit, content: @Composable () -> Unit) {
                 onSetUp = viewModel::setUp,
                 onBack = onBack
             )
-            EncryptedFolderState.Locked -> UnlockScreen(viewModel = viewModel, form = form, onBack = onBack)
+            EncryptedFolderState.Locked -> UnlockScreen(
+                viewModel = viewModel,
+                form = form,
+                fingerprintStart = fingerprintStart,
+                onBack = onBack
+            )
             EncryptedFolderState.Unavailable -> BlockedScreen(
                 icon = KeepsakeIcons.Folder,
                 title = stringResource(R.string.encrypted_unavailable_title),
@@ -93,6 +111,15 @@ fun EncryptedFoldersGate(onBack: () -> Unit, content: @Composable () -> Unit) {
             )
         }
     }
+}
+
+/**
+ * Whether the unlock screen may open the fingerprint prompt by itself: once each time this screen is
+ * opened, never after locking on purpose or after the prompt was closed.
+ */
+internal class FingerprintStart {
+    var isDue = true
+    var wasOpenOnLeaving = false
 }
 
 // the look at the disk is short, so a spinner would only flash
